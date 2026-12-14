@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # Actions used by .github/workflows/*.yml
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # Website (website/package.json)
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: website
+    open-pull-requests-limit: 5
+    groups:
+      website-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      website-major:
+        patterns: ["*"]
+        update-types: [major]

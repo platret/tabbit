@@ -1,0 +1,588 @@
+import AppKit
+import SwiftUI
+
+/// Lays a step's content out on the stage: from `top` down, between the side margins.
+private struct StageColumn<Content: View>: View {
+    var top: CGFloat
+    var leading: CGFloat = 40
+    var width: CGFloat = 640
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        content
+            .frame(width: width, alignment: .topLeading)
+            .offset(x: leading, y: top)
+            .frame(width: OnboardingStage.size.width, height: OnboardingStage.size.height, alignment: .topLeading)
+    }
+}
+
+// MARK: - Hello
+
+/// The bunny and its bubble carry the welcome (the bubble shows a suggestion being taken); underneath, one
+/// quiet promise.
+struct WelcomeContent: View {
+    var body: some View {
+        StageColumn(top: 282, leading: 372, width: 300) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 11))
+                Text("Runs on your Mac. Nothing you type leaves it.")
+                    .font(.system(size: 12))
+            }
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: - Name
+
+/// The bunny asks what to call you; one field under its bubble, lined up with the bubble's text. The guess
+/// from the Mac account comes in selected, so typing replaces it. Return continues.
+struct NameContent: View {
+    @Bindable var model: OnboardingModel
+    var onSubmit: () -> Void
+
+    /// The question's bubble ends at about y 200; the field sits a comfortable step below it.
+    static let fieldTop: CGFloat = 226
+    /// Room for a second title line when "Nice to meet you, Bartholomew!" wraps.
+    static let titleLine: CGFloat = 30
+    /// Widest title that stays on one line in the name step's bubble.
+    static let titleRoom: CGFloat = 312
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The greeting with a long name takes two lines: the field steps down to make room for it.
+    private var top: CGFloat {
+        guard model.isGreeting else { return Self.fieldTop }
+        let title = OnboardingModel.greeting(firstName: model.firstName).title ?? ""
+        let wraps = SpeechBubble.titleWidth(title, size: OnboardingStage.for(.name).titleSize) > Self.titleRoom
+        return Self.fieldTop + (wraps ? Self.titleLine : 0)
+    }
+
+    var body: some View {
+        // The bubble's body starts at x 332 with its text at x 350; field and note share those edges.
+        StageColumn(top: top, leading: 332, width: 315) {
+            VStack(alignment: .leading, spacing: 12) {
+                NameField(text: $model.nameDraft, isLocked: model.isGreeting, onSubmit: onSubmit)
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 11))
+                    Text("Stays on this Mac. Change it any time in Settings.")
+                        .font(.system(size: 12))
+                }
+                .foregroundStyle(.secondary)
+                .padding(.leading, NameField.textInset)
+            }
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: top)
+        // The bunny follows along: a smile when a name appears, an ear flick when the field is emptied.
+        .onChange(of: model.nameDraft) { old, new in
+            guard !model.isGreeting, old.isEmpty != new.isEmpty else { return }
+            model.play(new.isEmpty ? .twitch : .smile)
+        }
+    }
+}
+
+/// A big, calm text field on a sheet; the border turns orange while you type in it. Once the bunny says
+/// hello the name is shown as settled text with a check, not as a greyed-out field. Still renders draw a
+/// look-alike (AppKit fields do not draw there) with the text selected, as it is when the step opens.
+private struct NameField: View {
+    @Binding var text: String
+    /// While the bunny says hello the name is kept as it is.
+    var isLocked: Bool
+    var onSubmit: () -> Void
+
+    @Environment(\.onboardingSnapshot) private var snapshot
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var focused: Bool
+
+    static let placeholder = "Your first name"
+    /// Left edge of the typed text inside the sheet; the bubble's text starts at the same x.
+    static let textInset: CGFloat = 18
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let active = focused || snapshot || isLocked
+        Group {
+            if isLocked {
+                settled
+            } else if snapshot {
+                still
+            } else {
+                TextField("Your name", text: $text, prompt: Text(Self.placeholder))
+                    .textFieldStyle(.plain)
+                    .labelsHidden()
+                    .tint(OnboardingPalette.orange)
+                    .focused($focused)
+                    .onSubmit(onSubmit)
+                    .onChange(of: text) { _, new in
+                        if new.count > UserName.maxLength { text = String(new.prefix(UserName.maxLength)) }
+                    }
+                    .accessibilityLabel("Your name")
+            }
+        }
+        // The user's own words, in the system face (the rounded face is the bunny's voice).
+        .font(.system(size: 19))
+        .padding(.horizontal, Self.textInset)
+        .frame(height: 50)
+        .background {
+            shape.fill(OnboardingPalette.sheet)
+                .shadow(color: OnboardingPalette.shadow.opacity(0.6), radius: 10, x: 0, y: 4)
+        }
+        .overlay {
+            shape.strokeBorder(active ? OnboardingPalette.orange.opacity(0.7) : OnboardingPalette.sheetStroke,
+                               lineWidth: active ? 1.5 : 1)
+        }
+        .contentShape(shape)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: focused)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: isLocked)
+        .task {
+            guard !snapshot else { return }
+            // Wait for the step's slide to settle, then focus with the guess selected (typing replaces it).
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            focused = true
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            // Only into our own window: by now the user may have clicked another one of Tabbit's windows.
+            guard focused, NSApp.keyWindow?.identifier?.rawValue == WindowID.onboarding else { return }
+            NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+        }
+    }
+
+    /// The name once given: plain text and an orange check while the bunny says hello.
+    private var settled: some View {
+        HStack(spacing: 8) {
+            Text(text)
+                .lineLimit(1)
+                .accessibilityLabel("Your name: \(text)")
+            Spacer(minLength: 0)
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(OnboardingPalette.orange)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The field as it looks right after the step opens: the guess selected, or the placeholder.
+    @ViewBuilder private var still: some View {
+        HStack(spacing: 0) {
+            if text.isEmpty {
+                Rectangle().fill(OnboardingPalette.orange).frame(width: 2, height: 24)
+                Text(Self.placeholder).foregroundStyle(.tertiary).padding(.leading, 2)
+            } else {
+                Text(text)
+                    .padding(.horizontal, 1)
+                    .background(OnboardingPalette.selection, in: RoundedRectangle(cornerRadius: 3))
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+// MARK: - Permissions
+
+/// Two big switches, each with one line on why, that turn green by themselves once granted.
+struct PermissionsContent: View {
+    var permissions: PermissionsCenter
+    /// Review renders only: the permissions drawn as granted.
+    var grantedOverride: Set<PermissionKind>?
+
+    private var allGranted: Bool {
+        grantedOverride.map { $0.isSuperset(of: [.accessibility, .inputMonitoring]) } ?? permissions.hasRequired
+    }
+
+    private func isGranted(_ kind: PermissionKind) -> Bool {
+        grantedOverride.map { $0.contains(kind) } ?? permissions.isGranted(kind)
+    }
+
+    /// The one orange action on the page: the first switch still off.
+    private var nextKind: PermissionKind? {
+        [PermissionKind.accessibility, .inputMonitoring].first { !isGranted($0) }
+    }
+
+    var body: some View {
+        StageColumn(top: 178) {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .top, spacing: 16) {
+                    PermissionTile(kind: .accessibility, symbol: "accessibility",
+                                   why: "So I can find the text cursor and put my guesses right next to it.",
+                                   granted: isGranted(.accessibility), isNext: nextKind == .accessibility,
+                                   permissions: permissions)
+                    PermissionTile(kind: .inputMonitoring, symbol: "keyboard",
+                                   why: "So I notice when you type, in any app, and know when to suggest.",
+                                   granted: isGranted(.inputMonitoring), isNext: nextKind == .inputMonitoring,
+                                   permissions: permissions)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Text(allGranted
+                         ? "You can turn these off any time in System Settings › Privacy & Security."
+                         : "Switch \(Brand.name) on in System Settings, then come back. This page notices by itself.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 4)
+            }
+        }
+        .refreshesPermissions()
+    }
+}
+
+/// One permission as a big tile. The whole tile (switch included) is the button that opens System Settings,
+/// so the switch never pretends to be a control it is not. Only the next tile to switch on gets the orange
+/// action; the other waits in a quiet style.
+private struct PermissionTile: View {
+    var kind: PermissionKind
+    var symbol: String
+    var why: String
+    var granted: Bool
+    var isNext: Bool
+    var permissions: PermissionsCenter
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button { permissions.request(kind) } label: { tile }
+            .buttonStyle(PermissionTileButtonStyle())
+            .disabled(granted)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(kind.title), \(granted ? "on" : "off")")
+            .accessibilityHint(granted ? "" : "Opens System Settings")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private var tile: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center) {
+                Image(systemName: symbol)
+                    .font(.system(size: 21, weight: .regular))
+                    .foregroundStyle(granted ? Theme.positive : .primary)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 28, height: 28, alignment: .leading)
+                Spacer()
+                LiveSwitch(isOn: granted)
+            }
+            Text(kind.title)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.primary)
+                .padding(.top, 16)
+            Text(why)
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 5)
+            Spacer(minLength: 14)
+            ZStack(alignment: .leading) {
+                if granted {
+                    Label("Switched on.", systemImage: "checkmark")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.positive)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else {
+                    OnboardingActionLabel(title: "Open System Settings", prominent: isNext)
+                        .transition(.opacity)
+                }
+            }
+            .frame(minHeight: 34, alignment: .leading)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(height: 196)
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(OnboardingPalette.sheet)
+                .shadow(color: OnboardingPalette.shadow.opacity(0.6), radius: 10, x: 0, y: 4)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(granted ? Theme.positive.opacity(0.45) : OnboardingPalette.sheetStroke,
+                              lineWidth: granted ? 1.5 : 1)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.7), value: granted)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: isNext)
+    }
+}
+
+/// Presses the whole tile in a hair; a granted (disabled) tile stays as it is.
+private struct PermissionTileButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Brain
+
+/// Pick the model: the recommended local one first (download with progress), Apple Intelligence when the
+/// Mac has it, or a file the user already has.
+struct BrainContent: View {
+    /// Review renders only: draw the recommended model as if it were in this state.
+    var stateOverride: ModelInstallState?
+
+    private let store = ModelStore.shared
+    @Bindable private var preferences = Preferences.shared
+    @State private var appleStatus = AppleIntelligenceStatus.current
+    @State private var estimate = DownloadEstimate()
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+        StageColumn(top: 178) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let model = OnboardingModelChoice.recommended(in: store.catalog) {
+                    recommendedOption(model)
+                }
+                if appleStatus.isAvailable {
+                    option(selected: stateOverride == nil && preferences.provider == .apple) {
+                        VendorBadge(vendor: .apple, size: 34, monochrome: true)
+                    } title: {
+                        Text("Apple Intelligence")
+                    } detail: {
+                        Text("Built into macOS. Nothing to download.")
+                    } trailing: {
+                        if stateOverride == nil && preferences.provider == .apple {
+                            readyLabel
+                        } else {
+                            Button("Use") { store.selectProvider(.apple) }
+                                .buttonStyle(.soft)
+                        }
+                    }
+                }
+            }
+        }
+        // Set apart just above the footer: the way out for people who brought their own model.
+        StageColumn(top: OnboardingStage.size.height - 66 - 34) {
+            HStack(spacing: 6) {
+                Text("Already have a .gguf file?")
+                    .foregroundStyle(.secondary)
+                Button("Open the models folder") {
+                    store.openFolder()
+                    store.refresh()
+                }
+                .buttonStyle(OnboardingLinkButtonStyle())
+            }
+            .font(.system(size: 12))
+            .padding(.horizontal, 4)
+        }
+        }
+        .onAppear { store.refresh() }
+    }
+
+    private var readyLabel: some View {
+        Label("Ready", systemImage: "checkmark.circle.fill")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.positive)
+    }
+
+    private func recommendedOption(_ model: ModelEntry) -> some View {
+        let state = stateOverride ?? store.state(for: model.id)
+        let selected = stateOverride == .installed
+            || (stateOverride == nil && preferences.provider == .llama && store.selectedID == model.id)
+        return option(selected: selected || isDownloading(state)) {
+            VendorBadge(vendor: model.vendor, size: 34, monochrome: true)
+        } title: {
+            HStack(spacing: 8) {
+                Text(model.name)
+                Text("Recommended")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(OnboardingPalette.orangeText)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(OnboardingPalette.orange.opacity(0.12), in: Capsule())
+            }
+        } detail: {
+            if case .downloading(let progress) = state {
+                Text(DownloadEstimate.text(progress: progress, totalBytes: model.sizeBytes,
+                                           secondsLeft: estimate.update(progress)))
+                    .monospacedDigit()
+            } else {
+                Text(model.detail)
+            }
+        } trailing: {
+            switch state {
+            case .notInstalled, .failed:
+                Button(state == .notInstalled ? "Download" : "Try again") {
+                    store.download(model.id)
+                    store.select(model.id)
+                }
+                .buttonStyle(OnboardingPrimaryButtonStyle())
+            case .downloading(let progress):
+                HStack(spacing: 12) {
+                    OnboardingProgressBar(value: progress)
+                    Button("Cancel") { store.cancelDownload(model.id) }
+                        .buttonStyle(.soft)
+                }
+            case .installed:
+                if selected {
+                    readyLabel
+                } else {
+                    Button("Use") { store.select(model.id) }
+                        .buttonStyle(.soft)
+                }
+            }
+        }
+    }
+
+    private func isDownloading(_ state: ModelInstallState) -> Bool {
+        if case .downloading = state { return true }
+        return false
+    }
+
+    private func option<Leading: View, Title: View, Detail: View, Trailing: View>(
+        selected: Bool,
+        @ViewBuilder leading: () -> Leading,
+        @ViewBuilder title: () -> Title,
+        @ViewBuilder detail: () -> Detail,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        HStack(spacing: 14) {
+            leading()
+            VStack(alignment: .leading, spacing: 3) {
+                title().font(.system(size: 15, weight: .semibold))
+                detail()
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 12)
+            trailing()
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 76)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(OnboardingPalette.sheet)
+                .shadow(color: OnboardingPalette.shadow.opacity(0.6), radius: 10, x: 0, y: 4)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(selected ? OnboardingPalette.orange.opacity(0.7) : OnboardingPalette.sheetStroke,
+                              lineWidth: selected ? 1.5 : 1)
+        }
+    }
+}
+
+// MARK: - Done
+
+/// The bunny looks up at its home in the menu bar; on the left, the four keys worth remembering.
+struct DoneContent: View {
+    var keys: PlaygroundKeys
+    /// The user's first name; empty keeps the plain title.
+    var firstName: String = ""
+
+    /// The keycaps sit in a fixed column on the title's left edge, so the descriptions line up too.
+    private static let keyColumn: CGFloat = 88
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            StageColumn(top: 84, leading: 48, width: 340) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(firstName.isEmpty ? "You’re all set." : "You’re all set, \(firstName).")
+                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(keys.rewrite == nil ? "Three keys. That’s all of it." : "Four keys. That’s all of it.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 6)
+                    VStack(alignment: .leading, spacing: 14) {
+                        row(keys.acceptWord, "Take the next word")
+                        row(keys.acceptAll, "Take the rest of the line")
+                        row(keys.undo, "Undo, right after a take")
+                        if let rewrite = keys.rewrite {
+                            row(rewrite, "Say the selection another way")
+                        }
+                    }
+                    .padding(.top, 30)
+                }
+            }
+            MiniMenuBar()
+                .offset(x: 416, y: 32)
+        }
+    }
+
+    private func row(_ combo: KeyCombo, _ text: String) -> some View {
+        HStack(spacing: 14) {
+            BigKeyCapGroup(combo: combo, height: 34, minCapWidth: 40)
+                .frame(width: Self.keyColumn, alignment: .leading)
+            Text(text)
+                .font(.system(size: 14))
+        }
+    }
+}
+
+/// A slice of the menu bar with the bunny's icon in it, so the user knows what to look for.
+private struct MiniMenuBar: View {
+    var body: some View {
+        HStack(spacing: 16) {
+            Image(systemName: "wifi")
+            Image(systemName: "battery.75percent")
+            Image(nsImage: MenuBarMarkImages.image(clap: 0, pointSize: 18))
+                .renderingMode(.template)
+                .padding(5)
+                .background(OnboardingPalette.orange.opacity(0.18), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(OnboardingPalette.orange.opacity(0.7), lineWidth: 1.2)
+                }
+            Text("Mon 9:41")
+                .font(.system(size: 13, weight: .medium))
+        }
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(.primary.opacity(0.85))
+        .padding(.horizontal, 16)
+        .frame(width: 264, height: 36)
+        .background {
+            RoundedRectangle(cornerRadius: 18)
+                .fill(OnboardingPalette.sheet)
+                .shadow(color: OnboardingPalette.shadow.opacity(0.6), radius: 10, x: 0, y: 4)
+        }
+        .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(OnboardingPalette.sheetStroke) }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Size and time left of a download, from how fast the progress moved since this step first saw it.
+/// A plain class (not observed): updating it while drawing does not invalidate the view.
+final class DownloadEstimate {
+    private var start: (date: Date, progress: Double)?
+
+    /// Remembers where the download was when first seen (a restart starts over).
+    func record(_ progress: Double, now: Date = Date()) {
+        if let start, progress >= start.progress { return }
+        start = (now, progress)
+    }
+
+    /// Records `progress` and returns the seconds left.
+    func update(_ progress: Double, now: Date = Date()) -> Double? {
+        record(progress, now: now)
+        return secondsLeft(progress: progress, now: now)
+    }
+
+    /// Seconds left at the speed so far; nil until there is enough to go on.
+    func secondsLeft(progress: Double, now: Date = Date()) -> Double? {
+        guard let start else { return nil }
+        let elapsed = now.timeIntervalSince(start.date), moved = progress - start.progress
+        guard elapsed > 2, moved > 0.01 else { return nil }
+        return elapsed / moved * (1 - progress)
+    }
+
+    /// "1.3 of 3.1 GB · about 2 min left" (sizes in GB below 1 GB too, so the numbers do not jump units).
+    static func text(progress: Double, totalBytes: Int64, secondsLeft: Double?) -> String {
+        let total = Double(totalBytes) / 1_000_000_000
+        let done = total * min(max(progress, 0), 1)
+        var text = String(format: "%.1f of %.1f GB", locale: Locale(identifier: "en_US_POSIX"), done, total)
+        if let secondsLeft {
+            let minutes = Int((secondsLeft / 60).rounded())
+            text += minutes < 1 ? " · less than a minute left" : " · about \(minutes) min left"
+        }
+        return text
+    }
+}

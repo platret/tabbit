@@ -1,0 +1,127 @@
+/* Footer: a rounded sheet of live paint on the cream page, a frosted paper card of links, the name big below. */
+.footer {
+  background: var(--cream);
+  padding: 0 var(--gutter) var(--gutter);
+}
+.footer__sheet {
+  max-width: calc(var(--wrap) + 2 * var(--s-7));
+  margin-inline: auto;
+  border-radius: var(--r-sheet);
+  overflow: hidden;
+  /* clip the WebGL canvas to the radius in Safari */
+  isolation: isolate;
+  transform: translateZ(0);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 30px 80px -30px rgba(150, 60, 10, 0.35);
+}
+.footer__inner {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(32px, 5vw, 64px);
+  padding: clamp(16px, 3vw, 40px) clamp(16px, 3vw, 40px) 0;
+}
+
+/* the card */
+.footer__card {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.1fr) 2fr;
+  gap: var(--s-6) clamp(24px, 5vw, 72px);
+  padding: clamp(24px, 3.4vw, 44px);
+  border-radius: calc(var(--r-sheet) - 10px);
+  background: color-mix(in oklab, var(--paper) 74%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  backdrop-filter: blur(24px) saturate(1.3);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55) inset, 0 1px 2px rgba(90, 40, 5, 0.08), 0 18px 40px -18px rgba(90, 40, 5, 0.3);
+  color: var(--ink);
+}
+.footer__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-4);
+}
+.footer__tagline {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.footer__cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+.footer__col-title {
+  margin: 0 0 var(--s-4);
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+}
+.footer__col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.footer__col a,
+.footer__legal a {
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 15px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size var(--t-fast, 180ms) var(--ease-out, ease-out), color var(--t-fast, 180ms) ease;
+}
+.footer__col a:hover,
+.footer__legal a:hover {
+  color: var(--orange-ink);
+  background-size: 100% 1px;
+}
+
+.footer__legal {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+.footer__legal a {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+/* the scene: the name, white, cut by the sheet's bottom edge */
+.footer__giant {
+  margin: 0 0 -0.2em;
+  font-size: clamp(96px, 21vw, 300px);
+  line-height: 0.86;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 30px rgba(140, 50, 5, 0.18);
+  user-select: none;
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  .footer__card {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  /* show about 60% of the letters on phones */
+  .footer__giant {
+    margin-bottom: -0.08em;
+  }
+  .footer__cols {
+    grid-template-columns: 1fr 1fr;
+  }
+  .footer__legal {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,78 @@
+name: Bug report
+description: Something in Tabbit is not working as it should.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please **do not paste private text** you typed. A short made-up example is enough.
+        Security issue? Please report it privately instead: https://github.com/platret/tabbit/security/advisories/new
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect to see?
+      placeholder: In Notes, the grey suggestion appears one line below the cursor.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Notes and create a new note
+        2. Type "Thanks for"
+        3. Wait for the suggestion
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App where it happened
+      description: The app (and website, if it was in a browser) where you were typing.
+      placeholder: Notes 4.11, or Safari on mail.example.com
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Apple menu → About This Mac.
+      placeholder: macOS 15.2
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      description: Which model was selected in Settings → Models?
+      options:
+        - Gemma 4 E2B
+        - Gemma 4 E4B
+        - Gemma 3 4B
+        - Gemma 3 1B
+        - Qwen 3 4B
+        - Qwen 3 1.7B
+        - Llama 3.1 8B
+        - Apple Intelligence
+        - My own GGUF file
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tabbit version or commit
+      description: Settings → About, or `git rev-parse --short HEAD` if you built it yourself.
+      placeholder: 0.1.0 (1), or a1b2c3d
+  - type: input
+    id: mac
+    attributes:
+      label: Mac
+      placeholder: MacBook Air M2, 16 GB
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots or a screen recording help a lot. Please check they show nothing private.

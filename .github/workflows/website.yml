@@ -1,0 +1,186 @@
+# Website (website/, Vite + React, prerendered) → Cloudflare Worker "tabbit" with static assets.
+# Push to main deploys https://tabbit.alexplatret.com; pull requests from this repo get a preview
+# (https://pr-<n>-tabbit.<workers-subdomain>.workers.dev), deleted again when the pull request closes. Manual runs
+# deploy only from main. Until the repo secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and DESIGN_COMPONENTS exist,
+# the Cloudflare steps are skipped with a notice and the run stays green. See docs/DEPLOY.md.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  # Never cut a production deploy in half; superseded PR runs can go.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Read by website/vite.config.ts: canonical link, og:url and og:image become absolute URLs on this host
+  # (previews too, so search engines only ever index the real domain).
+  SITE_URL: https://tabbit.alexplatret.com
+
+defaults:
+  run:
+    working-directory: website
+
+jobs:
+  # Runs for every pull request (forks included, no secrets needed) and every push. Deploy waits for it.
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      # Licensed third-party components are git-ignored. Restore them from the secret, or build with placeholders
+      # (forks, or before the secret exists). See docs/DEPLOY.md.
+      - name: Design components
+        env:
+          DESIGN_COMPONENTS: ${{ secrets.DESIGN_COMPONENTS }}
+        run: ../.github/scripts/design-components.sh
+      - name: Typecheck (when package.json has a typecheck script)
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)"; then
+            npm run typecheck
+          else
+            echo "No typecheck script; the build runs tsc -b."
+          fi
+      - name: Build (tsc, Vite, SSR prerender)
+        run: npm run build
+      - name: Check the prerendered page
+        run: |
+          test -s dist/index.html
+          if grep -q "<!--app-->" dist/index.html; then
+            echo "::error file=website/scripts/prerender.mjs::dist/index.html still has the <!--app--> marker"
+            exit 1
+          fi
+          if grep -q "__SITE_URL__" dist/index.html; then
+            echo "::error file=website/index.html::__SITE_URL__ was not replaced"
+            exit 1
+          fi
+          test -s dist/robots.txt
+          test -s dist/sitemap.xml
+      # Validates wrangler.jsonc and the assets without credentials; same Wrangler version as the deploy.
+      - name: Wrangler dry run
+        run: npx --yes wrangler@4.151.3 deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: website-dist
+          path: website/dist
+          retention-days: 7
+
+  deploy:
+    needs: check
+    # Pushes to main, manual runs on main, and pull requests from branches of this repo (forks never see the secrets).
+    # A manual run from any other branch builds and checks but never deploys.
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.action != 'closed' &&
+        github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      deployments: write
+    environment:
+      name: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+      url: ${{ github.event_name != 'pull_request' && 'https://tabbit.alexplatret.com' || '' }}
+    steps:
+      - name: Are the Cloudflare secrets set?
+        id: cf
+        working-directory: .
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          DESIGN: ${{ secrets.DESIGN_COMPONENTS != '' }}
+        run: |
+          if [ "$CF" != "true" ]; then
+            echo "::notice title=Cloudflare deploy skipped::Add the repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to deploy (docs/DEPLOY.md)."
+          elif [ "$DESIGN" != "true" ]; then
+            echo "::notice title=Cloudflare deploy skipped::Add the repo secret DESIGN_COMPONENTS so the real site is built, not placeholders (docs/DEPLOY.md)."
+          fi
+          [ "$CF" = "true" ] && [ "$DESIGN" = "true" ] && ready=true || ready=false
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+      - if: steps.cf.outputs.ready == 'true'
+        uses: actions/checkout@v7
+      - if: steps.cf.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - if: steps.cf.outputs.ready == 'true'
+        run: npm ci
+      - name: Design components
+        if: steps.cf.outputs.ready == 'true'
+        env:
+          DESIGN_COMPONENTS: ${{ secrets.DESIGN_COMPONENTS }}
+        run: test "$(../.github/scripts/design-components.sh)" = real
+      - if: steps.cf.outputs.ready == 'true'
+        run: npm run build
+      - name: Deploy to tabbit.alexplatret.com
+        if: steps.cf.outputs.ready == 'true' && github.event_name != 'pull_request'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.151.3"
+          workingDirectory: website
+          command: deploy
+      - name: Preview for this pull request
+        if: steps.cf.outputs.ready == 'true' && github.event_name == 'pull_request'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.151.3"
+          workingDirectory: website
+          command: preview --name pr-${{ github.event.pull_request.number }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+  # A closed or merged pull request: delete its preview so old previews do not pile up.
+  cleanup-preview:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: preview
+    steps:
+      - name: Are the Cloudflare secrets set?
+        id: cf
+        working-directory: .
+        env:
+          READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: echo "ready=$READY" >> "$GITHUB_OUTPUT"
+      - if: steps.cf.outputs.ready == 'true'
+        uses: actions/checkout@v7
+      # Wrangler reads wrangler.jsonc, which points at ./dist; an empty folder is enough to delete a preview.
+      - if: steps.cf.outputs.ready == 'true'
+        run: mkdir -p dist
+      - name: Delete the preview for this pull request
+        if: steps.cf.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.151.3"
+          workingDirectory: website
+          command: preview delete --name pr-${{ github.event.pull_request.number }} --skip-confirmation

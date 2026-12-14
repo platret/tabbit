@@ -1,0 +1,158 @@
+import AppKit
+
+/// Composition root: creates every module once and wires them together.
+@MainActor
+final class AppServices {
+    static let shared = AppServices()
+
+    // Shared state
+    let preferences = Preferences.shared
+    let stats = StatsStore.shared
+    let models = ModelStore.shared
+    let inference = InferenceService.shared
+    let permissions = PermissionsCenter.shared
+
+    // Input
+    let keyMonitor = EventTapKeyMonitor()
+    let focusReader = AXFocusReader()
+    let textInserter = AXTextInserter()
+
+    // Output and context
+    let overlay = OverlayController()
+    let context: ContextService
+
+    // Behaviour
+    let vocabulary: VocabularyStore
+    let engine: CompletionEngine
+    let hotkeys: HotkeyController
+    let rewrite: RewriteController
+
+    // UI helpers
+    let updater = Updater.shared
+    let menuBarContext = MenuBarContext.shared
+
+    private var observers: [NSObjectProtocol] = []
+    private var mouseUpMonitor: Any?
+
+    private init() {
+        context = ContextService(
+            preferences: preferences,
+            permissions: { PermissionsCenter.shared.screenRecording }
+        )
+        vocabulary = VocabularyStore(preferences: preferences)
+        let inference = inference
+        engine = CompletionEngine(
+            preferences: preferences,
+            keyMonitor: keyMonitor,
+            focus: focusReader,
+            inserter: textInserter,
+            presenter: overlay,
+            backend: { inference.backend },
+            context: context,
+            stats: stats,
+            vocabulary: vocabulary
+        )
+        hotkeys = HotkeyController(preferences: preferences, focus: focusReader)
+        rewrite = RewriteController(
+            focus: focusReader,
+            inserter: textInserter,
+            backend: { inference.backend },
+            preferences: preferences
+        )
+    }
+
+    func start() {
+        permissions.refresh()
+        models.refresh()
+        Task { await inference.reload() }
+
+        engine.onAccepted = { MascotClap.shared.clap() }
+        engine.onUndo = { MascotClap.shared.oops() }
+        // Menu bar bunny sleeps while suggestions are off or paused and wakes when a timed pause ends.
+        MenuBarClapAnimator.shared.follow(preferences)
+        engine.start()
+        installRewriteHooks()
+        hotkeys.onToggle = { [unowned self] in engine.dismissSuggestion() }
+        hotkeys.start()
+        rewrite.interceptTrigger = { OnboardingKeyBridge.shared.handleRewriteKey() }
+        rewrite.start()
+
+        // The tap needs Accessibility. Retry whenever a permission flips to granted.
+        permissions.onChange = { [unowned self] kind, granted in
+            guard granted, kind != .screenRecording, !keyMonitor.isRunning else { return }
+            keyMonitor.start()
+            installMouseUpMonitor()
+        }
+        keyMonitor.start()
+        installMouseUpMonitor()
+
+        // Catch permissions granted in System Settings while no permission screen is open.
+        observers.append(NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { AppServices.shared.permissions.refresh() }
+        })
+
+        menuBarContext.appProvider = { [unowned self] in
+            focusReader.frontmostApp().map { MenuBarContext.FrontmostApp(bundleID: $0.bundleID, name: $0.name) }
+        }
+        menuBarContext.hostProvider = { [unowned self] in focusReader.frontmostBrowserHost() }
+        menuBarContext.refresh()
+
+        _ = updater
+        OnboardingWindowController.shared.showIfNeeded()
+    }
+
+    func stop() {
+        keyMonitor.stop()
+        hotkeys.stop()
+        rewrite.stop()
+        engine.stop()
+        overlay.hide()
+        if let mouseUpMonitor { NSEvent.removeMonitor(mouseUpMonitor) }
+        observers.forEach(NotificationCenter.default.removeObserver)
+        stats.flush()
+        // Required: llama.cpp's Metal backend aborts at exit if a model is still loaded.
+        inference.unload()
+    }
+
+    /// Called after a setting changes so a visible suggestion disappears at once.
+    func settingsChanged() {
+        engine.dismissSuggestion()
+        menuBarContext.refresh()
+    }
+
+    // MARK: - Rewrite hooks
+
+    /// The engine owns `keyMonitor.onKey`; wrap it so the rewrite panel and its selection button get first look.
+    private func installRewriteHooks() {
+        let engineKeyHandler = keyMonitor.onKey
+        keyMonitor.onKey = { [unowned self] stroke in
+            if rewrite.isPanelVisible { return .passThrough }
+            rewrite.hideAffordance()
+            if Self.isSelectionKey(stroke) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+                    self?.rewrite.selectionMayHaveChanged()
+                }
+            }
+            return engineKeyHandler?(stroke) ?? .passThrough
+        }
+    }
+
+    /// Mouse-up can end a text selection; the event tap only reports mouse-down.
+    private func installMouseUpMonitor() {
+        guard mouseUpMonitor == nil, permissions.accessibility else { return }
+        mouseUpMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                AppServices.shared.rewrite.selectionMayHaveChanged()
+            }
+        }
+    }
+
+    /// Shift + arrow / Home / End / Page keys extend a selection.
+    private static func isSelectionKey(_ stroke: KeyStroke) -> Bool {
+        guard stroke.modifiers.contains(.shift) else { return false }
+        let selectionKeys: Set<UInt16> = [123, 124, 125, 126, 115, 119, 116, 121]
+        return selectionKeys.contains(stroke.keyCode)
+    }
+}

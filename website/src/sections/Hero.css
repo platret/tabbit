@@ -1,0 +1,226 @@
+/* Hero: kiln's cream ground, haze, sheen, badge and centred stack, made Tabbit's. */
+.hero {
+  position: relative;
+  padding-top: clamp(120px, 13vw, 184px);
+  overflow-x: clip;
+}
+/* the demo must sit above the next section's sheet, so the hero makes no stacking context of its own */
+.hero__bg {
+  position: absolute;
+  inset: 0 0 -20% 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hero__bg i {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+.hero__bg i:nth-child(1) {
+  right: -14%;
+  top: -22%;
+  width: 62%;
+  height: 72%;
+  background: radial-gradient(closest-side, rgba(255, 122, 48, 0.34), rgba(255, 122, 48, 0));
+}
+.hero__bg i:nth-child(2) {
+  left: -18%;
+  top: 18%;
+  width: 52%;
+  height: 60%;
+  background: radial-gradient(closest-side, rgba(246, 162, 86, 0.3), rgba(246, 162, 86, 0));
+}
+.hero__bg i:nth-child(3) {
+  left: 22%;
+  top: 30%;
+  width: 60%;
+  height: 50%;
+  background: radial-gradient(closest-side, rgba(255, 250, 238, 0.9), rgba(255, 250, 238, 0));
+}
+.hero__sheen {
+  position: absolute;
+  left: -30%;
+  top: -20%;
+  width: 80%;
+  height: 90%;
+  background: radial-gradient(closest-side, rgba(255, 253, 244, 0.55), rgba(255, 253, 244, 0));
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* kiln's drift and sheen timings, unchanged */
+  .hero__bg i:nth-child(1) {
+    animation: hero-drift-a 14s ease-in-out infinite alternate;
+  }
+  .hero__bg i:nth-child(2) {
+    animation: hero-drift-b 17s ease-in-out infinite alternate;
+  }
+  .hero__bg i:nth-child(3) {
+    animation: hero-drift-a 12s ease-in-out -4s infinite alternate;
+  }
+  .hero__sheen {
+    animation: hero-sheen 13s ease-in-out infinite alternate;
+  }
+}
+@keyframes hero-drift-a {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(12%, 8%) scale(1.15);
+  }
+}
+@keyframes hero-drift-b {
+  from {
+    transform: translate(0, 0) scale(1.1);
+  }
+  to {
+    transform: translate(-14%, 6%) scale(0.95);
+  }
+}
+@keyframes hero-sheen {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(70%, 8%);
+    opacity: 0.4;
+  }
+}
+
+.hero__intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hero__badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 0 1px rgba(29, 28, 26, 0.06), 0 4px 14px rgba(120, 80, 30, 0.08);
+  font-size: 14px;
+  font-weight: 500;
+  color: #3b3a36;
+  overflow: hidden;
+}
+.hero__badge b {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--orange-btn);
+  color: #fff;
+  font-weight: 600;
+}
+.hero__badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.95) 50%, transparent 70%);
+  transform: translateX(-110%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero__badge::after {
+    animation: hero-glint 5.5s ease-in-out 1.4s infinite;
+  }
+}
+@keyframes hero-glint {
+  0% {
+    transform: translateX(-110%);
+  }
+  38%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+
+.hero__title {
+  margin-top: 28px;
+  color: var(--ink);
+}
+.hero__title > span {
+  display: block;
+}
+.hero__caret {
+  display: inline-block;
+  width: 0.075em;
+  height: 0.84em;
+  /* the caret sits inside the word space instead of adding to it: its margins nearly cancel its width (net
+     +0.06em), so "your" and "whole" stay about one space apart whether it is lit or not, the caret centred in the
+     gap, and screen readers still get a real space */
+  margin: 0 -0.115em 0 0.1em;
+  border-radius: 0.04em;
+  background: var(--orange);
+  vertical-align: -0.06em;
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero__caret {
+    animation: hero-blink 1.05s steps(1) infinite;
+  }
+}
+@keyframes hero-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.hero__ghost {
+  color: #8a857a;
+}
+.hero__sub {
+  margin-top: 28px;
+  max-width: 34em;
+  color: #57554f;
+}
+.hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 40px;
+}
+.hero__meta {
+  margin-top: 16px;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+.hero__brew {
+  margin-top: 6px;
+}
+
+.hero__demo {
+  position: relative;
+  z-index: 2; /* above the next section's sheet, which slides up under it */
+  max-width: calc(1000px + 2 * var(--gutter));
+  margin-top: clamp(56px, 7vw, 96px);
+}
+
+@media (max-width: 640px) {
+  .hero__title > span {
+    display: inline;
+  }
+  .hero__title {
+    margin-top: 22px;
+    font-size: clamp(44px, 12.4vw, 56px);
+    line-height: 1.02;
+  }
+  .hero__badge {
+    font-size: 13px;
+  }
+  .hero__sub {
+    margin-top: 20px;
+  }
+  .hero__cta {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 340px;
+    margin-top: 32px;
+  }
+}

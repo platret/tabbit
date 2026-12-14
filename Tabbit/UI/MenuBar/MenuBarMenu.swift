@@ -1,0 +1,82 @@
+import SwiftUI
+
+/// The menu shown from the menu bar icon.
+struct MenuBarMenu: View {
+    private let preferences = Preferences.shared
+    private let stats = StatsStore.shared
+    private let context = MenuBarContext.shared
+    private let updater = Updater.shared
+
+    var body: some View {
+        let status = ActivityStatus.make(suggestionsEnabled: preferences.suggestionsEnabled,
+                                         pausedUntil: preferences.pausedUntil,
+                                         wordsToday: stats.wordsAcceptedToday,
+                                         now: context.now)
+
+        Label {
+            Text(status.headline)
+        } icon: {
+            Image(nsImage: Self.statusDot(on: status.state == .on))
+        }
+        .onAppear(perform: context.refresh)
+
+        Text(status.state == .paused ? status.summary : ActivityStatus.wordsTodayText(stats.wordsAcceptedToday))
+
+        Divider()
+
+        Button(preferences.suggestionsEnabled ? "Disable suggestions" : "Enable suggestions") {
+            preferences.suggestionsEnabled.toggle()
+        }
+        if status.state == .paused {
+            Button("Resume") { preferences.pausedUntil = nil }
+        } else {
+            Menu("Pause for") {
+                ForEach(PauseOption.allCases) { option in
+                    Button(option.title) { preferences.pausedUntil = option.resumeDate(from: Date()) }
+                }
+            }
+            .disabled(!preferences.suggestionsEnabled)
+        }
+
+        if let app = context.frontmostApp {
+            Divider()
+            if let host = context.frontmostHost {
+                let siteBlocked = preferences.isBlocked(host: host)
+                Button(siteBlocked ? "Enable on \(host)" : "Disable on \(host)") {
+                    preferences.blockedSites = siteBlocked
+                        ? BlocklistEditing.removingBlocks(covering: host, from: preferences.blockedSites)
+                        : BlocklistEditing.adding(host: host, to: preferences.blockedSites)
+                }
+            }
+            let appBlocked = preferences.isBlocked(bundleID: app.bundleID)
+            Button(appBlocked ? "Enable in \(app.name)" : "Disable in \(app.name)") {
+                preferences.blockedApps = appBlocked
+                    ? BlocklistEditing.removing(bundleID: app.bundleID, from: preferences.blockedApps)
+                    : BlocklistEditing.adding(BlockedApp(bundleID: app.bundleID, name: app.name), to: preferences.blockedApps)
+            }
+        }
+
+        Divider()
+
+        Button("Check for Updates…") { updater.checkForUpdates() }
+            .disabled(!updater.canCheckForUpdates)
+        Button("Open Settings…") { SettingsWindowController.shared.show() }
+            .keyboardShortcut(",")
+
+        Divider()
+
+        Button("Quit \(Brand.name)") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
+    }
+
+    /// Menu items draw images as templates unless told otherwise, so the coloured dot is a non-template bitmap.
+    private static func statusDot(on: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 10, height: 10), flipped: false) { rect in
+            (on ? NSColor.systemGreen : NSColor.secondaryLabelColor).setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1)).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+}

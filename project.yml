@@ -1,0 +1,72 @@
+name: Tabbit
+options:
+  bundleIdPrefix: app.tabbit
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ARCHS: arm64
+packages:
+  LlamaCpp:
+    path: Packages/LlamaCpp
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    exactVersion: 3.1.0
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.0
+targets:
+  Tabbit:
+    type: application
+    platform: macOS
+    sources:
+      - path: Tabbit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tabbit.Tabbit
+        PRODUCT_NAME: Tabbit
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Tabbit/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Tabbit/Resources/Tabbit.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+        # FoundationModels (Apple Intelligence) exists only on macOS 26+; weak-link it so macOS 14/15 still launch.
+        OTHER_LDFLAGS: "$(inherited) -weak_framework FoundationModels"
+    dependencies:
+      - package: LlamaCpp
+      - package: KeyboardShortcuts
+      - package: Sparkle
+  TabbitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: TabbitTests
+    dependencies:
+      - target: Tabbit
+    settings:
+      base:
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Tabbit.app/Contents/MacOS/Tabbit"
+        PRODUCT_BUNDLE_IDENTIFIER: app.tabbit.TabbitTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Tabbit:
+    build:
+      targets:
+        Tabbit: all
+        TabbitTests: [test]
+    test:
+      targets:
+        - TabbitTests

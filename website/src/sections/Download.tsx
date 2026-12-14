@@ -1,0 +1,92 @@
+/**
+ * #download: the close. "Free. No word limits. No catch." (one tone: the grey half is kept for ghost text) The app icon, one line, and Construct Design
+ * `file-hatch` (components/design/FileHatch.tsx) as the Download pill: a real link to the latest release, so a
+ * plain click downloads as usual; the hatch folds into a progress disc and opens into the Tabbit.dmg card
+ * (the familiar drag-to-Applications window) beside it, as a flourish. No self-play: a CTA never presses itself.
+ * The cream ground runs on without a border into the footer's paint sheet, so the page ends on the orange scene.
+ */
+import type { CSSProperties } from "react";
+import FileHatch from "../../components/design/FileHatch";
+import { AppIcon } from "../components/Brand";
+import { BrewLine } from "../components/BrewLine";
+import { AppleGlyph, ArrowGlyph, GitHubGlyph } from "../components/icons";
+import { AUTHOR_URL, DOWNLOAD_URL, GITHUB_URL, NEW_TAB, REQUIREMENTS } from "../lib/links";
+import "./Download.css";
+
+/** The card's picture: Tabbit's icon, an arrow, the Applications folder. Drawn in tokens. */
+function DmgWindow() {
+  return (
+    <span className="dmg">
+      <span className="dmg__slot dmg__slot--app">
+        <AppIcon size={46} />
+        <span className="dmg__name">Tabbit</span>
+      </span>
+      <svg className="dmg__arrow" viewBox="0 0 40 12" width="40" height="12">
+        <path d="M2 6h33M30 1.5 35 6l-5 4.5" />
+      </svg>
+      <span className="dmg__slot dmg__slot--folder">
+        <svg className="dmg__folder" viewBox="0 0 46 46" width="46" height="46">
+          <path className="dmg__folder-back" d="M5 12a4 4 0 0 1 4-4h9.5l4 4.5H37a4 4 0 0 1 4 4V36a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z" />
+          <path className="dmg__folder-front" d="M5 18.5a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3V36a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4Z" />
+          <path className="dmg__folder-mark" d="M18.5 33.5 23 23l4.5 10.5M20.3 29.5h5.4" />
+        </svg>
+        <span className="dmg__name">Applications</span>
+      </span>
+    </span>
+  );
+}
+
+export function Download() {
+  return (
+    <section id="download" className="section ground-cream download" aria-labelledby="download-title">
+      <div className="wrap download__inner">
+        <div className="download__icon" data-reveal>
+          <AppIcon size={120} />
+        </div>
+
+        <h2 id="download-title" className="display download__title" data-reveal style={{ "--d": 1 } as CSSProperties}>
+          Free. No word limits. No catch.
+        </h2>
+
+        <p className="lead download__line" data-reveal style={{ "--d": 2 } as CSSProperties}>
+          Open source under MIT, made by <a href={AUTHOR_URL} {...NEW_TAB}>Alex</a>. Every line of it is on GitHub.
+        </p>
+
+        <div className="download__hatch" data-reveal style={{ "--d": 3 } as CSSProperties}>
+          <FileHatch
+            href={DOWNLOAD_URL}
+            label="Download for Mac"
+            size=""
+            icon={<AppleGlyph size={18} />}
+            tag="DMG"
+            badge="Ready"
+            file="Tabbit.dmg"
+            meta="First release soon"
+            art={<DmgWindow />}
+            accent="var(--orange)"
+            autoplay={false}
+            sound={false}
+          />
+        </div>
+
+        <div className="download__more" data-reveal style={{ "--d": 4 } as CSSProperties}>
+          <p className="label download__req">
+            <span>Tabbit.dmg · first release soon</span>
+            <span aria-hidden="true" className="download__sep">
+              {" · "}
+            </span>
+            <span>{REQUIREMENTS}</span>
+          </p>
+          <a className="download__gh" href={GITHUB_URL} {...NEW_TAB}>
+            <GitHubGlyph size={18} />
+            View on GitHub
+            <ArrowGlyph size={16} className="download__gh-arrow" />
+          </a>
+          <div className="download__brew">
+            <BrewLine note="coming soon" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

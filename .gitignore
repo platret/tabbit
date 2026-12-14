@@ -1,0 +1,30 @@
+.DS_Store
+build/
+.build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+Tabbit.xcodeproj/
+# Logo exploration (concept rounds, render sheets, work files). Only the final mark ships, plus the clap generator
+# that Tabbit/UI/Mascot/TabbitMarkRig+Data.swift comes from.
+Design/logo/concepts/
+Design/logo/renders/
+Design/logo/final/work/*
+!Design/logo/final/work/clap/
+
+# Website
+website/dist/
+website/.wrangler/
+# Research notes with third-party screenshots: never published
+website/research/
+# Licensed third-party components: usable in the site, not republishable. CI restores them (docs/DEPLOY.md)
+website/components/design/
+# Internal section notes (point at the private research notes)
+website/SECTIONS.md
+# Local working notes (machine paths)
+STATE.md
+# Local working notes and the original plan (machine paths, research notes)
+PLAN.md
+# Local Claude preview config
+.claude/

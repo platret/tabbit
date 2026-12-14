@@ -1,0 +1,235 @@
+import XCTest
+@testable import Tabbit
+
+/// Runs the real Gemma 4 E2B model when it is present on this Mac; skipped otherwise.
+/// Prints each suggestion with time to first piece and total time, cold and warm.
+final class InferenceBenchmarkTests: XCTestCase {
+    /// `TABBIT_BENCH_MODEL` points at any GGUF; otherwise the model Tabbit itself downloads.
+    private static let modelURL: URL = {
+        if let path = ProcessInfo.processInfo.environment["TABBIT_BENCH_MODEL"] { return URL(fileURLWithPath: path) }
+        return ModelStore.defaultModelsFolder.appendingPathComponent("gemma-4-E2B-it-Q4_K_M.gguf")
+    }()
+
+    private static let prefixes = [
+        "My name is Alex and I",
+        "Thanks for your email, I will",
+        "Can we move the meeting to",
+        "Hallo Thomas, vielen Dank für deine Nachricht. Ich melde mich",
+        "I'm looking forward to seeing you next wee",
+        "The quarterly report shows that revenue ",
+        "Hey! Are you free for lunch tomorrow? I was thinking we could try the new",
+        "Please find attached the invoice for",
+        "Sorry for the late reply, I was",
+        "Je voudrais réserver une table pour",
+    ]
+
+    private struct Timing {
+        var text = ""
+        var firstPiece: TimeInterval?
+        var total: TimeInterval = 0
+    }
+
+    private func makeBackend() async throws -> LlamaBackend {
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.modelURL.path), "Model file not on this Mac")
+        let backend = LlamaBackend(modelURL: Self.modelURL)
+        let start = Date()
+        try await backend.prepare()
+        print(String(format: "[bench] model load %.2f s", Date().timeIntervalSince(start)))
+        return backend
+    }
+
+    private func request(_ prefix: String, suffix: String = "", maxWords: Int = 6, writerName: String = "") -> CompletionRequest {
+        CompletionRequest(prefix: prefix, suffix: suffix, context: nil, vocabulary: [], maxWords: maxWords, appName: "Mail",
+                          writerName: writerName)
+    }
+
+    private func measure(_ stream: AsyncThrowingStream<String, Error>) async throws -> Timing {
+        var timing = Timing()
+        let start = Date()
+        for try await piece in stream {
+            if timing.firstPiece == nil { timing.firstPiece = Date().timeIntervalSince(start) }
+            timing.text += piece
+        }
+        timing.total = Date().timeIntervalSince(start)
+        return timing
+    }
+
+    private func log(_ label: String, _ prefix: String, _ timing: Timing) {
+        let ttft = timing.firstPiece.map { String(format: "%4.0f", $0 * 1000) } ?? "   -"
+        print("[bench] \(label) ttft \(ttft) ms  total \(String(format: "%4.0f", timing.total * 1000)) ms  | \(prefix)⟨\(timing.text)⟩")
+    }
+
+    func testCompletionLatencyColdAndWarm() async throws {
+        let backend = try await makeBackend()
+        defer { backend.unload() }
+
+        var warmTotals: [TimeInterval] = []
+        for prefix in Self.prefixes {
+            let cold = try await measure(backend.complete(request(prefix)))
+            log("cold", prefix, cold)
+            XCTAssertFalse(cold.text.isEmpty, "No suggestion for \(prefix)")
+            XCTAssertLessThanOrEqual(cold.text.split(whereSeparator: \.isWhitespace).count, 6)
+            XCTAssertFalse(cold.text.contains("\n"))
+
+            // Typing the first character of the suggestion: the cache already holds the prompt.
+            let typed = prefix + String(cold.text.prefix(1))
+            let warm = try await measure(backend.complete(request(typed)))
+            log("warm", typed, warm)
+            warmTotals.append(warm.total)
+        }
+        let sorted = warmTotals.sorted()
+        let median = sorted[sorted.count / 2]
+        print(String(format: "[bench] warm median %.0f ms, max %.0f ms", median * 1000, (sorted.last ?? 0) * 1000))
+        XCTAssertLessThan(median, 0.25, "Warm 6-word suggestions should take under 250 ms")
+    }
+
+    /// The alternative to plain continuation: ask the instruction-tuned model, through its chat template, to
+    /// continue the text, and fit the reply on with the same adapter Apple Intelligence uses. Printed next to the
+    /// continuation numbers so the choice made in `LlamaBackend` can be checked.
+    func testChatTemplateVariantForComparison() async throws {
+        let backend = try await makeBackend()
+        defer { backend.unload() }
+
+        func chatCompletion(_ prefix: String) async throws -> Timing {
+            let request = request(prefix)
+            let prompt = PromptBuilder().completionPrompt(for: request)
+            var adapter = ChatCompletionAdapter(request: request, typedText: prompt.typedText)
+            var timing = Timing()
+            var reply = ""
+            let start = Date()
+            for try await piece in backend.generate(
+                system: ChatCompletionAdapter.instructions(maxWords: 6, writerName: ""), user: prompt.header + prompt.typedText, maxTokens: 22
+            ) {
+                reply += piece
+                let output = adapter.process(cumulative: reply)
+                if !output.text.isEmpty, timing.firstPiece == nil { timing.firstPiece = Date().timeIntervalSince(start) }
+                timing.text += output.text
+                if output.isFinished { break }
+            }
+            timing.text += adapter.finish().text
+            timing.total = Date().timeIntervalSince(start)
+            return timing
+        }
+
+        var warmTotals: [TimeInterval] = []
+        for prefix in Self.prefixes {
+            let cold = try await chatCompletion(prefix)
+            log("chat cold", prefix, cold)
+            let typed = prefix + String(cold.text.prefix(1))
+            let warm = try await chatCompletion(typed)
+            log("chat warm", typed, warm)
+            warmTotals.append(warm.total)
+        }
+        let sorted = warmTotals.sorted()
+        print(String(format: "[bench] chat warm median %.0f ms", sorted[sorted.count / 2] * 1000))
+    }
+
+    /// The writer's name in the header must not turn greetings into "Hi Maya," (the writer is not the
+    /// addressee), while a sign-off may use it. Prints each pair, without and with a name.
+    func testWriterNameStaysOutOfGreetings() async throws {
+        let backend = try await makeBackend()
+        defer { backend.unload() }
+
+        let greetings = ["Hi ", "Dear ", "Hey ", "Hello ", "Good morning "]
+        let signOffs = [
+            "Thanks for the update. I’ll send the slides tomorrow. Best, ",
+            "Thanks for the notes! I’ll send the final draft by Friday. Cheers, ",
+        ]
+        for prefix in greetings + signOffs {
+            let plain = try await measure(backend.complete(request(prefix)))
+            log("name -", prefix, plain)
+            let named = try await measure(backend.complete(request(prefix, writerName: "Maya Rossi")))
+            log("name +", prefix, named)
+            if greetings.contains(prefix) {
+                XCTAssertFalse(named.text.contains("Maya"), "The writer was greeted: \(prefix)⟨\(named.text)⟩")
+            } else {
+                XCTAssertTrue(named.text.contains("Maya"), "The sign-off missed the name: \(prefix)⟨\(named.text)⟩")
+            }
+        }
+    }
+
+    func testTypingCharacterByCharacterReusesCache() async throws {
+        let backend = try await makeBackend()
+        defer { backend.unload() }
+        let sentence = "Thanks for the update. I will review the document and get back to you"
+        var timings: [TimeInterval] = []
+        for length in stride(from: 20, through: sentence.count, by: 1) {
+            let timing = try await measure(backend.complete(request(String(sentence.prefix(length)))))
+            timings.append(timing.total)
+        }
+        let sorted = timings.sorted()
+        print(String(format: "[bench] typing %d keystrokes: median %.0f ms, p90 %.0f ms", timings.count,
+                     sorted[sorted.count / 2] * 1000, sorted[sorted.count * 9 / 10] * 1000))
+    }
+
+    func testMidLineSuggestionDoesNotRepeatSuffix() async throws {
+        let backend = try await makeBackend()
+        defer { backend.unload() }
+        let timing = try await measure(backend.complete(request("Can we move the ", suffix: "to Friday afternoon?")))
+        log("midline", "Can we move the ", timing)
+        XCTAssertFalse(timing.text.contains("Friday"))
+    }
+
+    func testCancelStopsQuickly() async throws {
+        let backend = try await makeBackend()
+        defer { backend.unload() }
+        let stream = backend.generate(system: "You are a helpful writer.", user: "Write a long story about a rabbit.", maxTokens: 400)
+        let start = Date()
+        var pieces = 0
+        do {
+            for try await _ in stream {
+                pieces += 1
+                if pieces == 5 { backend.cancelAll() }
+            }
+            XCTFail("Cancelled stream should throw")
+        } catch is CancellationError {}
+        XCTAssertLessThan(pieces, 8)
+        print(String(format: "[bench] cancel after %d pieces, %.0f ms", pieces, Date().timeIntervalSince(start) * 1000))
+    }
+
+    func testRewriteUsesChatTemplate() async throws {
+        let backend = try await makeBackend()
+        defer { backend.unload() }
+        var text = ""
+        for try await piece in backend.generate(
+            system: "Rewrite the user's text in a more formal tone. Reply with the rewritten text only.",
+            user: "hey, can't make it today, sorry. let's do tmrw?",
+            maxTokens: 80
+        ) { text += piece }
+        print("[bench] rewrite ⟨\(text)⟩")
+        XCTAssertFalse(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        XCTAssertFalse(text.contains("<"), "Chat control tokens leaked into the output")
+    }
+
+    func testPromptLongerThanTheContextKeepsTheMostRecentText() async throws {
+        let backend = try await makeBackend()
+        defer { backend.unload() }
+        let longText = String(repeating: "The weather report said it would rain all week. ", count: 600)
+        var text = ""
+        for try await piece in backend.generate(system: "Summarise in one sentence.", user: longText, maxTokens: 24) {
+            text += piece
+        }
+        XCTAssertFalse(text.isEmpty)
+
+        // The cache now holds an unrelated long prompt; a completion must still work.
+        let timing = try await measure(backend.complete(request("Thanks for your email, I will")))
+        XCTAssertFalse(timing.text.isEmpty)
+    }
+
+    func testAppleIntelligenceCompletion() async throws {
+        #if canImport(FoundationModels)
+        guard #available(macOS 26, *) else { throw XCTSkip("Needs macOS 26") }
+        if let reason = AppleIntelligence.unavailableReason { throw XCTSkip(reason) }
+        let backend = AppleIntelligenceBackend()
+        try await backend.prepare()
+        for prefix in Self.prefixes.prefix(5) {
+            let timing = try await measure(backend.complete(request(prefix)))
+            log("apple", prefix, timing)
+            XCTAssertLessThanOrEqual(timing.text.split(whereSeparator: \.isWhitespace).count, 6)
+            XCTAssertFalse(timing.text.contains("\n"))
+        }
+        #else
+        throw XCTSkip("FoundationModels is not in this SDK")
+        #endif
+    }
+}

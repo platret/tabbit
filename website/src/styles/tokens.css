@@ -1,0 +1,95 @@
+/* Tabbit design tokens. One hot colour (carrot orange), three grounds (cream, paper, warm ink).
+   See research/art-direction.md. Use these variables; never hard-code a new colour in a section. */
+:root {
+  /* grounds */
+  --cream: #f3efe2;
+  --paper: #fbfaf6;
+  --white: #ffffff;
+  --night: #1d1c1a; /* warm ink, the one dark ground (privacy) */
+  --night-2: #26241f; /* raised card on night */
+  --night-line: rgba(243, 239, 226, 0.12);
+
+  /* ink */
+  --ink: #1d1c1a;
+  --ink-2: #6e6d68; /* secondary text, second tone of headings (4.5:1 on cream) */
+  --ink-3: #9a968c; /* ghost text on light grounds, decorative only */
+  --ink-on-night: #f3efe2;
+  --ink-2-on-night: #a8a497;
+  --ghost-on-night: #6e6d68;
+  --line: rgba(29, 28, 26, 0.1);
+  --line-strong: rgba(29, 28, 26, 0.18);
+
+  /* the one colour */
+  --orange: #ec5a12; /* icon gradient bottom: fills, keycap press, badge, big type */
+  --orange-hi: #ff7a30; /* icon gradient top: hovers, highlights */
+  --orange-btn: #cf4a0c; /* button fill: white label passes 4.5:1 */
+  --orange-btn-hover: #b9420a;
+  --orange-tint: color-mix(in oklab, var(--orange) 14%, var(--cream));
+  --orange-pale: color-mix(in oklab, var(--orange) 6%, var(--cream));
+  --orange-ink: #9c3a08; /* orange text on light grounds at small sizes (6.1:1 on cream) */
+
+  /* meaning-only colours (typo demo) */
+  --fix: #2f9a55; /* green: the right letters */
+  --fix-bg: color-mix(in oklab, var(--fix) 14%, white);
+  --wrong: #d23a2f; /* red: struck-out letters */
+
+  /* type */
+  --font-sans: "Figtree Variable", "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-mac: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", var(--font-sans); /* inside UI mockups */
+
+  --fs-display: clamp(48px, 7.2vw, 104px);
+  --fs-h2: clamp(34px, 4.4vw, 64px);
+  --fs-h3: clamp(22px, 2vw, 28px); /* sub-heads inside a section */
+  --fs-h4: clamp(19px, 1.55vw, 22px); /* card titles, FAQ questions */
+  --fs-lead: clamp(18px, 1.45vw, 21px);
+  --fs-body: 17px;
+  --fs-small: 14px;
+  --fs-label: 12px;
+
+  --lh-display: 1;
+  --lh-h2: 1.05;
+  --lh-body: 1.55;
+  --track-display: -0.03em;
+  --track-h2: -0.025em;
+  --track-h3: -0.01em;
+  --track-label: 0.04em;
+  --measure: 65ch;
+
+  /* spacing scale: 4 8 12 16 24 40 64 104 168 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 40px;
+  --s-7: 64px;
+  --s-8: 104px;
+  --s-9: 168px;
+  --section-y: clamp(64px, 9vw, 168px); /* between sections: 64 phone to 168 desktop */
+  --gutter: clamp(20px, 5vw, 72px); /* page margin */
+  --wrap: 1200px; /* widest content column */
+  --wrap-text: 760px;
+
+  /* radii */
+  --r-pill: 99px;
+  --r-card: 20px;
+  --r-window: 14px;
+  --r-key: 10px;
+  --r-sheet: 32px;
+
+  /* shadows (two layers, warm, no glow) */
+  --shadow-card: 0 1px 2px rgba(60, 40, 10, 0.06), 0 8px 24px rgba(60, 40, 10, 0.07);
+  --shadow-float: 0 2px 6px rgba(60, 40, 10, 0.08), 0 24px 60px rgba(60, 40, 10, 0.14);
+  --shadow-window: 0 0 0 1px rgba(29, 28, 26, 0.08), 0 2px 6px rgba(60, 40, 10, 0.06), 0 30px 80px -10px rgba(90, 50, 10, 0.22);
+  --shadow-key: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 -2px 0 rgba(29, 28, 26, 0.1) inset, 0 1px 1px rgba(29, 28, 26, 0.12), 0 4px 0 #d9d3c3, 0 6px 14px rgba(60, 40, 10, 0.12);
+  --shadow-key-down: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 1px 0 #b5410a, 0 2px 6px rgba(150, 60, 10, 0.25);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* entrances */
+  --ease-press: cubic-bezier(0.2, 0.7, 0.2, 1); /* presses */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 160ms;
+  --t-med: 320ms;
+  --t-slow: 700ms;
+}

@@ -1,0 +1,675 @@
+/* Section 3, #features: the six-card bento. Tokens only; every colour comes from tokens.css.
+   Local values: --fx-r (inner radius = card radius − card padding), --fx-ease-chip. */
+
+/* ------------------------------------------------------------------ grid */
+.feat-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: var(--s-7);
+}
+.feat {
+  --fx-r: calc(var(--r-card) - var(--s-2));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--white);
+}
+/* hierarchy: one lead card, four demo cards, then the keys as a bare row on the paper */
+.feat--next,
+.feat--keys {
+  grid-column: 1 / -1;
+}
+.feat--typo,
+.feat--learn {
+  grid-column: span 5;
+}
+.feat--mid,
+.feat--room {
+  grid-column: span 7;
+}
+
+/* the lead: copy on the left, the chat demo large on the right */
+.feat--next {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  align-items: stretch;
+}
+.feat--next .feat__copy {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: center;
+  padding: clamp(20px, 3vw, 40px);
+}
+.feat--next .feat__stage {
+  grid-row: 1;
+  grid-column: 2;
+  min-height: 400px;
+  padding: clamp(32px, 5vw, 64px);
+}
+.feat--next .feat__title {
+  font-size: var(--fs-h3);
+  line-height: 1.12;
+}
+.feat--next .feat__text {
+  margin-top: 12px;
+  font-size: 17px;
+}
+.feat--next .fx-chat {
+  max-width: 620px;
+}
+
+/* the keys: no card, no tint; three big keycaps on the paper, the copy beside them */
+.feat--keys {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  align-items: center;
+  margin-top: clamp(24px, 4vw, 56px);
+  padding: clamp(32px, 4vw, 48px) 0 0;
+  border: 0;
+  border-top: 1px dashed var(--line-strong);
+  border-radius: 0;
+  background: none;
+}
+.feat--keys .feat__copy {
+  grid-row: 1;
+  grid-column: 1;
+  padding: 0 clamp(16px, 3vw, 40px) 0 0;
+}
+.feat--keys .feat__title {
+  font-size: var(--fs-h3);
+  line-height: 1.12;
+}
+.feat--keys .feat__stage {
+  grid-row: 1;
+  grid-column: 2;
+  min-height: 0;
+  padding: 8px 0;
+  background: none;
+  overflow: visible;
+}
+
+@media (max-width: 1040px) {
+  .feat--typo,
+  .feat--mid,
+  .feat--learn,
+  .feat--room {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 900px) {
+  .feat--next,
+  .feat--keys {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feat--next .feat__copy,
+  .feat--keys .feat__copy {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .feat--next .feat__stage,
+  .feat--keys .feat__stage {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .feat--next .feat__stage {
+    min-height: 300px;
+  }
+  .feat--next .feat__copy {
+    padding: 20px 16px 14px;
+  }
+  .feat--keys .feat__copy {
+    padding: 24px 0 0;
+  }
+}
+@media (max-width: 720px) {
+  .feat-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+    margin-top: var(--s-6);
+  }
+  .feat {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* the stage: a cream inset where the demo lives */
+.feat__stage {
+  position: relative;
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  min-height: 252px;
+  padding: 32px clamp(16px, 3vw, 32px);
+  border-radius: var(--fx-r);
+  background: var(--cream);
+  overflow: hidden;
+  container-type: inline-size;
+}
+/* the widest card carries a quiet warm haze, like the hero */
+.feat--next .feat__stage {
+  background:
+    radial-gradient(70% 90% at 100% 0%, var(--orange-tint), transparent 70%),
+    var(--cream);
+}
+.feat__copy {
+  padding: 20px 16px 14px;
+}
+.feat__title {
+  font-size: var(--fs-h4);
+  line-height: 1.2;
+  letter-spacing: var(--track-h3);
+  font-weight: 600;
+}
+.feat__text {
+  margin-top: 6px;
+  max-width: 46ch;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ shared demo pieces */
+.fx-panel {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-mac);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  text-align: left;
+}
+.fx-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 1.55em;
+}
+.fx-fade {
+  transition: opacity 380ms ease;
+}
+.fx-fade.is-fading {
+  opacity: 0;
+}
+.fx-badge {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0 0.18em 0 0.12em;
+  vertical-align: -0.12em;
+}
+.fx-ava {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--orange-tint);
+  color: var(--orange-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.fx-ava--b {
+  background: var(--cream);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* ------------------------------------------------------------------ 1. next word: a chat */
+.fx-chat {
+  max-width: 560px;
+  overflow: hidden;
+}
+.fx-chat__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.fx-chat__hash {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.fx-chat__msg {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+.fx-chat__who {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.fx-chat__who span {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.fx-chat__compose {
+  margin: 6px 12px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+}
+.fx-chat .gd-bare .gd-field {
+  --lines: 2;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* ------------------------------------------------------------------ 2. typo */
+.fx-typo {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 400px;
+}
+.fx-note {
+  padding: 14px 18px 16px;
+}
+.fx-note__title {
+  margin-bottom: 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.fx-note .fx-line {
+  min-height: 3.1em;
+}
+.fx-ok {
+  position: relative;
+  z-index: 0;
+}
+.fx-ok::before {
+  content: "";
+  position: absolute;
+  inset: -1px -2px;
+  z-index: -1;
+  border-radius: 3px;
+  background: var(--fix-bg);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fx-ok::before {
+    animation: fx-flash 1100ms ease-out both;
+  }
+}
+@keyframes fx-flash {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fx-keyhint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--track-label);
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ 3. mid-line */
+.fx-doc {
+  max-width: 420px;
+  padding: 16px 20px 18px;
+}
+.fx-doc__muted {
+  color: var(--ink-2);
+}
+/* two set lines (no wrap) so the caret line is the last one, with room under it for the bubble */
+.fx-mid {
+  margin: 6px 0 44px;
+  white-space: nowrap;
+}
+.fx-ins {
+  color: var(--ink);
+}
+.fx-caretwrap {
+  position: relative;
+  display: inline-block;
+}
+.fx-bubble {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 6px);
+  left: -16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.96);
+  transform-origin: 16px 0;
+  transition:
+    opacity 200ms ease-out,
+    transform 300ms var(--ease-out);
+}
+.fx-bubble.is-on {
+  opacity: 1;
+  transform: none;
+}
+.fx-bubble.is-press {
+  transform: scale(0.97);
+  transition-duration: 140ms;
+}
+.fx-bubble .gd-chip {
+  margin-left: 2px;
+}
+.fx-bubble svg:first-child {
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ 4. learns your words */
+.fx-learn {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 520px;
+}
+.fx-learn__field {
+  padding: 14px 18px;
+}
+.fx-learn__field .fx-line + .fx-line {
+  margin-top: 2px;
+}
+.fx-known {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.fx-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fx-tray__label {
+  margin-right: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--track-label);
+  color: var(--ink-2);
+}
+.fx-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-card);
+  font-family: var(--font-mac);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateY(6px) scale(0.92);
+  transition:
+    opacity 200ms ease-out,
+    transform 340ms var(--ease-out);
+}
+.fx-chip small {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--orange-ink);
+}
+.fx-chip.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ 5. reads the room */
+.fx-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.fx-room__screen,
+.fx-room__reply {
+  align-self: stretch;
+  padding: 12px 14px 14px;
+  overflow: hidden;
+}
+.fx-room__label {
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: var(--track-label);
+  color: var(--ink-2);
+}
+.fx-room__msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.fx-bubble-msg {
+  padding: 8px 12px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--cream);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.fx-mark {
+  position: relative;
+  z-index: 0;
+}
+.fx-mark::before {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+  z-index: -1;
+  border-radius: 4px;
+  background: var(--orange-tint);
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--orange) 45%, transparent);
+  opacity: 0;
+  transform: scaleX(0.6);
+  transform-origin: left center;
+  transition:
+    opacity 240ms ease-out,
+    transform 360ms var(--ease-out);
+}
+.fx-mark.is-on::before {
+  opacity: 1;
+  transform: none;
+}
+.fx-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 45%;
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--orange) 12%, transparent) 60%, transparent);
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fx-scan.is-on {
+    animation: fx-scan 1000ms var(--ease-in-out) both;
+  }
+}
+@keyframes fx-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(240%);
+  }
+}
+.fx-room__arrow {
+  color: var(--ink-3);
+}
+.fx-room__reply .fx-line {
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+@container (max-width: 520px) {
+  .fx-room {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .fx-room__arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+}
+
+/* ------------------------------------------------------------------ 6. three keys */
+.fx-keys {
+  display: grid;
+  justify-items: center;
+  gap: 28px;
+  width: 100%;
+}
+.fx-keys__field {
+  width: 100%;
+  max-width: 460px;
+}
+.fx-keys__field {
+  padding: 12px 16px;
+}
+.fx-keys__field .fx-line {
+  min-height: 3.1em;
+  padding-right: 72px;
+}
+.fx-sel {
+  position: relative;
+  z-index: 0;
+}
+.fx-sel::before {
+  content: "";
+  position: absolute;
+  inset: -1px -2px;
+  z-index: -1;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--orange) 24%, var(--white));
+  opacity: 0;
+}
+.fx-sel.is-on::before {
+  opacity: 1;
+}
+.fx-tone {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--orange-tint);
+  color: var(--orange-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 200ms ease-out,
+    transform 300ms var(--ease-out);
+}
+.fx-tone.is-on {
+  opacity: 1;
+  transform: none;
+}
+.fx-keys__rows {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px clamp(8px, 2vw, 24px);
+}
+.fx-keyrow {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 12px;
+}
+.fx-keyrow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--line);
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity 220ms ease-out,
+    transform 300ms var(--ease-out);
+}
+.fx-keyrow.is-on::before {
+  opacity: 1;
+  transform: none;
+}
+.fx-keyrow__keys {
+  display: inline-flex;
+  gap: 6px;
+}
+.fx-keyrow__label {
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (max-width: 520px) {
+  .fx-keys .keycap--lg {
+    --k: 46px;
+    border-radius: 11px;
+  }
+  .fx-keyrow {
+    padding: 10px 8px 8px;
+    gap: 10px;
+  }
+}
+
+/* ------------------------------------------------------------------ reduced motion: no transitions, the still is the finished state */
+@media (prefers-reduced-motion: reduce) {
+  .fx-fade,
+  .fx-bubble,
+  .fx-chip,
+  .fx-mark::before,
+  .fx-tone,
+  .fx-keyrow::before {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .feat__stage {
+    min-height: 0;
+    padding: 24px 14px;
+  }
+  .feat__copy {
+    padding: 16px 12px 10px;
+  }
+}

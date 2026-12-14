@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Tabbit app icon, 32 px slot</title>
+  <defs>
+    <linearGradient id="body" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF7A30"/>
+      <stop offset="1" stop-color="#EC5A12"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#body)" d="M340.5 100 H683.5 C861.47 100 924 162.53 924 340.5 V683.5 C924 861.47 861.47 924 683.5 924 H340.5 C162.53 924 100 861.47 100 683.5 V340.5 C100 162.53 162.53 100 340.5 100 Z"/>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M649.22 511.21 A177.34 177.34 0 1 1 317.61 598.66 L317.61 314.92 A49.65 49.65 0 0 1 416.92 314.92 L416.92 390.16 A35.47 35.47 0 0 0 459.48 424.91 A177.34 177.34 0 0 1 509.24 421.9 A46.11 46.11 0 0 0 552.89 399 L625.74 272.82 A49.65 49.65 0 0 1 711.74 322.48 L649.55 430.2 A81.57 81.57 0 0 0 649.22 511.21 Z M448 576 A32 32 0 0 1 512 576 L512 608 A32 32 0 0 1 448 608 Z M544 576 A32 32 0 0 1 608 576 L608 608 A32 32 0 0 1 544 608 Z"/>
+</svg>

@@ -1,0 +1,139 @@
+import XCTest
+@testable import Tabbit
+
+final class InferenceTokenStreamingTests: XCTestCase {
+    // MARK: UTF-8
+
+    func testMultiByteCharactersSplitAcrossPiecesAreBuffered() {
+        var decoder = UTF8StreamDecoder()
+        let bytes = Array("Grüße 👋".utf8)
+        var text = ""
+        for byte in bytes {
+            text += decoder.decode([byte])
+        }
+        XCTAssertEqual(text, "Grüße 👋")
+    }
+
+    func testIncompleteSequenceWaitsForTheRest() {
+        var decoder = UTF8StreamDecoder()
+        let emoji = Array("😀".utf8)
+        XCTAssertEqual(decoder.decode(emoji.prefix(2)), "")
+        XCTAssertEqual(decoder.decode(emoji.suffix(2) + Array(" ok".utf8)), "😀 ok")
+    }
+
+    func testCompletePrefixLength() {
+        XCTAssertEqual(UTF8StreamDecoder.completePrefixLength(of: Array("abc".utf8)), 3)
+        XCTAssertEqual(UTF8StreamDecoder.completePrefixLength(of: [0x61, 0xC3]), 1)
+        XCTAssertEqual(UTF8StreamDecoder.completePrefixLength(of: [0x61, 0xE2, 0x82]), 1)
+        XCTAssertEqual(UTF8StreamDecoder.completePrefixLength(of: [0xE2, 0x82, 0xAC]), 3)
+        XCTAssertEqual(UTF8StreamDecoder.completePrefixLength(of: []), 0)
+    }
+
+    // MARK: Token healing
+
+    private func allows(_ constraint: HealingConstraint, _ piece: String) -> Bool {
+        Array(piece.utf8).withUnsafeBufferPointer { constraint.allows($0) }
+    }
+
+    func testHealingAllowsPiecesThatAgreeWithTheRemainingText() {
+        let constraint = HealingConstraint(" mo")
+        XCTAssertTrue(allows(constraint, " move"))
+        XCTAssertTrue(allows(constraint, " m"))
+        XCTAssertTrue(allows(constraint, " mo"))
+        XCTAssertFalse(allows(constraint, " ma"))
+        XCTAssertFalse(allows(constraint, "move"))
+        XCTAssertFalse(allows(constraint, ""))
+    }
+
+    func testHealingIsSatisfiedOnceTheTextIsReproduced() {
+        var constraint = HealingConstraint(" mo")
+        constraint.consume(Array(" m".utf8))
+        XCTAssertFalse(constraint.isSatisfied)
+        XCTAssertTrue(allows(constraint, "ove"))
+        constraint.consume(Array("ove".utf8))
+        XCTAssertTrue(constraint.isSatisfied)
+    }
+
+    // MARK: KV cache
+
+    func testReusableCountIsTheCommonPrefix() {
+        XCTAssertEqual(TokenWindow.reusableCount(cached: [1, 2, 3, 4], new: [1, 2, 3, 9, 10]), 3)
+        XCTAssertEqual(TokenWindow.reusableCount(cached: [], new: [1, 2]), 0)
+        XCTAssertEqual(TokenWindow.reusableCount(cached: [5, 6], new: [1, 2]), 0)
+    }
+
+    func testReusableCountLeavesTheLastTokenToDecode() {
+        XCTAssertEqual(TokenWindow.reusableCount(cached: [1, 2, 3], new: [1, 2, 3]), 2)
+        XCTAssertEqual(TokenWindow.reusableCount(cached: [1, 2, 3, 4, 5], new: [1, 2, 3]), 2)
+        XCTAssertEqual(TokenWindow.reusableCount(cached: [1], new: [1]), 0)
+    }
+
+    func testFitKeepsTheFirstAndTheMostRecentTokens() {
+        XCTAssertEqual(TokenWindow.fit([1, 2, 3, 4, 5, 6], limit: 4, keepingFirst: 1), [1, 4, 5, 6])
+        XCTAssertEqual(TokenWindow.fit([1, 2, 3], limit: 4, keepingFirst: 1), [1, 2, 3])
+    }
+
+    // MARK: Chat formats
+
+    func testGemma4ChatFormat() {
+        let prompt = ChatFormat.format(template: "{{ '<|turn>user' }}", system: "Be brief.", user: " Hi ")
+        XCTAssertEqual(prompt, "<|turn>system\nBe brief.<turn|>\n<|turn>user\nHi<turn|>\n<|turn>model\n")
+    }
+
+    func testGemma4ChatFormatWithoutSystem() {
+        let prompt = ChatFormat.format(template: "<|turn>", system: "", user: "Hi")
+        XCTAssertEqual(prompt, "<|turn>user\nHi<turn|>\n<|turn>model\n")
+    }
+
+    func testUnknownTemplateHasNoFallback() {
+        XCTAssertNil(ChatFormat.format(template: "{{ messages }}", system: "", user: "Hi"))
+    }
+
+    // MARK: Chat replies
+
+    private func joined(_ typed: String, _ reply: String) -> String? {
+        ReplyJoiner(typed: typed).continuation(from: reply)
+    }
+
+    func testReplyThatCompletesTheLastWordKeepsTheMissingLetters() {
+        XCTAssertEqual(joined("see you next wee", "week, then"), "k, then")
+        XCTAssertEqual(joined("Thanks, I will", "willing to help"), "ing to help")
+    }
+
+    func testReplyWithNewWordsGetsASpaceWhenNeeded() {
+        XCTAssertEqual(joined("Thanks, I will", "look into it"), " look into it")
+        XCTAssertEqual(joined("Thanks, I will ", " be there"), "be there")
+        XCTAssertEqual(joined("Hello,", "how are you"), " how are you")
+        XCTAssertEqual(joined("Hello", ", how are you"), ", how are you")
+        XCTAssertEqual(joined("", "Dear Sam"), "Dear Sam")
+    }
+
+    func testEchoedEndOfTheTextIsRemoved() {
+        XCTAssertEqual(joined("Thanks for your email, I will", "Thanks for your email, I will reply soon"), " reply soon")
+        XCTAssertEqual(joined("Can we move the meeting to", "move the meeting to next week?"), " next week?")
+        XCTAssertEqual(joined("Ich melde mich ", "mich bald"), "bald")
+    }
+
+    func testEchoMustEndAtAWordBoundary() {
+        XCTAssertEqual(joined("Please ask Tim ", "Timothy instead"), "Timothy instead")
+        XCTAssertEqual(joined("Please ask Tim ", "Tim about it"), "about it")
+    }
+
+    func testReplyIsUndecidedWhileItCouldStillBeAnEcho() {
+        XCTAssertNil(joined("Thanks for your email, I will", "Thanks for"))
+        XCTAssertNil(joined("Thanks, I will", ""))
+        XCTAssertNil(joined("Thanks, I will", "wil"))
+    }
+
+    func testChatAdapterAppliesTheStopRules() {
+        let request = CompletionRequest(prefix: "Can we move the mee", suffix: "", context: nil, vocabulary: [], maxWords: 3, appName: "", writerName: "")
+        var adapter = ChatCompletionAdapter(request: request, typedText: request.prefix)
+        var text = ""
+        for cumulative in ["mee", "meeting", "meeting to", "meeting to Friday", "meeting to Friday at noon"] {
+            let output = adapter.process(cumulative: cumulative)
+            text += output.text
+            if output.isFinished { break }
+        }
+        XCTAssertEqual(text, "ting to Friday")
+    }
+}

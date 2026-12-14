@@ -1,0 +1,331 @@
+<div align="center">
+
+<a href="https://tabbit.alexplatret.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg">
+    <img src="docs/readme/banner-light.svg" alt="Tabbit: local AI autocomplete for every app on your Mac" width="100%">
+  </picture>
+</a>
+
+### The next words, in grey, right at your cursor. In every app.
+
+Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on your Mac,<br>so nothing you type ever leaves it.
+
+<p>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F26419?style=flat-square"></a>
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-1d1c1a?style=flat-square&logo=apple&logoColor=white">
+  <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-M1%20and%20later-1d1c1a?style=flat-square">
+  <img alt="Swift and SwiftUI" src="https://img.shields.io/badge/Swift-SwiftUI-F05138?style=flat-square&logo=swift&logoColor=white">
+  <a href="#install"><img alt="Release: coming soon" src="https://img.shields.io/badge/release-coming%20soon-F26419?style=flat-square"></a>
+  <a href="https://tabbit.alexplatret.com"><img alt="Website" src="https://img.shields.io/badge/website-tabbit.alexplatret.com-f3efe2?style=flat-square&labelColor=1d1c1a"></a>
+</p>
+
+**[Website](https://tabbit.alexplatret.com)** &nbsp;·&nbsp; **[Download](#install)** &nbsp;·&nbsp; **[Build from source](#build-from-source)** &nbsp;·&nbsp; **[Report a bug](https://github.com/platret/tabbit/issues/new?template=bug_report.yml)**
+
+<br>
+
+<img src="docs/readme/demo.gif" alt="Typing in a mail draft: grey ghost text appears after the cursor and Tab accepts it word by word" width="88%">
+
+</div>
+
+<br>
+
+## Why Tabbit
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>Free forever</h4>
+      No trial, no subscription, no word limits. Tabbit is MIT-licensed open source. Use it as much as you like.
+    </td>
+    <td width="50%" valign="top">
+      <h4>Private by design</h4>
+      The model runs on your Mac. Nothing you type is sent anywhere. No account, no analytics, no telemetry.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>Every app</h4>
+      Mail, Notes, Slack, Messages, browsers, editors. If it has a text field and supports Accessibility, Tabbit can help.
+    </td>
+    <td width="50%" valign="top">
+      <h4>Gets out of the way</h4>
+      Grey text you can ignore. Keep typing and it disappears. Password fields and one-time codes are always skipped.
+    </td>
+  </tr>
+</table>
+
+## Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-keys.svg" alt="Grey ghost text at the cursor, above the four keys: tab, backtick, option-backtick and esc" width="100%">
+      Suggestions appear right where you type. <kbd>Tab</kbd> takes the next word, <kbd>`</kbd> (backtick) takes the whole suggestion, <kbd>Esc</kbd> takes it back.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-typo.svg" alt="A typo with the wrong letters struck out and the right ones in green" width="100%">
+      Wrong letters are struck out, the right ones show in green. One key fixes it.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-bubble.svg" alt="A suggestion bubble in the middle of a line" width="100%">
+      Editing in the middle of a sentence? The suggestion shows in a small bubble so it never covers your text.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-rewrite.svg" alt="The rewrite panel with tones like Professional and Casual" width="100%">
+      Select text and press <kbd>⌥</kbd> <kbd>`</kbd>. Pick Professional, Casual, Friendly, Shorter, Longer, Fix grammar, Simplify, or write your own.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-privacy.svg" alt="A dashed 'Your Mac' boundary holding a text field and the local model, with a crossed-out cloud outside: 0 bytes of your typing sent" width="100%">
+      Local models through llama.cpp, or Apple Intelligence on macOS 26. Network is only used to download models and check for updates.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/feature-stats.svg" alt="A statistics heatmap of accepted words per day" width="100%">
+      See words accepted, time saved and a heatmap of the last six months. Tabbit stores numbers and app names, never your text.
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>Everything else Tabbit does</b></summary>
+<br>
+
+- **Learns your words.** Names, acronyms and product terms you use often are suggested back to you. You can review and delete them.
+- **Optional context.** Let Tabbit read the window title, the web page you are on, or the text on screen, so suggestions fit what you are working on. Screen text is read in memory and never saved.
+- **Blocklist.** Turn Tabbit off for specific apps or websites. Terminals are off by default.
+- **Menu bar controls.** Pause for a while, turn off for the current app, switch models, see today's stats.
+- **Shortcuts actions.** Pause, resume, rewrite and more from the Shortcuts app, Spotlight or Siri.
+- **A bunny with moods.** The little mascot reacts as you type, and claps its ears when you press <kbd>Tab</kbd>.
+
+</details>
+
+## Keyboard
+
+| Key | What it does |
+|---|---|
+| <kbd>Tab</kbd> | Accept the next word |
+| <kbd>`</kbd> (backtick) | Accept the whole suggestion. It is the key left of <kbd>1</kbd> on US keyboards. On ISO keyboards, such as Swiss German, it is the <kbd><</kbd> key next to left <kbd>Shift</kbd>. |
+| <kbd>⌥&nbsp;`</kbd> | Rewrite the selected text in another tone |
+| <kbd>Esc</kbd> | Undo, right after you accept a suggestion |
+
+Every shortcut can be changed in **Settings → Keyboard**. You can also add shortcuts there to turn suggestions on and off, everywhere or just in the current app.
+
+## Models
+
+Pick a model in **Settings → Models**. Tabbit downloads it once, then everything runs offline.
+
+| Model | Download | Notes |
+|---|---|---|
+| **Gemma 4 E2B** | 3.1 GB | **Recommended.** Fast and good on any Apple silicon Mac. |
+| Gemma 4 E4B | 5.0 GB | Better suggestions, needs more memory. |
+| Gemma 3 4B | 2.5 GB | Solid all-rounder. |
+| Gemma 3 1B | 0.8 GB | Smallest and fastest. Good for 8 GB Macs. |
+| Qwen 3 4B | 2.5 GB | |
+| Qwen 3 1.7B | 1.1 GB | |
+| Llama 3.1 8B | 4.9 GB | Largest. Best on Macs with 16 GB or more. |
+| Apple Intelligence | none | Built into macOS 26 or later, on Macs where Apple Intelligence is turned on. |
+
+GGUF models run through [llama.cpp](https://github.com/ggml-org/llama.cpp) using Q4_K_M files from Hugging Face. You can also drop your own `.gguf` file into the models folder.
+
+> [!NOTE]
+> Models are not part of Tabbit. Gemma, Qwen and Llama are downloaded separately from Hugging Face and come with their own licences and terms of use.
+
+## Privacy
+
+Tabbit is built so your writing stays yours.
+
+- **Your text never leaves your Mac.** Suggestions are made by a model running locally.
+- **What you type is never saved.** Statistics are counts and app names. The only words kept are the names and terms Tabbit learns, and you can review and delete them.
+- **Sensitive fields are skipped.** Password fields and one-time-code fields are never read.
+- **No account, no analytics, no tracking.**
+- **Network is used for two things only:** downloading the model you pick, and checking for app updates.
+
+### Permissions
+
+| Permission | Needed | Why |
+|---|---|---|
+| **Accessibility** | Required | To read the text field you are typing in, find the cursor, and insert accepted words. |
+| **Input Monitoring** | Required | To notice when you type and when you press <kbd>Tab</kbd>, in every app. |
+| **Screen Recording** | Optional | Only if you turn on screen context. On-screen text is read in memory to improve suggestions, never saved or sent. |
+
+## Install
+
+> [!IMPORTANT]
+> **Download: first release coming soon.** A signed and notarised build will appear on the [Releases](https://github.com/platret/tabbit/releases) page and on [the website](https://tabbit.alexplatret.com). Until then, you can build Tabbit yourself in a few minutes.
+
+**Requirements:** a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later.
+
+### Build from source
+
+You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```bash
+brew install xcodegen
+git clone https://github.com/platret/tabbit.git
+cd tabbit
+make run
+```
+
+`make run` generates the Xcode project, builds a debug app and opens it. Tabbit then walks you through the permissions and the first model download.
+
+<details>
+<summary><b>More make targets</b></summary>
+<br>
+
+| Command | What it does |
+|---|---|
+| `make project` | Generate `Tabbit.xcodeproj` from `project.yml` |
+| `make build` | Build into `build/DerivedData` |
+| `make test` | Run the unit tests |
+| `make run` | Build and open the app |
+| `make clean` | Remove build output and the generated project |
+
+</details>
+
+## Shortcuts
+
+Tabbit adds these actions to the Shortcuts app, Spotlight and Siri. No setup needed.
+
+| Action | What it does |
+|---|---|
+| Toggle Tabbit | Turn suggestions on or off |
+| Pause Tabbit / Resume Tabbit | Pause or resume suggestions |
+| Pause Tabbit for a While | Pause for a number of minutes, then come back on its own |
+| Disable Tabbit for an App | Add an app to the blocklist |
+| Enable Tabbit for an App | Take an app off the blocklist |
+| Rewrite Text with Tabbit | Rewrite any text in a tone |
+| Get Today's Tabbit Stats | Words accepted, acceptance rate and time saved today |
+| Open Tabbit Settings | Open the settings window |
+
+## How it works
+
+<details>
+<summary><b>Architecture</b></summary>
+<br>
+
+Tabbit is a menu bar app written in Swift and SwiftUI. It follows your typing with an event tap, reads the focused field through the Accessibility API, asks a local model for the next words, and draws them in a transparent overlay at the cursor.
+
+```mermaid
+flowchart LR
+    you(["You type"]) --> input
+    subgraph mac["Everything stays on your Mac"]
+        direction LR
+        input["<b>Input</b><br/>event tap, Accessibility"] --> engine
+        context["<b>Context</b><br/>window, web page, screen"] -.-> engine
+        intents["<b>Intents</b><br/>Shortcuts actions"] --> engine
+        engine["<b>Engine</b><br/>debounce, typos, vocabulary"] <--> inference["<b>Inference</b><br/>llama.cpp or Apple Intelligence"]
+        rewrite["<b>Rewrite</b><br/>tones panel"] --> inference
+        engine --> overlay["<b>Overlay</b><br/>ghost text, bubble, typo diff"]
+        engine --> stats[("<b>Stats</b><br/>counts only")]
+        overlay -- "Tab" --> insert["<b>Insert</b><br/>accepted words, via Input"]
+    end
+    classDef mod fill:#fbfaf6,stroke:#F26419,stroke-width:1.5px,color:#1d1c1a
+    classDef hot fill:#F26419,stroke:#EC5A12,stroke-width:1.5px,color:#ffffff
+    class input,context,intents,inference,rewrite,overlay,stats,insert mod
+    class engine,you hot
+    style mac fill:none,stroke:#F26419,stroke-width:1.5px,stroke-dasharray:6 4,color:#F26419
+    linkStyle default stroke:#F26419,stroke-width:1.5px
+```
+
+Settings, the menu bar menu and onboarding live in `UI/` and talk to the rest through shared preferences and types in `Core/`.
+
+| Folder | What it owns |
+|---|---|
+| `Core/` | Shared types, service protocols, preferences |
+| `App/` | Entry point and wiring |
+| `Input/` | Event tap, Accessibility reading, text insertion, permissions |
+| `Overlay/` | Ghost text, mascot badge, Tab chip, mid-line bubble, typo diff |
+| `Inference/` | llama.cpp and Apple Intelligence backends, prompts, model downloads |
+| `Engine/` | The suggestion loop: debounce, gating, streaming, accept and undo, typos, vocabulary |
+| `Context/` | Window title, web page text, on-screen text |
+| `Rewrite/` | The ⌥` rewrite panel and tones |
+| `Stats/` | Counts-only statistics |
+| `Intents/` | Shortcuts actions |
+| `UI/` | Settings, menu bar menu, onboarding, the mascot |
+
+More detail in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
+
+</details>
+
+## FAQ
+
+<details>
+<summary><b>Is it really free?</b></summary>
+<br>
+Yes. Tabbit is open source under the MIT licence. There is no paid tier, no trial and no word limit. The models it downloads are free too.
+</details>
+
+<details>
+<summary><b>Does it send my text anywhere?</b></summary>
+<br>
+No. The model runs on your Mac. Tabbit only goes online to download the model you choose and to check for app updates. Neither request contains anything you typed.
+</details>
+
+<details>
+<summary><b>Which apps does it work in?</b></summary>
+<br>
+Most apps with a normal text field: Mail, Notes, Messages, Slack, Safari, Chrome, Arc, Notion, Pages, VS Code and many more. Apps that do not expose their text through Accessibility may not work. Terminals are off by default, and you can turn Tabbit off for any app or website.
+</details>
+
+<details>
+<summary><b>Why does it need Accessibility and Input Monitoring?</b></summary>
+<br>
+Tabbit has to see where your cursor is and what you just typed, and it has to insert the words you accept. macOS only allows that with these two permissions. Screen Recording is optional and only used if you turn on screen context.
+</details>
+
+<details>
+<summary><b>Does it run on Intel Macs?</b></summary>
+<br>
+No. Tabbit needs Apple silicon (M1 or later). Running a language model on every keystroke is only fast enough on Apple's own chips.
+</details>
+
+<details>
+<summary><b>How do I pause it?</b></summary>
+<br>
+Click the bunny in the menu bar. You can pause for a while, turn it off for the current app, or turn it off everywhere. You can also set a keyboard shortcut in Settings → Keyboard, or use the Shortcuts actions.
+</details>
+
+<details>
+<summary><b>Will it slow down my Mac?</b></summary>
+<br>
+The recommended model needs about as much memory as its 3.1 GB download, and it only works while you type. If memory is tight, pick Gemma 3 1B or Apple Intelligence.
+</details>
+
+## Roadmap
+
+- [ ] Signed, notarised releases with automatic updates through Sparkle
+- [ ] More languages: German first, then French and Swiss German
+- [ ] An MLX backend next to llama.cpp
+- [ ] A tone per app, so Slack can be casual and Mail can be professional
+
+Have an idea? Open a [feature request](https://github.com/platret/tabbit/issues/new?template=feature_request.yml).
+
+## Contributing
+
+Bug reports, ideas and pull requests are all welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get set up, and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Found a security issue? See [SECURITY.md](SECURITY.md) and report it privately.
+
+## Credits
+
+Tabbit stands on the shoulders of these projects:
+
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) by ggml-org, MIT licence. Runs the models.
+- [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, MIT licence. Re-bindable shortcuts.
+- [Sparkle](https://github.com/sparkle-project/Sparkle), MIT licence. App updates.
+- [Gemma](https://ai.google.dev/gemma) by Google DeepMind. The recommended model, under the Gemma terms of use.
+- Model files packaged as GGUF by [Unsloth](https://huggingface.co/unsloth).
+
+## License
+
+Tabbit is released under the [MIT License](LICENSE). Models are downloaded separately and keep their own licences. Three animated components on the website are licensed from a third-party design library for use on the site only; they are not part of this repository or of the MIT licence.
+
+<br>
+
+<div align="center">
+  <img src="docs/readme/icon-256.png" alt="Tabbit app icon" width="72">
+  <br>
+  <sub>Made by <a href="https://alexplatret.com">Alex Platret</a>. Hop in, the Tab key is waiting.</sub>
+</div>

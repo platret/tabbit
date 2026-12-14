@@ -1,0 +1,68 @@
+.brew {
+  display: inline-flex;
+  flex-wrap: wrap; /* on the narrowest phones the "coming soon" note drops under the command instead of overflowing */
+  justify-content: center;
+  align-items: center;
+  row-gap: 2px;
+  gap: 6px;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.brew__cmd {
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: all;
+}
+.brew__prompt {
+  color: var(--ink-3);
+  margin-right: 0.6em;
+  user-select: none;
+}
+.brew__copy {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+.brew__copy:hover {
+  background: rgba(29, 28, 26, 0.06);
+  color: var(--ink);
+}
+.brew__note {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: rgba(29, 28, 26, 0.06);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.brew--dark {
+  color: var(--ink-2-on-night);
+}
+.brew--dark .brew__prompt {
+  color: var(--ghost-on-night);
+}
+.brew--dark .brew__copy {
+  color: var(--ink-2-on-night);
+}
+.brew--dark .brew__copy:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-on-night);
+}
+.brew--dark .brew__note {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-2-on-night);
+}
+@media (max-width: 400px) {
+  .brew {
+    font-size: 12.5px;
+    gap: 4px;
+  }
+}

@@ -1,0 +1,46 @@
+.keycap {
+  --k: 44px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--k);
+  height: var(--k);
+  padding: 0 calc(var(--k) * 0.28);
+  border-radius: var(--r-key);
+  background: linear-gradient(180deg, #fffdf7 0%, #f4efe2 100%);
+  box-shadow: var(--shadow-key);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: calc(var(--k) * 0.32);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  transform: translateY(0);
+  transition: transform 140ms var(--ease-press), box-shadow 140ms var(--ease-press), background 140ms ease, color 140ms ease;
+  user-select: none;
+  vertical-align: middle;
+}
+.keycap--sm {
+  --k: 28px;
+  border-radius: 7px;
+}
+.keycap--lg {
+  --k: 64px;
+  border-radius: 14px;
+}
+.keycap--wide {
+  min-width: calc(var(--k) * 1.7);
+  justify-items: start;
+  padding-left: calc(var(--k) * 0.3);
+}
+.keycap.is-pressed {
+  transform: translateY(3px);
+  background: linear-gradient(180deg, var(--orange-hi) 0%, var(--orange) 100%);
+  color: #fff;
+  box-shadow: var(--shadow-key-down);
+}
+@media (prefers-reduced-motion: reduce) {
+  .keycap {
+    transition: none;
+  }
+}

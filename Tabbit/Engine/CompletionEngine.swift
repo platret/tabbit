@@ -1,0 +1,594 @@
+import AppKit
+import os
+
+/// The suggestion loop: watches keys, asks the model after a pause, shows the result at the caret,
+/// and inserts it word by word when the user accepts.
+///
+/// Keys are decided synchronously inside the event tap (`KeyPolicy`); everything slow — reading the field,
+/// inserting text, talking to the model — happens afterwards on the main actor.
+@MainActor
+final class CompletionEngine {
+    /// Called the moment the user accepts text (Tab, the whole-line key or a typo fix); the bunny claps.
+    var onAccepted: (() -> Void)?
+    /// Called the moment the user takes an accept back with the undo key; the bunny says "oops".
+    var onUndo: (() -> Void)?
+
+    struct Timing {
+        /// Added to the trigger delay so the target app has applied the keystroke and Accessibility reflects it.
+        var settle: Duration = .milliseconds(25)
+        /// Wait between re-reads while the field does not show the expected text yet.
+        var resync: Duration = .milliseconds(30)
+        var resyncAttempts = 3
+        var contextTimeout: Duration = .milliseconds(120)
+        var contextLifetime: TimeInterval = 20
+        /// How long after an accept (or the previous undo) the undo key still takes it back.
+        var undoLifetime: TimeInterval = 5
+    }
+
+    private struct ActiveSuggestion {
+        let id: UUID
+        let kind: Suggestion.Kind
+        var progress: SuggestionProgress
+        /// The latest snapshot of the field the suggestion belongs to.
+        var field: FieldSnapshot
+        /// The end of the field's text before the caret when the suggestion appeared.
+        let prefixTail: String
+        /// For typo fixes: the misspelled word without its separator.
+        let typoWord: String?
+        var isShownRecorded: Bool
+
+        var isTypo: Bool { typoWord != nil }
+
+        /// What the field should end with once everything typed or accepted so far has arrived.
+        var expectedPrefixTail: String {
+            String((prefixTail + progress.consumed).suffix(TextRules.comparisonLength))
+        }
+    }
+
+    private static let maximumPendingWords = 64
+
+    private let preferences: Preferences
+    private let keyMonitor: KeyMonitoring
+    private let focus: FocusReading
+    private let inserter: TextInserting
+    private let presenter: SuggestionPresenting
+    private let backend: () -> CompletionBackend?
+    private let contextCache: ContextCache?
+    private let stats: StatsRecording
+    private let vocabulary: VocabularyStore
+    private let typoDetector: TypoDetector
+    private let timing: Timing
+    private let logger = Logger(subsystem: Brand.bundleID, category: "Engine")
+
+    private var active: ActiveSuggestion?
+    /// Bumped whenever pending work becomes stale; async steps compare it before touching state.
+    private var generation = 0
+    private var requestTask: Task<Void, Never>?
+    private var refreshTask: Task<Void, Never>?
+    private var wordTracker = TypedWordTracker()
+    /// Words the user finished typing, counted once the next snapshot shows the field is eligible.
+    private var pendingTypedWords: [String] = []
+    /// Text the last keystroke or insertion puts before the caret; a request waits until the field shows it.
+    private var expectedTail: String?
+    /// Lower-cased words whose typo fix the user dismissed this session.
+    private var declinedTypos: Set<String> = []
+    /// Accepts the undo key can take back; cleared by anything else the user does.
+    private var undoHistory: UndoHistory<ActiveSuggestion>
+    /// Bumped whenever the undo history is forgotten; an undo still in flight stops before touching the field.
+    private var undoGeneration = 0
+    /// The undo in flight. Each undo waits for the previous one, so quick presses walk back in order.
+    private var undoTask: Task<Void, Never>?
+
+    init(
+        preferences: Preferences,
+        keyMonitor: KeyMonitoring,
+        focus: FocusReading,
+        inserter: TextInserting,
+        presenter: SuggestionPresenting,
+        backend: @escaping () -> CompletionBackend?,
+        context: ContextProviding?,
+        stats: StatsRecording,
+        vocabulary: VocabularyStore,
+        typoDetector: TypoDetector? = nil,
+        timing: Timing = Timing()
+    ) {
+        self.preferences = preferences
+        self.keyMonitor = keyMonitor
+        self.focus = focus
+        self.inserter = inserter
+        self.presenter = presenter
+        self.backend = backend
+        self.contextCache = context.map {
+            ContextCache(provider: $0, timeout: timing.contextTimeout, lifetime: timing.contextLifetime)
+        }
+        self.stats = stats
+        self.vocabulary = vocabulary
+        self.typoDetector = typoDetector ?? TypoDetector(spellChecker: SystemSpellChecker.shared)
+        self.timing = timing
+        self.undoHistory = UndoHistory(lifetime: timing.undoLifetime)
+    }
+
+    func start() {
+        keyMonitor.onKey = { [weak self] key in self?.handle(key) ?? .passThrough }
+        keyMonitor.onCaretMayHaveMoved = { [weak self] in self?.caretMayHaveMoved() }
+    }
+
+    func stop() {
+        keyMonitor.onKey = nil
+        keyMonitor.onCaretMayHaveMoved = nil
+        caretMayHaveMoved()
+    }
+
+    /// Hides the current suggestion and drops pending work, e.g. after a setting or shortcut turned suggestions off.
+    /// Also forgets what the undo key could take back.
+    func dismissSuggestion() {
+        cancelPendingWork()
+        endSession()
+        forgetUndo()
+    }
+
+    /// True while the undo key would take back the last accept (for UI hints such as onboarding).
+    var canUndo: Bool { undoHistory.canUndo(at: Date()) }
+
+    // MARK: Keys (inside the event tap)
+
+    private func handle(_ key: KeyStroke) -> KeyDecision {
+        let intent = KeyClassifier.intent(of: key, acceptWord: preferences.acceptWordKey, acceptAll: preferences.acceptAllKey)
+        let undoRequested = KeyClassifier.matches(key, preferences.undoKey) && undoHistory.canUndo(at: Date())
+        let plan = KeyPolicy.plan(for: intent, showing: shownSuggestion, undoRequested: undoRequested)
+        trackTyping(intent, plan: plan)
+
+        switch plan {
+        case .acceptNextWord, .acceptAll, .undo:
+            break
+        case .advance, .dismiss, .restart:
+            // Anything else the user does makes the last accept final.
+            forgetUndo()
+        }
+
+        switch plan {
+        case .acceptNextWord:
+            accept(all: false)
+        case .acceptAll:
+            accept(all: true)
+        case .advance(let typed):
+            advance(by: typed)
+        case .dismiss:
+            dismissSuggestion()
+        case .restart:
+            dismissSuggestion()
+            expectedTail = intent.typedText
+            scheduleRequest()
+        case .undo:
+            undoLastAccept()
+        }
+        return plan.decision
+    }
+
+    private var shownSuggestion: ShownSuggestion? {
+        guard let active, presenter.isVisible else { return nil }
+        return ShownSuggestion(remaining: active.progress.remaining, isTypo: active.isTypo)
+    }
+
+    private func trackTyping(_ intent: KeyIntent, plan: KeyPlan) {
+        switch (intent, plan) {
+        case (_, .acceptNextWord), (_, .acceptAll), (_, .undo):
+            wordTracker.reset()
+        case (.text(let text), _):
+            pendingTypedWords += wordTracker.type(text)
+            if pendingTypedWords.count > Self.maximumPendingWords {
+                pendingTypedWords.removeFirst(pendingTypedWords.count - Self.maximumPendingWords)
+            }
+        case (.deleteBackward, _):
+            wordTracker.deleteBackward()
+        case (.escape, _):
+            break
+        default:
+            wordTracker.reset()
+        }
+    }
+
+    private func advance(by typed: String) {
+        guard active?.progress.consumeTyped(typed) == true, let active else { return }
+        if active.progress.remaining.isEmpty {
+            endSession()
+            expectedTail = typed
+            scheduleRequest()
+        } else {
+            scheduleRefresh()
+        }
+    }
+
+    private func accept(all: Bool) {
+        guard let current = active else { return }
+        let field = current.field
+        switch current.kind {
+        case .typo(let fix):
+            let word = current.typoWord
+            undoHistory.record(.typo(fix), snapshot: current, sessionID: current.id, at: Date())
+            onAccepted?()
+            cancelPendingWork()
+            endSession(declined: false)
+            DispatchQueue.main.async { [weak self] in
+                self?.applyTypoFix(fix, word: word, in: field)
+            }
+        case .completion:
+            var progress = current.progress
+            let chunk = all ? progress.takeRest() : progress.takeNextChunk()
+            guard !chunk.isEmpty else { return }
+            var accepted = current
+            accepted.progress = progress
+            undoHistory.record(.completion(chunk), snapshot: accepted, sessionID: current.id, at: Date())
+            onAccepted?()
+            active?.progress = progress
+            DispatchQueue.main.async { [weak self] in
+                self?.insertAccepted(chunk, into: field, suggestionID: current.id)
+            }
+        }
+    }
+
+    private func caretMayHaveMoved() {
+        focus.forgetCaretEstimate()
+        dismissSuggestion()
+        wordTracker.reset()
+        pendingTypedWords.removeAll()
+        expectedTail = nil
+    }
+
+    // MARK: Accepting
+
+    private func insertAccepted(_ chunk: String, into field: FieldSnapshot, suggestionID: UUID) {
+        guard inserter.insert(chunk, into: field) else {
+            logger.error("Could not insert the accepted text")
+            forgetUndo()
+            if active?.id == suggestionID { endSession() }
+            return
+        }
+        stats.recordAccepted(words: WordChunker.wordCount(chunk), keystrokesSaved: max(0, chunk.count - 1), app: field.appName)
+
+        guard let active, active.id == suggestionID else { return }
+        if active.progress.remaining.isEmpty {
+            endSession()
+            expectedTail = chunk
+            scheduleRequest()
+        } else {
+            scheduleRefresh()
+        }
+    }
+
+    private func applyTypoFix(_ fix: TypoFix, word: String?, in field: FieldSnapshot) {
+        guard inserter.deleteBackward(fix.original.count, in: field),
+              inserter.insert(fix.corrected, into: field) else {
+            logger.error("Could not apply a typo fix")
+            forgetUndo()
+            return
+        }
+        stats.recordTypoAccepted(app: field.appName)
+        if let word { vocabulary.suppress(word) }
+        expectedTail = fix.corrected
+        scheduleRequest()
+    }
+
+    // MARK: Undo
+
+    /// Takes back the newest accept: deletes what it inserted (or puts the misspelled word back) and shows the
+    /// suggestion again with that text as ghost text, so the accept key re-accepts it.
+    /// Runs inside the event tap: only bookkeeping here, the field is touched afterwards.
+    private func undoLastAccept() {
+        guard let entry = undoHistory.takeLast(at: Date()) else { return }
+        onUndo?()
+        cancelPendingWork()
+
+        // The live suggestion if it is still the one the accept came from (keeps text streamed since).
+        var suggestion = active.flatMap { $0.id == entry.sessionID ? $0 : nil } ?? entry.snapshot
+        endSession(declined: false)
+        let tails = Self.undoTails(for: entry.edit, suggestion: suggestion)
+        if case .completion(let chunk) = entry.edit, !suggestion.progress.giveBack(chunk) {
+            logger.error("The undone text is not part of the suggestion")
+        }
+
+        let generation = undoGeneration
+        let previous = undoTask
+        undoTask = Task { [weak self] in
+            await previous?.value
+            await self?.performUndo(entry.edit, restoring: suggestion, tails: tails, generation: generation)
+        }
+    }
+
+    /// What the field ends with before and after undoing `edit`, given the suggestion right after the accept.
+    private static func undoTails(for edit: AcceptedEdit, suggestion: ActiveSuggestion) -> (before: String, after: String) {
+        switch edit {
+        case .completion:
+            let before = suggestion.prefixTail + suggestion.progress.consumed
+            return (before, String(before.dropLast(edit.inserted.count)))
+        case .typo(let fix):
+            let after = suggestion.prefixTail
+            return (String(after.dropLast(fix.original.count)) + fix.corrected, after)
+        }
+    }
+
+    private func performUndo(_ edit: AcceptedEdit, restoring suggestion: ActiveSuggestion,
+                             tails: (before: String, after: String), generation: Int) async {
+        let pid = suggestion.field.pid
+        guard let field = await undoSnapshot(pid: pid, endingWith: tails.before, generation: generation) else {
+            logger.debug("Undo skipped: the field no longer ends with the accepted text")
+            if generation == undoGeneration { forgetUndo() }
+            return
+        }
+        guard inserter.deleteBackward(edit.inserted.count, in: field),
+              edit.restored.isEmpty || inserter.insert(edit.restored, into: field) else {
+            logger.error("Could not undo an accept")
+            if generation == undoGeneration { forgetUndo() }
+            return
+        }
+        recordUndone(edit, word: suggestion.typoWord, app: field.appName)
+
+        let staleTail = tails.before == tails.after ? nil : tails.before
+        guard let updated = await undoSnapshot(pid: pid, endingWith: tails.after, unlike: staleTail, generation: generation),
+              generation == undoGeneration else {
+            logger.debug("Undo done, but the field did not catch up to show the suggestion again")
+            return
+        }
+        var restored = suggestion
+        restored.field = updated
+        restored.isShownRecorded = true
+        let text = restored.isTypo ? restored.progress.text : String(restored.progress.remaining)
+        guard !text.isEmpty else { return }
+        active = restored
+        presenter.show(Suggestion(id: restored.id, kind: restored.kind, text: text), for: updated)
+    }
+
+    /// Reads the field until it ends with `tail` (and, when given, no longer with `staleTail`).
+    /// Nil when it never does, the app changed, the field is secure or the undo was forgotten meanwhile.
+    private func undoSnapshot(pid: pid_t, endingWith tail: String, unlike staleTail: String? = nil,
+                              generation: Int) async -> FieldSnapshot? {
+        for attempt in 0...timing.resyncAttempts {
+            guard generation == undoGeneration, !Task.isCancelled else { return nil }
+            if let field = focus.snapshot(), field.pid == pid, !field.isSecure,
+               TextRules.text(field.textBeforeCaret, endsWith: tail),
+               staleTail.map({ !TextRules.text(field.textBeforeCaret, endsWith: $0) }) ?? true {
+                return field
+            }
+            if attempt < timing.resyncAttempts {
+                guard await pause(timing.resync) else { return nil }
+            }
+        }
+        return nil
+    }
+
+    private func recordUndone(_ edit: AcceptedEdit, word: String?, app: String) {
+        let undoStats = stats as? StatsUndoRecording
+        switch edit {
+        case .completion:
+            undoStats?.recordAcceptUndone(words: edit.wordCount, keystrokesSaved: edit.keystrokesSaved, app: app)
+        case .typo:
+            undoStats?.recordTypoUndone(app: app)
+            // The user meant the word as typed: it may be a name worth learning after all.
+            if let word { vocabulary.unsuppress(word) }
+        }
+    }
+
+    /// Makes the last accept final: the undo key goes back to its normal meaning.
+    private func forgetUndo() {
+        undoHistory.clear()
+        undoGeneration &+= 1
+    }
+
+    /// After typing or inserting, re-reads the field so the rest of the suggestion follows the caret.
+    private func scheduleRefresh() {
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in await self?.refreshActiveSuggestion() }
+    }
+
+    private func refreshActiveSuggestion() async {
+        guard await pause(timing.settle) else { return }
+        for attempt in 0...timing.resyncAttempts {
+            guard let current = active else { return }
+            if let field = focus.snapshot(), field.pid == current.field.pid,
+               TextRules.text(field.textBeforeCaret, endsWith: current.expectedPrefixTail) {
+                active?.field = field
+                presenter.update(remainingText: String(current.progress.remaining), for: field)
+                return
+            }
+            if attempt < timing.resyncAttempts {
+                guard await pause(timing.resync) else { return }
+            }
+        }
+        logger.debug("The field no longer matches the suggestion")
+        dismissSuggestion()
+        scheduleRequest()
+    }
+
+    // MARK: Requests
+
+    private func scheduleRequest() {
+        cancelPendingWork()
+        guard preferences.isActive else {
+            pendingTypedWords.removeAll()
+            return
+        }
+        let generation = generation
+        requestTask = Task { [weak self] in await self?.runRequest(generation: generation) }
+    }
+
+    private func cancelPendingWork() {
+        generation &+= 1
+        requestTask?.cancel()
+        requestTask = nil
+    }
+
+    private func isCurrent(_ generation: Int) -> Bool {
+        generation == self.generation && !Task.isCancelled
+    }
+
+    private func runRequest(generation: Int) async {
+        let delay = timing.settle + .milliseconds(max(0, preferences.triggerDelayMs))
+        guard await pause(delay), isCurrent(generation) else { return }
+
+        // Cheap check first, so blocked apps (terminals) are never even read.
+        if let app = focus.frontmostApp(), app.bundleID == Brand.bundleID || preferences.isBlocked(bundleID: app.bundleID) {
+            pendingTypedWords.removeAll()
+            return
+        }
+        guard let field = await settledSnapshot(generation: generation) else { return }
+        if let rejection = RequestGate.eligibility(of: field, preferences: preferences) {
+            pendingTypedWords.removeAll()
+            logger.debug("No suggestion: \(rejection.rawValue, privacy: .public)")
+            return
+        }
+        flushTypedWords(app: field.appName)
+        if let rejection = RequestGate.suggestionRejection(for: field) {
+            logger.debug("No suggestion: \(rejection.rawValue, privacy: .public)")
+            return
+        }
+
+        if preferences.fixTypos,
+           let match = typoDetector.fix(prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+                                        vocabulary: vocabulary.words, declined: declinedTypos) {
+            showTypo(match, in: field)
+            return
+        }
+        await streamCompletion(for: field, generation: generation)
+    }
+
+    /// A snapshot that already contains the last keystroke, or nil if the field never caught up.
+    private func settledSnapshot(generation: Int) async -> FieldSnapshot? {
+        for attempt in 0...timing.resyncAttempts {
+            guard isCurrent(generation), let field = focus.snapshot() else { return nil }
+            guard let expected = expectedTail, !TextRules.text(field.textBeforeCaret, endsWith: expected) else {
+                return field
+            }
+            if attempt < timing.resyncAttempts {
+                guard await pause(timing.resync) else { return nil }
+            }
+        }
+        logger.debug("No suggestion: the field did not show the typed text in time")
+        return nil
+    }
+
+    private func flushTypedWords(app: String) {
+        guard !pendingTypedWords.isEmpty else { return }
+        stats.recordTypedWords(pendingTypedWords.count, app: app)
+        for word in pendingTypedWords {
+            vocabulary.observe(typedWord: word)
+        }
+        pendingTypedWords.removeAll()
+    }
+
+    private func showTypo(_ match: TypoMatch, in field: FieldSnapshot) {
+        let suggestion = Suggestion(kind: .typo(match.fix), text: match.fix.corrected)
+        active = ActiveSuggestion(
+            id: suggestion.id, kind: suggestion.kind, progress: SuggestionProgress(text: match.fix.corrected), field: field,
+            prefixTail: String(field.textBeforeCaret.suffix(TextRules.comparisonLength)),
+            typoWord: match.word, isShownRecorded: true
+        )
+        presenter.show(suggestion, for: field)
+        stats.recordTypoOffered(app: field.appName)
+    }
+
+    private func streamCompletion(for field: FieldSnapshot, generation: Int) async {
+        guard let backend = backend(), backend.isReady else {
+            logger.debug("No suggestion: no model is ready")
+            return
+        }
+        let context = await contextIfEnabled(for: field)
+        guard isCurrent(generation) else { return }
+
+        let maxWords = min(max(preferences.suggestionLength, 1), 10)
+        let request = CompletionRequest(
+            prefix: field.textBeforeCaret, suffix: field.textAfterCaret, context: context,
+            vocabulary: vocabulary.words, maxWords: maxWords, appName: field.appName,
+            writerName: preferences.userName
+        )
+        var raw = ""
+        var suggestionID: UUID?
+        do {
+            for try await piece in backend.complete(request) {
+                guard isCurrent(generation) else { return }
+                raw += piece
+                guard let cleaned = CompletionCleaner.clean(raw, prefix: request.prefix, suffix: request.suffix, maxWords: maxWords) else {
+                    continue
+                }
+                if let suggestionID {
+                    guard active?.id == suggestionID else { return }
+                    extendActiveSuggestion(to: cleaned.text)
+                } else {
+                    guard let shownID = showCompletion(cleaned.text, requestedFor: field) else { return }
+                    suggestionID = shownID
+                }
+                if cleaned.isFinal { break }
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            logger.error("Completion failed: \(error.localizedDescription)")
+        }
+        guard isCurrent(generation), let suggestionID, active?.id == suggestionID else { return }
+        recordShownIfNeeded()
+    }
+
+    private func contextIfEnabled(for field: FieldSnapshot) async -> String? {
+        guard let contextCache, preferences.useScreenContext || preferences.useWebPageContext else { return nil }
+        return await contextCache.context(for: field)
+    }
+
+    /// Shows the first useful text, unless the field changed while the model was thinking.
+    private func showCompletion(_ text: String, requestedFor field: FieldSnapshot) -> UUID? {
+        guard let current = focus.snapshot(), current.pid == field.pid, current.caretRect != nil,
+              TextRules.sameEnding(current.textBeforeCaret, field.textBeforeCaret) else {
+            logger.debug("Dropped a suggestion for text that has changed")
+            return nil
+        }
+        endSession()
+        let suggestion = Suggestion(kind: .completion, text: text)
+        active = ActiveSuggestion(
+            id: suggestion.id, kind: .completion, progress: SuggestionProgress(text: text), field: current,
+            prefixTail: String(current.textBeforeCaret.suffix(TextRules.comparisonLength)),
+            typoWord: nil, isShownRecorded: false
+        )
+        presenter.show(suggestion, for: current)
+        return suggestion.id
+    }
+
+    private func extendActiveSuggestion(to text: String) {
+        guard var current = active else { return }
+        let before = current.progress.remaining
+        guard current.progress.extend(to: text) else { return }
+        active = current
+        let remaining = current.progress.remaining
+        if remaining != before, !remaining.isEmpty {
+            presenter.update(remainingText: String(remaining), for: current.field)
+        }
+    }
+
+    // MARK: Session
+
+    /// Hides the suggestion. A typo fix that goes away without being accepted is not offered again this session.
+    private func endSession(declined: Bool = true) {
+        refreshTask?.cancel()
+        refreshTask = nil
+        guard active != nil else { return }
+        recordShownIfNeeded()
+        if declined, let word = active?.typoWord {
+            declinedTypos.insert(word.lowercased())
+        }
+        active = nil
+        presenter.hide()
+    }
+
+    /// Counts a completion once, with the words it had when streaming finished or when it went away.
+    private func recordShownIfNeeded() {
+        guard let current = active, !current.isShownRecorded else { return }
+        active?.isShownRecorded = true
+        stats.recordSuggestionShown(words: WordChunker.wordCount(current.progress.text), app: current.field.appName)
+    }
+
+    private func pause(_ duration: Duration) async -> Bool {
+        do {
+            try await Task.sleep(for: duration)
+            return true
+        } catch {
+            return false
+        }
+    }
+}

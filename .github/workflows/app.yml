@@ -1,0 +1,104 @@
+# macOS app: generate the Xcode project (XcodeGen), build, and run the unit tests on a GitHub-hosted Apple silicon runner.
+# Ad-hoc signed (CODE_SIGN_IDENTITY "-" in project.yml): no certificates or secrets needed.
+name: App
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Tabbit/**"
+      - "TabbitTests/**"
+      - "Packages/**"
+      - "project.yml"
+      - "Makefile"
+      - ".github/workflows/app.yml"
+  pull_request:
+    paths:
+      - "Tabbit/**"
+      - "TabbitTests/**"
+      - "Packages/**"
+      - "project.yml"
+      - "Makefile"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DERIVED: build/DerivedData
+
+jobs:
+  build-and-test:
+    name: Build and test
+    # "xcode-27" = the Xcode 27 image on macOS 27, arm64 (actions/runner-images: images are named after the Xcode major
+    # version). The project needs Xcode 26+ (FoundationModels for Apple Intelligence). When Xcode 28 ships, move to its
+    # label ("xcode-28").
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select the newest stable Xcode on the image
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          sw_vers
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      # SwiftPM checkouts and the llama.cpp XCFramework live under the derived data folder the Makefile uses.
+      - name: Cache Swift packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.DERIVED }}/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('project.yml', 'Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
+
+      - name: Build (make build)
+        run: make build DERIVED="$DERIVED"
+
+      # KeyboardShortcuts and Sparkle use "from:" ranges in project.yml and Package.resolved lives in the generated
+      # (git-ignored) project, so record which versions this run actually resolved.
+      - name: Resolved package versions
+        run: |
+          resolved=Tabbit.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          {
+            echo "### Resolved Swift packages"
+            echo
+            if [ -f "$resolved" ]; then
+              echo '```json'; cat "$resolved"; echo '```'
+            else
+              echo "No Package.resolved found."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Same as `make test`, minus InferenceBenchmarkTests: it loads the real Gemma GGUF from Application Support,
+      # which CI never downloads (the tests also skip themselves when the file is missing).
+      - name: Unit tests
+        run: |
+          xcodebuild -project Tabbit.xcodeproj -scheme Tabbit \
+            -derivedDataPath "$DERIVED" \
+            -destination 'platform=macOS,arch=arm64' \
+            -skip-testing:TabbitTests/InferenceBenchmarkTests \
+            -resultBundlePath "$RUNNER_TEMP/TabbitTests.xcresult" \
+            -quiet test
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: TabbitTests-xcresult
+          path: ${{ runner.temp }}/TabbitTests.xcresult
+          retention-days: 7

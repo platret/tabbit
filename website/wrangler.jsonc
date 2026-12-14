@@ -1,0 +1,20 @@
+{
+  // Tabbit website (https://tabbit.alexplatret.com). Static assets only: no Worker script runs, Cloudflare serves the
+  // files from dist/ (built by `npm run build`, prerendered by scripts/prerender.mjs). Deployed by
+  // .github/workflows/website.yml; see docs/DEPLOY.md.
+  "name": "tabbit",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // The site is a single page: unknown URLs get dist/index.html. Switch to "404-page" once public/404.html exists.
+    "not_found_handling": "single-page-application"
+  },
+  // The alexplatret.com zone lives in the same Cloudflare account. On the first deploy Cloudflare creates the DNS
+  // record and the certificate for this host.
+  "routes": [{ "pattern": "tabbit.alexplatret.com", "custom_domain": true }],
+  // Production lives only on the custom domain. Pull request previews (`wrangler preview --name pr-<n>`) still get a
+  // workers.dev URL, so set both explicitly: with routes present, workers_dev would default to false.
+  "workers_dev": false,
+  "preview_urls": true,
+  "observability": { "enabled": false }
+}

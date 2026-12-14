@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest an idea that would make Tabbit better.
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Please check the [roadmap](https://github.com/platret/tabbit#roadmap) and existing issues first, it might already be planned.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the situation and what gets in your way today.
+      placeholder: When I write in Slack I want suggestions to sound casual, but in Mail I want them to sound professional.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How could Tabbit help?
+      description: What would the ideal behaviour look like?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ideas you considered
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This idea works without sending my text off my Mac.
+          required: false

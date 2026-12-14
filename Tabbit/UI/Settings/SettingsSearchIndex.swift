@@ -1,0 +1,72 @@
+import Foundation
+
+/// Every setting the sidebar search can find, with the page it lives on.
+struct SettingsSearchEntry: Identifiable, Hashable {
+    var title: String
+    var page: SettingsPage
+    /// Extra words people might type for this setting.
+    var keywords: [String] = []
+
+    var id: String { "\(page.rawValue).\(title)" }
+}
+
+enum SettingsSearchIndex {
+    static let entries: [SettingsSearchEntry] = [
+        .init(title: "Suggestions active", page: .general, keywords: ["enable", "disable", "on", "off", "ghost", "autocomplete"]),
+        .init(title: "Open \(Brand.name) at login", page: .general, keywords: ["startup", "launch", "login items", "boot"]),
+        .init(title: "Words accepted today", page: .general, keywords: ["today", "count"]),
+        .init(title: "Your name", page: .general, keywords: ["name", "personal", "sign-off", "signature", "greeting", "me"]),
+        .init(title: "Suggestion length", page: .general, keywords: ["words", "long", "short", "max"]),
+        .init(title: "Trigger delay", page: .general, keywords: ["delay", "milliseconds", "ms", "speed", "debounce"]),
+        .init(title: "Suggestion style", page: .general, keywords: ["bubble", "pill", "inline", "ghost", "floating", "look", "appearance"]),
+        .init(title: "Use what's on screen", page: .general, keywords: ["screen", "context", "ocr", "screen recording"]),
+        .init(title: "Use the web page", page: .general, keywords: ["browser", "page", "context", "website"]),
+        .init(title: "Fix typos", page: .general, keywords: ["spelling", "typo", "correct", "autocorrect"]),
+        .init(title: "Learned words", page: .general, keywords: ["vocabulary", "names", "acronyms", "dictionary"]),
+        .init(title: "Statistics", page: .statistics, keywords: ["stats", "words", "saved", "time", "chart", "history"]),
+        .init(title: "Provider", page: .models, keywords: ["backend", "llama", "gguf", "mlx", "apple intelligence"]),
+        .init(title: "Models", page: .models, keywords: ["gemma", "qwen", "llama", "download", "model file"]),
+        .init(title: "Open models folder", page: .models, keywords: ["folder", "gguf", "refresh", "file"]),
+        .init(title: "Accessibility", page: .permissions, keywords: ["permission", "privacy", "grant"]),
+        .init(title: "Input Monitoring", page: .permissions, keywords: ["permission", "keyboard", "privacy", "grant"]),
+        .init(title: "Screen Recording", page: .permissions, keywords: ["permission", "screen", "privacy", "grant"]),
+        .init(title: "Reset permissions", page: .permissions, keywords: ["tcc", "reset", "privacy"]),
+        .init(title: "Accept next word", page: .keyboard, keywords: ["tab", "key", "shortcut", "accept"]),
+        .init(title: "Accept full completion", page: .keyboard, keywords: ["backtick", "grave", "key", "shortcut", "accept"]),
+        .init(title: "Toggle suggestions everywhere", page: .keyboard, keywords: ["shortcut", "hotkey", "global", "on", "off"]),
+        .init(title: "Toggle suggestions in the current app", page: .keyboard, keywords: ["shortcut", "hotkey", "app"]),
+        .init(title: "Rewrite selected text", page: .keyboard, keywords: ["rewrite", "tone", "shortcut", "option"]),
+        .init(title: "Blocked apps", page: .blocklist, keywords: ["block", "exclude", "terminal", "app", "ignore"]),
+        .init(title: "Blocked websites", page: .blocklist, keywords: ["block", "site", "domain", "host", "url"]),
+        .init(title: "Star on GitHub", page: .support, keywords: ["github", "star", "support", "free"]),
+        .init(title: "Report a bug", page: .support, keywords: ["issue", "bug", "feedback", "problem"]),
+        .init(title: "Version", page: .about, keywords: ["build", "version"]),
+        .init(title: "Check for updates", page: .about, keywords: ["update", "sparkle", "upgrade", "automatic"]),
+        .init(title: "Website", page: .about, keywords: ["site", "homepage"]),
+        .init(title: "Show onboarding", page: .about, keywords: ["welcome", "tutorial", "setup", "intro"]),
+        .init(title: "Credits", page: .about, keywords: ["licence", "license", "open source", "llama.cpp", "sparkle"]),
+    ]
+
+    /// Entries matching every word of the query: each word must start a word of the title, page name or keywords.
+    /// Title matches come first.
+    static func search(_ query: String, in entries: [SettingsSearchEntry] = entries) -> [SettingsSearchEntry] {
+        let terms = words(in: query)
+        guard !terms.isEmpty else { return [] }
+
+        let scored: [(entry: SettingsSearchEntry, titleHit: Bool)] = entries.compactMap { entry in
+            let titleWords = words(in: entry.title)
+            let allWords = titleWords + words(in: entry.page.title) + entry.keywords.flatMap(words(in:))
+            guard terms.allSatisfy({ term in allWords.contains { $0.hasPrefix(term) } }) else { return nil }
+            let titleHit = terms.allSatisfy { term in titleWords.contains { $0.hasPrefix(term) } }
+            return (entry, titleHit)
+        }
+        return scored.filter(\.titleHit).map(\.entry) + scored.filter { !$0.titleHit }.map(\.entry)
+    }
+
+    private static func words(in text: String) -> [String] {
+        text.lowercased()
+            .folding(options: .diacriticInsensitive, locale: nil)
+            .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".")).inverted)
+            .filter { !$0.isEmpty }
+    }
+}

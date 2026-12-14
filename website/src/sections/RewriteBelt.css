@@ -1,0 +1,327 @@
+/* #rewrite: one belt drawn twice through the bunny (after Kiln's file lens), in Tabbit tokens. */
+.rw__keys {
+  display: inline-flex;
+  gap: 4px;
+  margin: -6px 2px; /* keep the line box from growing around the keys */
+  vertical-align: baseline;
+}
+.rw__keys .keycap {
+  font-size: 16px;
+}
+
+.rw {
+  position: relative;
+  margin-top: clamp(40px, 5vw, 64px);
+  padding: clamp(20px, 3.4vw, 44px);
+  border-radius: var(--r-card);
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-card);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* a pale orange haze on the side where text comes out rewritten */
+.rw::before {
+  content: "";
+  position: absolute;
+  inset: -20% -20% -20% 45%;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--orange-tint), transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* ---------- tone pills ---------- */
+.rw__tones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rw__tones-label {
+  margin-right: 6px;
+}
+.rw__pill {
+  position: relative;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: transform var(--t-fast) var(--ease-press), background-color var(--t-fast) ease, color var(--t-fast) ease, box-shadow var(--t-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.rw__pill:hover {
+  box-shadow: 0 0 0 1px rgba(29, 28, 26, 0.32);
+}
+.rw__pill:active {
+  transform: scale(0.96);
+}
+.rw__pill[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.rw__pill:focus-visible {
+  border-radius: var(--r-pill);
+}
+/* time left on the active tone: a thin orange line that fills (transform only) */
+.rw__bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 5px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--orange-hi);
+  transform-origin: left center;
+  animation: rw-fill 2500ms linear both;
+}
+@keyframes rw-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------- the stage: original | bunny | rewrite ---------- */
+.rw__stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(20px, 3vw, 40px);
+  margin-top: clamp(28px, 3.4vw, 44px);
+  padding-block: 12px;
+}
+
+/* the belt: one strip drawn twice, clipped at the seam. Left plain, right lit. */
+.rw__belt {
+  position: absolute;
+  left: calc(-1 * clamp(20px, 3.4vw, 44px));
+  right: calc(-1 * clamp(20px, 3.4vw, 44px));
+  top: 50%;
+  height: 76px;
+  translate: 0 -50%;
+}
+.rw__track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+}
+.rw__track--plain {
+  clip-path: inset(0 50% 0 0);
+  background: var(--cream);
+  color: var(--line-strong);
+}
+.rw__track--read {
+  clip-path: inset(0 0 0 50%);
+  background: var(--orange-pale);
+  border-color: color-mix(in oklab, var(--orange) 22%, transparent);
+  color: color-mix(in oklab, var(--orange) 45%, transparent);
+}
+/* chevrons on the belt, one period (28px) per loop so it never jumps */
+.rw__run {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -28px;
+  right: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M11 2l6 5-6 5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 50% / 28px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M11 2l6 5-6 5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 50% / 28px 14px repeat-x;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rw__run {
+    animation: rw-belt-x 0.9s linear infinite;
+  }
+}
+@keyframes rw-belt-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(28px, 0, 0);
+  }
+}
+
+.rw__field {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-height: 180px;
+  padding: 22px 24px;
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-card);
+}
+.rw__text {
+  font-family: var(--font-mac);
+  font-size: clamp(17px, 1.45vw, 20px);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.rw__sel {
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--orange) 22%, white);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.rw__tone {
+  color: var(--orange-ink);
+}
+.rw__note {
+  color: var(--ink-2);
+}
+
+/* every rewrite sits in one grid cell, so the field keeps the tallest height and never jumps */
+.rw__stack {
+  display: grid;
+}
+.rw__out {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateX(-16px);
+  pointer-events: none;
+}
+.rw__out.is-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rw__out.is-on {
+    transition: opacity var(--t-med) var(--ease-out) 140ms, transform 420ms var(--ease-out) 140ms;
+  }
+  .rw__out.is-out {
+    transform: translateX(16px);
+    transition: opacity 140ms ease, transform var(--t-med) var(--ease-out);
+  }
+}
+
+/* the bunny on the seam, with one ring that rings out on each new tone */
+.rw__seam {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-float);
+}
+.rw__ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in oklab, var(--orange) 45%, transparent);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rw__ring {
+    animation: rw-ring 900ms var(--ease-out) both;
+  }
+}
+@keyframes rw-ring {
+  from {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* ---------- phones: original, then the bunny, then the rewrite; the belt runs downward ---------- */
+@media (max-width: 719px) {
+  .rw__tones-label {
+    flex-basis: 100%;
+  }
+  .rw__pill {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .rw__stage {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    gap: 20px;
+  }
+  .rw__seam {
+    justify-self: center;
+    width: 80px;
+    height: 80px;
+  }
+  .rw__seam svg {
+    width: 50px;
+    height: 50px;
+  }
+  .rw__field {
+    min-height: 0;
+    padding: 18px 18px;
+  }
+  .rw__belt {
+    left: 50%;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    width: 64px;
+    height: auto;
+    translate: -50% 0;
+  }
+  .rw__track {
+    border-block: 0;
+    border-inline: 1px solid var(--line);
+  }
+  .rw__track--plain {
+    clip-path: inset(0 0 50% 0);
+  }
+  .rw__track--read {
+    clip-path: inset(50% 0 0 0);
+  }
+  .rw__run {
+    left: 0;
+    top: -28px;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='28'%3E%3Cpath d='M2 11l5 6 5-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 0 / 14px 28px repeat-y;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='28'%3E%3Cpath d='M2 11l5 6 5-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 0 / 14px 28px repeat-y;
+  }
+  .rw__out {
+    transform: translateY(-10px);
+  }
+}
+@media (max-width: 719px) and (prefers-reduced-motion: no-preference) {
+  .rw__run {
+    animation-name: rw-belt-y;
+  }
+  .rw__out.is-out {
+    transform: translateY(10px);
+  }
+}
+@keyframes rw-belt-y {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 28px, 0);
+  }
+}

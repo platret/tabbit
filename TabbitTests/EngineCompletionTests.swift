@@ -1,0 +1,491 @@
+import AppKit
+import XCTest
+@testable import Tabbit
+
+// MARK: - Fakes
+
+@MainActor
+final class FakeKeyMonitor: KeyMonitoring {
+    var onKey: ((KeyStroke) -> KeyDecision)?
+    var onCaretMayHaveMoved: (() -> Void)?
+    var isRunning = false
+    func start() -> Bool { isRunning = true; return true }
+    func stop() { isRunning = false }
+}
+
+/// A text field in a pretend app. Keys that pass through are applied to it, like a real app would.
+@MainActor
+final class FakeFocus: FocusReading {
+    var before = ""
+    var after = ""
+    var bundleID = "com.apple.TextEdit"
+    var appName = "TextEdit"
+    var isSecure = false
+    var isFocused = true
+    private(set) var snapshotCount = 0
+
+    func snapshot() -> FieldSnapshot? {
+        snapshotCount += 1
+        guard isFocused else { return nil }
+        return FieldSnapshot(
+            appBundleID: bundleID, appName: appName, pid: 4242, element: AXUIElementCreateApplication(4242),
+            textBeforeCaret: before, textAfterCaret: after, selectedText: "",
+            caretRect: CGRect(x: 100, y: 100, width: 1, height: 16), fieldFrame: CGRect(x: 0, y: 90, width: 400, height: 36),
+            fontSize: 13, isSecure: isSecure, browserHost: nil, windowTitle: "Untitled"
+        )
+    }
+
+    func frontmostApp() -> (bundleID: String, name: String)? { (bundleID, appName) }
+    func frontmostBrowserHost() -> String? { nil }
+}
+
+@MainActor
+final class FakeInserter: TextInserting {
+    private let focus: FakeFocus
+    private(set) var inserted: [String] = []
+    private(set) var deletedCounts: [Int] = []
+
+    init(focus: FakeFocus) {
+        self.focus = focus
+    }
+
+    func insert(_ text: String, into field: FieldSnapshot) -> Bool {
+        inserted.append(text)
+        focus.before += text
+        return true
+    }
+
+    func deleteBackward(_ count: Int, in field: FieldSnapshot) -> Bool {
+        deletedCounts.append(count)
+        focus.before.removeLast(min(count, focus.before.count))
+        return true
+    }
+
+    func replaceSelection(with text: String, in field: FieldSnapshot) -> Bool { false }
+}
+
+@MainActor
+final class FakePresenter: SuggestionPresenting {
+    enum Event: Equatable {
+        case show(String)
+        case typo(TypoFix)
+        case update(String)
+        case hide
+    }
+
+    private(set) var events: [Event] = []
+    private(set) var isVisible = false
+
+    func show(_ suggestion: Suggestion, for field: FieldSnapshot) {
+        switch suggestion.kind {
+        case .completion: events.append(.show(suggestion.text))
+        case .typo(let fix): events.append(.typo(fix))
+        }
+        isVisible = true
+    }
+
+    func update(remainingText: String, for field: FieldSnapshot) {
+        events.append(.update(remainingText))
+    }
+
+    func hide() {
+        events.append(.hide)
+        isVisible = false
+    }
+}
+
+/// Streams scripted replies, one per request; later requests get an empty reply.
+final class FakeBackend: CompletionBackend {
+    let kind = ProviderKind.llama
+    var isReady = true
+    var replies: [[String]]
+    var delayBeforeEachPiece: Duration = .zero
+    private(set) var requests: [CompletionRequest] = []
+
+    init(replies: [[String]]) {
+        self.replies = replies
+    }
+
+    func prepare() async throws {}
+
+    func complete(_ request: CompletionRequest) -> AsyncThrowingStream<String, Error> {
+        requests.append(request)
+        let pieces = replies.isEmpty ? [] : replies.removeFirst()
+        let delay = delayBeforeEachPiece
+        return AsyncThrowingStream { continuation in
+            let producer = Task {
+                for piece in pieces {
+                    if delay > .zero { try? await Task.sleep(for: delay) }
+                    continuation.yield(piece)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in producer.cancel() }
+        }
+    }
+
+    func generate(system: String, user: String, maxTokens: Int) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { $0.finish() }
+    }
+
+    func cancelAll() {}
+    func unload() {}
+}
+
+@MainActor
+final class FakeStats: StatsUndoRecording {
+    struct Accepted: Equatable {
+        var words: Int
+        var keystrokesSaved: Int
+    }
+
+    private(set) var shownWords: [Int] = []
+    private(set) var accepted: [Accepted] = []
+    private(set) var typedWords: [Int] = []
+    private(set) var typosOffered = 0
+    private(set) var typosAccepted = 0
+    private(set) var apps: Set<String> = []
+    private(set) var undone: [Accepted] = []
+    private(set) var typosUndone = 0
+
+    func recordSuggestionShown(words: Int, app: String) { shownWords.append(words); apps.insert(app) }
+    func recordAccepted(words: Int, keystrokesSaved: Int, app: String) { accepted.append(.init(words: words, keystrokesSaved: keystrokesSaved)); apps.insert(app) }
+    func recordTypedWords(_ count: Int, app: String) { typedWords.append(count); apps.insert(app) }
+    func recordTypoOffered(app: String) { typosOffered += 1; apps.insert(app) }
+    func recordTypoAccepted(app: String) { typosAccepted += 1; apps.insert(app) }
+    func recordAcceptUndone(words: Int, keystrokesSaved: Int, app: String) { undone.append(.init(words: words, keystrokesSaved: keystrokesSaved)); apps.insert(app) }
+    func recordTypoUndone(app: String) { typosUndone += 1; apps.insert(app) }
+}
+
+@MainActor
+final class FakeContextProvider: ContextProviding {
+    var reply: String?
+    var delay: Duration = .zero
+    private(set) var calls = 0
+
+    init(reply: String?) {
+        self.reply = reply
+    }
+
+    func context(for field: FieldSnapshot) async -> String? {
+        calls += 1
+        if delay > .zero { try? await Task.sleep(for: delay) }
+        return reply
+    }
+}
+
+// MARK: - Harness
+
+@MainActor
+final class EngineHarness {
+    let preferences = Preferences(defaults: UserDefaults(suiteName: "EngineHarness-\(UUID().uuidString)")!)
+    let monitor = FakeKeyMonitor()
+    let focus = FakeFocus()
+    let presenter = FakePresenter()
+    let stats = FakeStats()
+    let spellChecker: FakeSpellChecker
+    let backend: FakeBackend
+    let inserter: FakeInserter
+    let vocabulary: VocabularyStore
+    let engine: CompletionEngine
+
+    static let tab = KeyStroke(keyCode: 48, characters: "\t", modifiers: [], isRepeat: false)
+    static let grave = KeyStroke(keyCode: 50, characters: "`", modifiers: [], isRepeat: false)
+    static let escape = KeyStroke(keyCode: 53, characters: "\u{1b}", modifiers: [], isRepeat: false)
+    static let leftArrow = KeyStroke(keyCode: 123, characters: "\u{F702}", modifiers: [], isRepeat: false)
+    static let commandC = KeyStroke(keyCode: 8, characters: "c", modifiers: [.command], isRepeat: false)
+    static let f5 = KeyStroke(keyCode: 96, characters: "\u{F708}", modifiers: [], isRepeat: false)
+
+    init(replies: [[String]], knownWords: Set<String> = ["my", "i", "saw", "the", "name", "is", "alex"],
+         guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5) {
+        spellChecker = FakeSpellChecker(known: knownWords, guesses: guesses)
+        backend = FakeBackend(replies: replies)
+        inserter = FakeInserter(focus: focus)
+        vocabulary = VocabularyStore(preferences: preferences, spellChecker: spellChecker)
+        var timing = CompletionEngine.Timing()
+        timing.settle = .zero
+        timing.resync = .milliseconds(5)
+        timing.resyncAttempts = 5
+        timing.contextTimeout = .milliseconds(50)
+        timing.undoLifetime = undoLifetime
+        let backend = backend
+        engine = CompletionEngine(
+            preferences: preferences, keyMonitor: monitor, focus: focus, inserter: inserter, presenter: presenter,
+            backend: { backend }, context: context, stats: stats, vocabulary: vocabulary,
+            typoDetector: TypoDetector(spellChecker: spellChecker), timing: timing
+        )
+        engine.start()
+    }
+
+    /// Sends a key through the event tap and, when it passes through, lets the pretend app type it.
+    @discardableResult
+    func press(_ key: KeyStroke) -> KeyDecision {
+        let decision = monitor.onKey?(key) ?? .passThrough
+        if decision == .passThrough, key.modifiers.isDisjoint(with: [.command, .control]),
+           let characters = key.characters, characters.unicodeScalars.allSatisfy({ $0.value >= 0x20 && $0.value < 0xF700 }) {
+            focus.before += characters
+        }
+        return decision
+    }
+
+    @discardableResult
+    func type(_ text: String) -> [KeyDecision] {
+        text.map { press(KeyStroke(keyCode: 0, characters: String($0), modifiers: [], isRepeat: false)) }
+    }
+
+    func waitUntil(_ description: String, timeout: TimeInterval = 2, file: StaticString = #filePath, line: UInt = #line,
+                   _ condition: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() > deadline {
+                XCTFail("Timed out waiting until \(description)", file: file, line: line)
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(2))
+        }
+    }
+
+    /// Lets queued main-actor work run, for asserting that something did *not* happen.
+    func settle() async {
+        try? await Task.sleep(for: .milliseconds(60))
+    }
+}
+
+// MARK: - Tests
+
+@MainActor
+final class EngineCompletionTests: XCTestCase {
+    func testTypingStreamingAndAcceptingWordByWord() async {
+        let h = EngineHarness(replies: [["me", " is", " Alex."]])
+
+        XCTAssertEqual(h.type("My na"), Array(repeating: .passThrough, count: 5))
+        XCTAssertEqual(h.press(EngineHarness.tab), .passThrough, "nothing is visible yet")
+
+        await h.waitUntil("the stream finished") { h.stats.shownWords == [3] }
+        XCTAssertEqual(h.backend.requests.count, 1)
+        let request = h.backend.requests[0]
+        XCTAssertEqual(request.prefix, "My na")
+        XCTAssertEqual(request.suffix, "")
+        XCTAssertEqual(request.maxWords, 6)
+        XCTAssertEqual(request.appName, "TextEdit")
+        XCTAssertEqual(h.presenter.events, [.show("me"), .update("me is"), .update("me is Alex.")])
+        XCTAssertEqual(h.stats.typedWords, [1], "\"My\" was typed by the user")
+
+        XCTAssertEqual(h.press(EngineHarness.tab), .swallow)
+        await h.waitUntil("the rest follows the caret") { h.presenter.events.last == .update(" is Alex.") }
+        XCTAssertEqual(h.inserter.inserted, ["me"])
+        XCTAssertEqual(h.focus.before, "My name")
+
+        XCTAssertEqual(h.press(EngineHarness.tab), .swallow)
+        await h.waitUntil("the second word is in") { h.presenter.events.last == .update(" Alex.") }
+        XCTAssertEqual(h.focus.before, "My name is")
+        XCTAssertEqual(h.backend.requests.count, 1, "accepting part of a suggestion does not ask the model again")
+
+        XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
+        await h.waitUntil("the suggestion is used up") { h.presenter.events.last == .hide }
+        XCTAssertEqual(h.inserter.inserted, ["me", " is", " Alex."])
+        XCTAssertEqual(h.focus.before, "My name is Alex.")
+        XCTAssertEqual(h.stats.accepted, [.init(words: 1, keystrokesSaved: 1), .init(words: 1, keystrokesSaved: 2),
+                                          .init(words: 1, keystrokesSaved: 5)])
+        XCTAssertEqual(h.stats.shownWords, [3], "shown once")
+        XCTAssertEqual(h.stats.apps, ["TextEdit"])
+
+        await h.waitUntil("a fresh request follows") { h.backend.requests.count == 2 }
+        XCTAssertEqual(h.backend.requests[1].prefix, "My name is Alex.")
+        XCTAssertEqual(h.press(EngineHarness.tab), .passThrough, "nothing left to accept")
+    }
+
+    func testTypingTheSuggestedCharactersShortensItWithoutANewRequest() async {
+        let h = EngineHarness(replies: [["me is Alex."]])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+
+        XCTAssertEqual(h.type("me"), [.passThrough, .passThrough])
+        await h.waitUntil("updated") { h.presenter.events.last == .update(" is Alex.") }
+        await h.settle()
+        XCTAssertEqual(h.backend.requests.count, 1)
+        XCTAssertTrue(h.presenter.isVisible)
+
+        XCTAssertEqual(h.press(EngineHarness.tab), .swallow)
+        await h.waitUntil("inserted") { h.inserter.inserted == [" is"] }
+        XCTAssertEqual(h.focus.before, "My name is")
+    }
+
+    func testTypingSomethingElseHidesAndAsksAgain() async {
+        let h = EngineHarness(replies: [["me is Alex."], ["ver mind."]])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+
+        XCTAssertEqual(h.type("x"), [.passThrough])
+        XCTAssertEqual(h.presenter.events.last, .hide)
+        await h.waitUntil("asked again") { h.backend.requests.count == 2 }
+        XCTAssertEqual(h.backend.requests[1].prefix, "My nax")
+    }
+
+    func testArrowKeysAndDeleteHideAndAskAgain() async {
+        let h = EngineHarness(replies: [["me is Alex."], []])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+
+        XCTAssertEqual(h.press(EngineHarness.leftArrow), .passThrough)
+        XCTAssertFalse(h.presenter.isVisible)
+        await h.waitUntil("asked again") { h.backend.requests.count == 2 }
+    }
+
+    func testEscapeAndShortcutsOnlyHide() async {
+        let h = EngineHarness(replies: [["me is Alex."], ["me is Alex."]])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.escape), .passThrough)
+        XCTAssertFalse(h.presenter.isVisible)
+
+        h.type(" ")
+        await h.waitUntil("shown again") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.commandC), .passThrough)
+        XCTAssertFalse(h.presenter.isVisible)
+
+        await h.settle()
+        XCTAssertEqual(h.backend.requests.count, 2, "neither Escape nor ⌘C asks the model")
+    }
+
+    func testCaretMovesHideTheSuggestion() async {
+        let h = EngineHarness(replies: [["me is Alex."]])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        h.monitor.onCaretMayHaveMoved?()
+        XCTAssertFalse(h.presenter.isVisible)
+        XCTAssertEqual(h.press(EngineHarness.tab), .passThrough)
+    }
+
+    func testSecureFieldsAreNeverRead() async {
+        let h = EngineHarness(replies: [["secret"]])
+        h.focus.isSecure = true
+        h.type("hunter2 hunter2 ")
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty)
+        XCTAssertTrue(h.presenter.events.isEmpty)
+        XCTAssertTrue(h.stats.typedWords.isEmpty)
+        XCTAssertTrue(h.vocabulary.words.isEmpty)
+    }
+
+    func testBlockedAppsAreNotEvenRead() async {
+        let h = EngineHarness(replies: [["ls -la"]])
+        h.focus.bundleID = "com.apple.Terminal"
+        h.type("cd ")
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty)
+        XCTAssertEqual(h.focus.snapshotCount, 0)
+    }
+
+    func testNothingHappensWhileTurnedOff() async {
+        let h = EngineHarness(replies: [["me"]])
+        h.preferences.suggestionsEnabled = false
+        h.type("My na")
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty)
+        XCTAssertEqual(h.focus.snapshotCount, 0)
+    }
+
+    func testAResultForTextThatChangedMeanwhileIsDropped() async {
+        let h = EngineHarness(replies: [["me is Alex."]])
+        h.backend.delayBeforeEachPiece = .milliseconds(30)
+        h.type("My na")
+        await h.waitUntil("requested") { h.backend.requests.count == 1 }
+        h.focus.before = "My nap"
+        await h.settle()
+        XCTAssertTrue(h.presenter.events.isEmpty)
+    }
+
+    func testRequestWaitsUntilTheFieldShowsTheKeystroke() async {
+        let h = EngineHarness(replies: [["me"]])
+        h.type("My n")
+        _ = h.monitor.onKey?(KeyStroke(keyCode: 0, characters: "a", modifiers: [], isRepeat: false))
+        try? await Task.sleep(for: .milliseconds(4))
+        h.focus.before += "a"
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.backend.requests.map(\.prefix), ["My na"])
+    }
+
+    func testContextIsPassedToTheModel() async {
+        let provider = FakeContextProvider(reply: "Window: Draft")
+        let h = EngineHarness(replies: [["me"]], context: provider)
+        h.type("My na")
+        await h.waitUntil("requested") { h.backend.requests.count == 1 }
+        XCTAssertEqual(h.backend.requests[0].context, "Window: Draft")
+
+        h.preferences.useScreenContext = false
+        h.preferences.useWebPageContext = false
+        h.type("x")
+        await h.waitUntil("requested again") { h.backend.requests.count == 2 }
+        XCTAssertNil(h.backend.requests[1].context)
+    }
+
+    func testLearnedWordsReachThePrompt() async {
+        let h = EngineHarness(replies: [[], []])
+        h.type("Ask Kaan ")
+        await h.waitUntil("first request") { h.backend.requests.count == 1 }
+        h.type("or Kaan ")
+        await h.waitUntil("second request") { h.backend.requests.count == 2 }
+        XCTAssertEqual(h.backend.requests[1].vocabulary, ["Kaan"])
+    }
+
+    func testTypoFixIsOfferedAndAppliedWithTab() async {
+        let h = EngineHarness(replies: [[]], guesses: ["teh": ["the"]])
+        h.type("I saw teh ")
+        await h.waitUntil("typo shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.presenter.events, [.typo(TypoFix(original: "teh ", corrected: "the "))])
+        XCTAssertEqual(h.stats.typosOffered, 1)
+        XCTAssertTrue(h.backend.requests.isEmpty, "a typo fix comes before a completion")
+
+        XCTAssertEqual(h.press(EngineHarness.tab), .swallow)
+        await h.waitUntil("fixed") { h.focus.before == "I saw the " }
+        XCTAssertEqual(h.inserter.deletedCounts, [4])
+        XCTAssertEqual(h.inserter.inserted, ["the "])
+        XCTAssertEqual(h.stats.typosAccepted, 1)
+        await h.waitUntil("completion requested after the fix") { h.backend.requests.count == 1 }
+        XCTAssertEqual(h.backend.requests[0].prefix, "I saw the ")
+    }
+
+    func testDismissedTypoIsNotOfferedAgain() async {
+        let h = EngineHarness(replies: [[], []], guesses: ["teh": ["the"]])
+        h.type("I saw teh ")
+        await h.waitUntil("typo shown") { h.presenter.isVisible }
+        h.press(EngineHarness.escape)
+
+        h.type("and teh ")
+        await h.waitUntil("completion requested") { h.backend.requests.count == 1 }
+        XCTAssertEqual(h.stats.typosOffered, 1)
+    }
+
+    func testTyposAreNotFixedWhenTurnedOff() async {
+        let h = EngineHarness(replies: [[]], guesses: ["teh": ["the"]])
+        h.preferences.fixTypos = false
+        h.type("I saw teh ")
+        await h.waitUntil("completion requested") { h.backend.requests.count == 1 }
+        XCTAssertEqual(h.stats.typosOffered, 0)
+    }
+
+    func testStopDetachesFromTheKeyboard() {
+        let h = EngineHarness(replies: [])
+        h.engine.stop()
+        XCTAssertNil(h.monitor.onKey)
+        XCTAssertNil(h.monitor.onCaretMayHaveMoved)
+    }
+}
+
+@MainActor
+final class EngineWriterNameTests: XCTestCase {
+    func testRequestsCarryTheNameFromPreferences() async {
+        let h = EngineHarness(replies: [["me", " is"], [" Alex."]])
+        h.preferences.userName = "  Maya Rossi "
+        h.type("My na")
+        await h.waitUntil("the model was asked") { h.backend.requests.count == 1 }
+        XCTAssertEqual(h.backend.requests[0].writerName, "Maya Rossi")
+
+        h.preferences.userName = ""
+        await h.settle()
+        h.type("x")
+        await h.waitUntil("asked again") { h.backend.requests.count == 2 }
+        XCTAssertEqual(h.backend.requests[1].writerName, "", "a cleared name leaves the prompt")
+    }
+}
