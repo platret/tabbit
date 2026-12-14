@@ -68,7 +68,7 @@ Useful switches: `ALLOW_EXISTING_TAG=1` rebuilds a version that is already tagge
 - **In the app:** Tabbit reads `releases/latest/download/appcast.xml` when it starts. If the build number there is
   higher, it shows the update window with your notes, then downloads, checks the signature against the key built
   into the app, and installs in place. People can also use Check for Updates… in the menu.
-- **Homebrew:** `brew install --cask platret/tap/tabbit` installs the version in the cask. After that the app
+- **Homebrew:** `brew tap platret/tap && brew trust platret/tap && brew install --cask tabbit` installs the version in the cask. After that the app
   updates itself like any other copy, so keeping the cask current mostly matters for new installs.
 
 Local and CI builds have an empty update key (`SPARKLE_PUBLIC_KEY` in `project.yml`), so they never offer

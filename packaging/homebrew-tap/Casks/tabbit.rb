@@ -1,8 +1,6 @@
 cask "tabbit" do
   version "0.1.0"
-  # PLACEHOLDER: replace with the real SHA-256 of Tabbit.dmg after the release build:
-  #   scripts/release/update-cask.sh <version> <sha256>
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "45e9616beb459fa4584ec01ffc95a86b254d534b2e521eeee8ae03c92cdcf893"
 
   url "https://github.com/platret/tabbit/releases/download/v#{version}/Tabbit.dmg"
   name "Tabbit"

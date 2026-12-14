@@ -3,7 +3,7 @@ import { BREW_CMD } from "../lib/links";
 import { CheckGlyph, CopyGlyph } from "./icons";
 import "./BrewLine.css";
 
-/** The `$ brew install --cask platret/tap/tabbit` line with a copy button. `note` adds an optional small tag. */
+/** The Homebrew install line (BREW_CMD) with a copy button. `note` adds an optional small tag. */
 export function BrewLine({ note = null, tone = "light" }: { note?: string | null; tone?: "light" | "dark" }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef(0);

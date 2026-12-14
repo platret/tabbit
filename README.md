@@ -159,8 +159,12 @@ Tabbit is built so your writing stays yours.
 **[Download Tabbit.dmg](https://github.com/platret/tabbit/releases/latest/download/Tabbit.dmg)**, open it and drag Tabbit to Applications. Or use Homebrew:
 
 ```bash
-brew install --cask platret/tap/tabbit
+brew tap platret/tap
+brew trust platret/tap
+brew install --cask tabbit
 ```
+
+(Homebrew asks you to trust a tap once before it installs from it.)
 
 Tabbit is signed with an Apple Developer ID and notarised by Apple, so it opens like any other Mac app. On first launch it walks you through the permissions and the model download.
 

@@ -5,10 +5,12 @@ The official Homebrew tap for [Tabbit](https://tabbit.alexplatret.com/), free AI
 ## Install
 
 ```sh
-brew install --cask platret/tap/tabbit
+brew tap platret/tap
+brew trust platret/tap
+brew install --cask tabbit
 ```
 
-That one line adds this tap and installs Tabbit. You need a Mac with Apple silicon and macOS 14 Sonoma or later.
+Homebrew only installs from a tap after you trust it, which is what the second line does. You need a Mac with Apple silicon and macOS 14 Sonoma or later.
 
 ## Updates
 
