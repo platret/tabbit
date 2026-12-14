@@ -144,4 +144,4 @@ Then go to **Settings → Pages**, set the source to **GitHub Actions**, and add
 - `npm run build` passes with no type errors.
 - The page has no sideways scroll from 320px to 1440px wide.
 - With reduced motion turned on, nothing animates and every section still shows its finished state.
-- Every download link points at `https://github.com/platret/tabbit/releases`.
+- Every download link points at `https://github.com/platret/tabbit/releases/latest/download/Tabbit.dmg` and opens in place (no new tab).

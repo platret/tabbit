@@ -30,6 +30,7 @@ struct WelcomeContent: View {
                     .font(.system(size: 12))
             }
             .foregroundStyle(.secondary)
+            .onboardingEntrance(3)
         }
     }
 }
@@ -64,6 +65,7 @@ struct NameContent: View {
         StageColumn(top: top, leading: 332, width: 315) {
             VStack(alignment: .leading, spacing: 12) {
                 NameField(text: $model.nameDraft, isLocked: model.isGreeting, onSubmit: onSubmit)
+                    .onboardingEntrance(1)
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 11))
@@ -72,13 +74,14 @@ struct NameContent: View {
                 }
                 .foregroundStyle(.secondary)
                 .padding(.leading, NameField.textInset)
+                .onboardingEntrance(2)
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: top)
-        // The bunny follows along: a smile when a name appears, an ear flick when the field is emptied.
+        // The bunny follows along: its eyes read along the name, a smile when a name appears, an ear flick
+        // now and then while you type, an ear back when the field is emptied.
         .onChange(of: model.nameDraft) { old, new in
-            guard !model.isGreeting, old.isEmpty != new.isEmpty else { return }
-            model.play(new.isEmpty ? .twitch : .smile)
+            model.noticeNameTyping(from: old, to: new)
         }
     }
 }
@@ -186,6 +189,8 @@ struct PermissionsContent: View {
     var permissions: PermissionsCenter
     /// Review renders only: the permissions drawn as granted.
     var grantedOverride: Set<PermissionKind>?
+    /// Review renders only: drawn as needing a restart (nil reads the real state).
+    var restartOverride: Bool?
 
     private var allGranted: Bool {
         grantedOverride.map { $0.isSuperset(of: [.accessibility, .inputMonitoring]) } ?? permissions.hasRequired
@@ -193,6 +198,12 @@ struct PermissionsContent: View {
 
     private func isGranted(_ kind: PermissionKind) -> Bool {
         grantedOverride.map { $0.contains(kind) } ?? permissions.isGranted(kind)
+    }
+
+    /// Both on, but macOS lets Tabbit use them only after it starts again.
+    private var needsRestart: Bool {
+        if let restartOverride { return restartOverride }
+        return grantedOverride == nil && permissions.needsRestart
     }
 
     /// The one orange action on the page: the first switch still off.
@@ -208,26 +219,67 @@ struct PermissionsContent: View {
                                    why: "So I can find the text cursor and put my guesses right next to it.",
                                    granted: isGranted(.accessibility), isNext: nextKind == .accessibility,
                                    permissions: permissions)
+                        .onboardingEntrance(1)
                     PermissionTile(kind: .inputMonitoring, symbol: "keyboard",
                                    why: "So I notice when you type, in any app, and know when to suggest.",
                                    granted: isGranted(.inputMonitoring), isNext: nextKind == .inputMonitoring,
                                    permissions: permissions)
+                        .onboardingEntrance(2)
                 }
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                    Text(allGranted
-                         ? "You can turn these off any time in System Settings › Privacy & Security."
-                         : "Switch \(Brand.name) on in System Settings, then come back. This page notices by itself.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                if allGranted && needsRestart {
+                    RestartNote()
+                        .transition(.opacity)
+                        .onboardingEntrance(3)
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                        Text(allGranted
+                             ? "You can turn these off any time in System Settings › Privacy & Security."
+                             : "Switch \(Brand.name) on in System Settings, then come back. This page notices by itself.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .contentTransition(.opacity)
+                    }
+                    .padding(.horizontal, 4)
+                    .onboardingEntrance(3)
                 }
-                .padding(.horizontal, 4)
             }
         }
         .refreshesPermissions()
+        // Coming back from System Settings: check at once, so the switch flips as the window comes forward.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            guard grantedOverride == nil else { return }
+            permissions.refresh()
+        }
+        // Skipped, Continue or a dot: the helper card for this step goes with it.
+        .onDisappear {
+            guard grantedOverride == nil else { return }
+            PermissionDragHelper.shared.ownerLeft(.tour)
+        }
+    }
+}
+
+/// Under the tiles once both are on but Tabbit has to start again to use them: a line and the Restart button.
+/// The tour saved this step, so it opens right here again.
+private struct RestartNote: View {
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: "arrow.clockwise")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Text("It takes a second, and your setup stays just as it is.")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Restart \(Brand.name)") { AppRelauncher.relaunch() }
+                .buttonStyle(OnboardingPrimaryButtonStyle())
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -243,10 +295,29 @@ private struct PermissionTile: View {
     var permissions: PermissionsCenter
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.onboardingSnapshot) private var snapshot
+    /// 0 when the switch just flipped on, 1 at rest: a green ring swells out of the tile and fades, once.
+    @State private var ring: CGFloat = 1
+    /// Bumped once the check is on screen, so its symbol bounces (a value it was born with would never change).
+    @State private var checkBounce = 0
 
     var body: some View {
-        Button { permissions.request(kind) } label: { tile }
+        Button { permissions.requestWithDragHelper(kind, source: .tour) } label: { tile }
             .buttonStyle(PermissionTileButtonStyle())
+            .background {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Theme.positive, lineWidth: 2)
+                    .scaleEffect(1 + 0.06 * ring)
+                    .opacity(ring < 1 ? 0.55 * (1 - ring) : 0)
+                    .allowsHitTesting(false)
+            }
+            .onChange(of: granted) { _, isOn in
+                guard isOn, !reduceMotion, !snapshot else { return }
+                ring = 0
+                withAnimation(.easeOut(duration: 0.75)) { ring = 1 }
+                // After the check has been inserted, as it scales in.
+                DispatchQueue.main.async { checkBounce += 1 }
+            }
             .disabled(granted)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(kind.title), \(granted ? "on" : "off")")
@@ -279,10 +350,17 @@ private struct PermissionTile: View {
             Spacer(minLength: 14)
             ZStack(alignment: .leading) {
                 if granted {
-                    Label("Switched on.", systemImage: "checkmark")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.positive)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    // The check pops in and gives a little bounce.
+                    Label {
+                        Text("Switched on.")
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill")
+                            .symbolEffect(.bounce, value: checkBounce)
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.positive)
+                    .transition(reduceMotion ? .opacity
+                                : .scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
                 } else {
                     OnboardingActionLabel(title: "Open System Settings", prominent: isNext)
                         .transition(.opacity)
@@ -304,17 +382,34 @@ private struct PermissionTile: View {
                               lineWidth: granted ? 1.5 : 1)
         }
         .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.7), value: granted)
+        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.62), value: granted)
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: isNext)
     }
 }
 
-/// Presses the whole tile in a hair; a granted (disabled) tile stays as it is.
+/// Lifts the whole tile a hair under the pointer and presses it in on click; a granted (disabled) tile stays
+/// as it is.
 private struct PermissionTileButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+        Tile(configuration: configuration)
+    }
+
+    private struct Tile: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var hovering = false
+
+        var body: some View {
+            let lifted = hovering && isEnabled && !configuration.isPressed
+            configuration.label
+                .shadow(color: OnboardingPalette.shadow.opacity(lifted ? 0.9 : 0), radius: 14, x: 0, y: 8)
+                .offset(y: lifted && !reduceMotion ? -2 : 0)
+                .scaleEffect(configuration.isPressed ? 0.985 : 1)
+                .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+                .animation(reduceMotion ? nil : OnboardingMotion.hover, value: lifted)
+                .onHover { hovering = $0 }
+        }
     }
 }
 
@@ -337,6 +432,7 @@ struct BrainContent: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let model = OnboardingModelChoice.recommended(in: store.catalog) {
                     recommendedOption(model)
+                        .onboardingEntrance(1)
                 }
                 if appleStatus.isAvailable {
                     option(selected: stateOverride == nil && preferences.provider == .apple) {
@@ -353,6 +449,7 @@ struct BrainContent: View {
                                 .buttonStyle(.soft)
                         }
                     }
+                    .onboardingEntrance(2)
                 }
             }
         }
@@ -369,6 +466,7 @@ struct BrainContent: View {
             }
             .font(.system(size: 12))
             .padding(.horizontal, 4)
+            .onboardingEntrance(3)
         }
         }
         .onAppear { store.refresh() }
@@ -488,22 +586,29 @@ struct DoneContent: View {
                         .lineLimit(2)
                         .minimumScaleFactor(0.75)
                         .fixedSize(horizontal: false, vertical: true)
+                        .onboardingEntrance(0)
                     Text(keys.rewrite == nil ? "Three keys. That’s all of it." : "Four keys. That’s all of it.")
                         .font(.system(size: 15))
                         .foregroundStyle(.secondary)
                         .padding(.top, 6)
+                        .onboardingEntrance(1)
                     VStack(alignment: .leading, spacing: 14) {
                         row(keys.acceptWord, "Take the next word")
+                            .onboardingEntrance(2)
                         row(keys.acceptAll, "Take the rest of the line")
+                            .onboardingEntrance(3)
                         row(keys.undo, "Undo, right after a take")
+                            .onboardingEntrance(4)
                         if let rewrite = keys.rewrite {
                             row(rewrite, "Say the selection another way")
+                                .onboardingEntrance(5)
                         }
                     }
                     .padding(.top, 30)
                 }
             }
             MiniMenuBar()
+                .onboardingEntrance(1)
                 .offset(x: 416, y: 32)
         }
     }
@@ -518,8 +623,13 @@ struct DoneContent: View {
     }
 }
 
-/// A slice of the menu bar with the bunny's icon in it, so the user knows what to look for.
+/// A slice of the menu bar with the bunny's icon in it, so the user knows what to look for. The icon sends
+/// out two soft rings once the bunny has said where it lives.
 private struct MiniMenuBar: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.onboardingSnapshot) private var snapshot
+    @State private var ping: CGFloat = 0
+
     var body: some View {
         HStack(spacing: 16) {
             Image(systemName: "wifi")
@@ -531,6 +641,22 @@ private struct MiniMenuBar: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .strokeBorder(OnboardingPalette.orange.opacity(0.7), lineWidth: 1.2)
+                }
+                .background {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(OnboardingPalette.orange, lineWidth: 1.5)
+                        .scaleEffect(1 + 0.9 * ping)
+                        .opacity(ping > 0 && ping < 1 ? Double(1 - ping) * 0.7 : 0)
+                }
+                .task {
+                    guard !reduceMotion, !snapshot else { return }
+                    // Two rings, after the bubble has had a moment; then still.
+                    for wait in [900_000_000, 1_000_000_000] as [UInt64] {
+                        try? await Task.sleep(nanoseconds: wait)
+                        guard !Task.isCancelled else { return }
+                        ping = 0
+                        withAnimation(.easeOut(duration: 0.9)) { ping = 1 }
+                    }
                 }
             Text("Mon 9:41")
                 .font(.system(size: 13, weight: .medium))

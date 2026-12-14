@@ -11,6 +11,16 @@ struct GeneralPage: View {
                 CardDivider()
                 LaunchAtLoginRow()
                 CardDivider()
+                SettingsToggleRow(
+                    title: "Show \(Brand.name) in the Dock",
+                    subtitle: "Off keeps \(Brand.name) in the menu bar, and in the Dock only while one of its windows is open. Suggestions work either way.",
+                    isOn: $preferences.showInDock)
+                CardDivider()
+                SettingsToggleRow(
+                    title: "Play sounds",
+                    subtitle: "Soft sounds in the welcome tour, like when a permission turns on.",
+                    isOn: $preferences.playSounds)
+                CardDivider()
                 TodayStatsCard(onOpenStatistics: { navigator.go(to: .statistics) })
                     .padding(.horizontal, Theme.rowHorizontalPadding)
                     .padding(.vertical, 6)
@@ -192,7 +202,7 @@ private struct ScreenContextRow: View {
                     subtitle: "Read the text in the window you are writing in (on-device OCR, kept in memory only) so suggestions fit the conversation. Needs Screen Recording.") {
             HStack(spacing: 10) {
                 if isOn && !permissions.screenRecording {
-                    Button("Grant") { permissions.request(.screenRecording) }
+                    Button("Grant") { permissions.requestWithDragHelper(.screenRecording, source: .settingsGeneral) }
                         .buttonStyle(.soft)
                         .help("Screen Recording is needed for this.")
                 }
@@ -202,6 +212,8 @@ private struct ScreenContextRow: View {
             }
         }
         .refreshesPermissions()
+        // Another page: the helper card this row asked for has nothing left to point at.
+        .onDisappear { PermissionDragHelper.shared.ownerLeft(.settingsGeneral) }
     }
 }
 

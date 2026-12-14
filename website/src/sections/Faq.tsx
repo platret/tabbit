@@ -5,7 +5,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { SectionHead } from "../components/SectionHead";
-import { GITHUB_URL, ISSUES_URL, LICENSE_URL, NEW_TAB } from "../lib/links";
+import { BREW_CMD, GITHUB_URL, ISSUES_URL, LICENSE_URL, NEW_TAB } from "../lib/links";
 import "./Faq.css";
 
 type QA = { q: string; a: ReactNode };
@@ -82,10 +82,23 @@ const QUESTIONS: QA[] = [
     q: "Is it signed?",
     a: (
       <p>
-        Not yet. Early builds are signed ad hoc, so the first time you open Tabbit, macOS asks you to allow it once under System Settings → Privacy &amp; Security → Open Anyway.
-        Signed and notarized releases are on the roadmap. The <a href={GITHUB_URL} {...NEW_TAB}>source is on GitHub</a>{" "}
-        if you would rather read it first, or build it yourself.
+        Yes. Tabbit is signed with an Apple Developer ID and notarised by Apple, so it opens like any other Mac app. The{" "}
+        <a href={GITHUB_URL} {...NEW_TAB}>source is on GitHub</a> if you would rather read it first, or build it yourself.
       </p>
+    ),
+  },
+  {
+    q: "How do I install and update it?",
+    a: (
+      <>
+        <p>
+          Download Tabbit.dmg and drag Tabbit to Applications. Or, with Homebrew: <code>{BREW_CMD}</code>
+        </p>
+        <p>
+          Tabbit updates itself. It looks for a new version each time it starts, and installs it in place when you say yes. You can also choose Check for
+          Updates in the menu bar.
+        </p>
+      </>
     ),
   },
   {

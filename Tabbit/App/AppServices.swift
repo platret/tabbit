@@ -85,6 +85,10 @@ final class AppServices {
         }
         keyMonitor.start()
         installMouseUpMonitor()
+        // Lets the permission screens offer "Restart Tabbit" when both switches are on but the tap still fails.
+        // Set only now that the first start was tried, so a launch never reads "not running" before it.
+        permissions.eventTapProbe = { [unowned self] in keyMonitor.isRunning }
+        permissions.noteEventTap(running: keyMonitor.isRunning)
 
         // Catch permissions granted in System Settings while no permission screen is open.
         observers.append(NotificationCenter.default.addObserver(
@@ -100,7 +104,7 @@ final class AppServices {
         menuBarContext.refresh()
 
         _ = updater
-        OnboardingWindowController.shared.showIfNeeded()
+        // AppDelegate opens the first window (onboarding or Settings) once everything is running.
     }
 
     func stop() {

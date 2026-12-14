@@ -1,5 +1,7 @@
 /** Every outbound link on the site lives here, so sections never hard-code a URL. */
-export const DOWNLOAD_URL = "https://github.com/platret/tabbit/releases";
+/** The newest release's DMG. GitHub redirects /latest/download/ to the current release and sends the file as an
+ * attachment, so a click downloads it and the page stays put. Links to it never open a new tab. */
+export const DOWNLOAD_URL = "https://github.com/platret/tabbit/releases/latest/download/Tabbit.dmg";
 export const GITHUB_URL = "https://github.com/platret/tabbit";
 export const ISSUES_URL = "https://github.com/platret/tabbit/issues";
 export const NEW_ISSUE_URL = "https://github.com/platret/tabbit/issues/new";
@@ -7,12 +9,16 @@ export const DISCUSSIONS_URL = "https://github.com/platret/tabbit/discussions";
 export const LICENSE_URL = "https://github.com/platret/tabbit/blob/main/LICENSE";
 export const RELEASES_URL = "https://github.com/platret/tabbit/releases";
 export const SECURITY_URL = "https://github.com/platret/tabbit/security";
-export const BREW_CMD = "brew install --cask tabbit";
+export const BREW_CMD = "brew install --cask platret/tap/tabbit";
 /** Shown under every download button. */
 export const REQUIREMENTS = "Free · macOS 14+ · Apple silicon";
 export const AUTHOR_URL = "https://alexplatret.com";
 
-/** Spread on every link that leaves the site, so it opens in a new tab. In-page anchors (#features) stay as they are. */
+/** Spread on every link that leaves the site, so it opens in a new tab. In-page anchors (#features) and
+ * DOWNLOAD_URL (a file, not a page) stay as they are. */
 export const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" } as const;
 /** NEW_TAB for absolute URLs, nothing for in-page anchors. */
-export const tabFor = (href: string) => (/^https?:/.test(href) ? NEW_TAB : {});
+export const tabFor = (href: string) => (/^https?:/.test(href) && href !== DOWNLOAD_URL ? NEW_TAB : {});
+/** DOWNLOAD_URL without its scheme, for components that open every http(s) link in a new tab on their own
+ * (FileHatch). The browser resolves it against the page, so it is the same https link, followed in place. */
+export const DOWNLOAD_HREF_IN_PLACE = DOWNLOAD_URL.replace(/^https?:/, "");

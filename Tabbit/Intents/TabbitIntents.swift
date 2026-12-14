@@ -235,7 +235,7 @@ struct GetTodayStatsIntent: AppIntent {
 struct OpenTabbitSettingsIntent: AppIntent {
     static let title: LocalizedStringResource = "Open Tabbit Settings"
     static let description = IntentDescription("Opens Tabbit’s settings window, optionally on a specific page.")
-    // Tabbit has no Dock icon; the settings window brings itself to the front.
+    // No need to launch into the foreground: the settings window brings Tabbit and itself to the front.
     static let openAppWhenRun = false
 
     @Parameter(title: "Page")

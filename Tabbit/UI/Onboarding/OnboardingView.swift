@@ -42,6 +42,17 @@ struct OnboardingStage: Equatable {
     /// The bunny's drawn side on this step.
     var bunnySize: CGFloat { Self.bunnySide * bunnyScale }
 
+    /// Partway from `a` to `b` (0 is `a`), for drawing a frame in the middle of a move. Like the live move,
+    /// positions and sizes travel while the tail's side and the title size switch at once.
+    static func interpolate(_ a: OnboardingStage, _ b: OnboardingStage, _ t: CGFloat) -> OnboardingStage {
+        func mix(_ x: CGFloat, _ y: CGFloat) -> CGFloat { x + (y - x) * t }
+        func mix(_ p: CGPoint, _ q: CGPoint) -> CGPoint { CGPoint(x: mix(p.x, q.x), y: mix(p.y, q.y)) }
+        return OnboardingStage(bunnyCenter: mix(a.bunnyCenter, b.bunnyCenter), bunnyScale: mix(a.bunnyScale, b.bunnyScale),
+                               bubbleOrigin: mix(a.bubbleOrigin, b.bubbleOrigin), bubbleWidth: mix(a.bubbleWidth, b.bubbleWidth),
+                               tail: b.tail, tailOffset: mix(a.tailOffset, b.tailOffset),
+                               titleSize: b.titleSize)
+    }
+
     /// Where its feet are (the mark's bottom sits a little above the box's bottom).
     var floor: CGPoint { CGPoint(x: bunnyCenter.x + bunnySize * 0.01, y: bunnyCenter.y + bunnySize * 0.47) }
 }
@@ -56,6 +67,8 @@ struct OnboardingView: View {
     private let store = ModelStore.shared
     private let preferences = Preferences.shared
     @State private var keyMonitor: Any?
+    /// False until the window first shows: the bunny then pops up from its shadow and its bubble follows.
+    @State private var introduced = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @MainActor
@@ -64,17 +77,25 @@ struct OnboardingView: View {
         self.onFinish = onFinish
     }
 
-    private var stage: OnboardingStage { .for(model.step) }
+    /// Where the bunny and bubble stand: the step's spot, or partway there in a review render of a move.
+    private var stage: OnboardingStage {
+        guard let frame = model.transitionFrameOverride else { return .for(model.step) }
+        return .interpolate(.for(frame.from), .for(model.step), frame.progress)
+    }
+
+    private var isIntroduced: Bool { introduced || model.isSnapshot }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             OnboardingBackdrop(light: stage.bunnyCenter, radius: stage.bunnySize * 1.5,
                                floor: stage.floor, floorWidth: stage.bunnySize * 0.62)
-                .animation(motionAnimation(.spring(response: 0.62, dampingFraction: 0.74)), value: model.step)
+                .animation(motionAnimation(OnboardingMotion.travel), value: model.step)
 
-            content
-                .id(model.step)
-                .transition(stepTransition)
+            pages
+
+            if model.step == .done {
+                celebration
+            }
 
             bubble
             bunny
@@ -88,7 +109,17 @@ struct OnboardingView: View {
         .onContinuousHover(coordinateSpace: .local) { phase in
             trackPointer(phase)
         }
-        .onAppear(perform: installKeys)
+        .onAppear {
+            installKeys()
+            guard !introduced else { return }
+            if model.isResumed && !model.isSnapshot {
+                // Back after a relaunch (often macOS's "Quit & Reopen" for a permission): read the switches at
+                // once so fresh grants already show as on, and say welcome back.
+                permissions.refresh()
+                model.greetOnReturn()
+            }
+            withAnimation(motionAnimation(.spring(response: 0.55, dampingFraction: 0.62))) { introduced = true }
+        }
         .onDisappear(perform: removeKeys)
         .onChange(of: permissions.accessibility) { _, granted in permissionChanged(granted) }
         .onChange(of: permissions.inputMonitoring) { _, granted in permissionChanged(granted) }
@@ -104,31 +135,61 @@ struct OnboardingView: View {
 
     private var bunny: some View {
         BunnyView(mood: model.mood(downloading: isDownloading, modelReady: modelReady,
-                                   permissionsGranted: hasRequired),
+                                   permissionsGranted: hasRequired, waitingOn: waitingOn),
                   size: OnboardingStage.bunnySide,
                   style: .standing,
                   motion: model.isSnapshot ? .still : .lively,
                   cue: model.cue)
+            // First appearance: it springs up from its feet.
+            .scaleEffect(isIntroduced ? 1 : 0.3, anchor: UnitPoint(x: 0.5, y: 0.97))
+            .opacity(isIntroduced ? 1 : 0)
             .scaleEffect(stage.bunnyScale)
             .offset(x: stage.bunnyCenter.x - OnboardingStage.bunnySide / 2,
                     y: stage.bunnyCenter.y - OnboardingStage.bunnySide / 2)
-            .animation(motionAnimation(.spring(response: 0.62, dampingFraction: 0.74)), value: model.step)
+            .animation(motionAnimation(OnboardingMotion.travel), value: model.step)
             .onTapGesture { model.play(.hop) }
+            .onHover { inside in
+                guard !model.isSnapshot else { return }
+                (inside ? NSCursor.pointingHand : NSCursor.arrow).set()
+            }
             .accessibilityHidden(true)
+    }
+
+    /// The finale's carrot burst, thrown up from behind the bunny's head as it lands. The bunny's travel spring
+    /// is within a few points of the Done spot after about 0.4 s, so the burst waits that long: earlier, the
+    /// carrots would fly out of empty space ahead of the bunny.
+    private var celebration: some View {
+        let done = OnboardingStage.for(.done)
+        return CelebrationBurst(origin: CGPoint(x: done.bunnyCenter.x, y: done.bunnyCenter.y - done.bunnySize * 0.2),
+                                delay: 0.42, frameTime: model.celebrationFrameOverride)
+            .frame(width: OnboardingStage.size.width, height: OnboardingStage.size.height)
+            .transition(.identity)
     }
 
     private var bubble: some View {
         let line = model.line(permissionsGranted: hasRequired, downloading: isDownloading,
-                              modelReady: modelReady)
+                              modelReady: modelReady, needsRestart: needsRestart)
         return SpeechBubble(line: line, tail: stage.tail, tailOffset: stage.tailOffset, titleSize: stage.titleSize)
             .id(line)
             .transition(.asymmetric(
                 insertion: reduceMotion ? .opacity : .scale(scale: 0.9, anchor: bubbleAnchor).combined(with: .opacity),
                 removal: .opacity.animation(.easeOut(duration: 0.08))))
             .frame(width: stage.bubbleWidth, alignment: .topLeading)
+            // Review render of a move: the new bubble partway through popping in, as it does live.
+            .scaleEffect(model.transitionFrameOverride.map { 0.9 + 0.1 * $0.progress } ?? 1, anchor: bubbleAnchor)
+            .opacity(model.transitionFrameOverride.map { Double(min(1, $0.progress * 1.5)) } ?? 1)
+            // First appearance: the bubble pops out of the bunny a beat after it lands.
+            .scaleEffect(isIntroduced || reduceMotion ? 1 : 0.6, anchor: bubbleAnchor)
+            .opacity(isIntroduced ? 1 : 0)
+            .animation(motionAnimation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.22)), value: introduced)
             .offset(x: stage.bubbleOrigin.x, y: stage.bubbleOrigin.y)
+            // A step change always changes the line too; the step's travel sits closer to the bubble, so it wins
+            // over the line's quicker spring. On the way to the finale its path crosses the bunny's: it trails a
+            // beat, so the bunny lands first.
+            .animation(motionAnimation(.spring(response: 0.62, dampingFraction: 0.8).delay(model.step == .done ? 0.12 : 0)),
+                       value: model.step)
+            // A new line on the same step (a reaction while practising): the quicker spring.
             .animation(motionAnimation(.spring(response: 0.42, dampingFraction: 0.72)), value: line)
-            .animation(motionAnimation(.spring(response: 0.62, dampingFraction: 0.8)), value: model.step)
     }
 
     private var bubbleAnchor: UnitPoint {
@@ -141,24 +202,34 @@ struct OnboardingView: View {
 
     // MARK: Steps
 
+    /// The step's page. A move slides the old page out and the new one in from the side you are heading to;
+    /// a review render of a move draws both pages partway.
     @ViewBuilder
-    private var content: some View {
-        switch model.step {
+    private var pages: some View {
+        if let frame = model.transitionFrameOverride {
+            let forward = model.step.rawValue > frame.from.rawValue
+            content(for: frame.from)
+                .modifier(StepSlideModifier.leaving(progress: frame.progress, forward: forward))
+            content(for: model.step)
+                .modifier(StepSlideModifier.entering(progress: 1 - frame.progress, forward: forward))
+        } else {
+            content(for: model.step)
+                .id(model.step)
+                .transition(.onboardingStep(forward: model.forward, reduceMotion: reduceMotion))
+        }
+    }
+
+    @ViewBuilder
+    private func content(for step: OnboardingStep) -> some View {
+        switch step {
         case .welcome: WelcomeContent()
         case .name: NameContent(model: model, onSubmit: submitName)
-        case .permissions: PermissionsContent(permissions: permissions, grantedOverride: model.grantedOverride)
+        case .permissions: PermissionsContent(permissions: permissions, grantedOverride: model.grantedOverride,
+                                              restartOverride: model.restartOverride)
         case .model: BrainContent(stateOverride: model.modelStateOverride)
         case .tryIt: PlaygroundView(model: model)
         case .done: DoneContent(keys: model.keys, firstName: model.firstName)
         }
-    }
-
-    private var stepTransition: AnyTransition {
-        guard !reduceMotion else { return .opacity }
-        let edgeIn: Edge = model.forward ? .trailing : .leading
-        let edgeOut: Edge = model.forward ? .leading : .trailing
-        return .asymmetric(insertion: .offset(x: edgeIn == .trailing ? 40 : -40).combined(with: .opacity),
-                           removal: .offset(x: edgeOut == .leading ? -40 : 40).combined(with: .opacity))
     }
 
     private var footer: some View {
@@ -187,6 +258,10 @@ struct OnboardingView: View {
                 // The tiles carry the orange buttons; skipping is the quiet way out.
                 Button("Skip for now") { advance() }
                     .buttonStyle(OnboardingQuietButtonStyle())
+            } else if model.step == .permissions && needsRestart {
+                // Restart Tabbit on the page is the orange action; going on without it stays possible.
+                Button("Continue") { advance() }
+                    .buttonStyle(OnboardingQuietButtonStyle())
             } else if model.step == .model && !(modelReady || isDownloading) {
                 // The Download button on the row is the one orange action until a brain is on its way.
                 Button("Skip for now") { advance() }
@@ -201,7 +276,11 @@ struct OnboardingView: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .overlay { StepProgress(current: model.step) }
+        .overlay {
+            StepProgress(current: model.step, furthest: model.furthest,
+                         canJump: { model.canJump(to: $0) && !model.isGreeting },
+                         select: { move(to: $0) })
+        }
         .padding(.horizontal, 26)
         .frame(height: 66)
     }
@@ -212,7 +291,7 @@ struct OnboardingView: View {
         case .name: return "Continue"
         case .permissions: return "Continue"
         case .model, .tryIt: return "Continue"
-        case .done: return "Start writing"
+        case .done: return "Start using \(Brand.name)"
         }
     }
 
@@ -248,8 +327,23 @@ struct OnboardingView: View {
         }
     }
 
+    /// Goes to `step` with the page slide. When the direction flips (Back after Continue, a dot behind you),
+    /// the page on screen first takes its new way out, then the move happens on the next turn of the run loop;
+    /// SwiftUI uses the exit a leaving view was last drawn with.
     private func move(to step: OnboardingStep) {
-        withAnimation(motionAnimation(.spring(response: 0.55, dampingFraction: 0.86))) { model.go(to: step) }
+        move(to: step, animation: motionAnimation(OnboardingMotion.page))
+    }
+
+    private func move(to step: OnboardingStep, animation: Animation?) {
+        guard step != model.step else { return }
+        let model = model
+        if model.aim(at: step) && !model.isSnapshot {
+            DispatchQueue.main.async {
+                withAnimation(animation) { model.go(to: step) }
+            }
+        } else {
+            withAnimation(animation) { model.go(to: step) }
+        }
     }
 
     private func motionAnimation(_ animation: Animation) -> Animation? {
@@ -265,6 +359,13 @@ struct OnboardingView: View {
         return permissions.hasRequired
     }
 
+    /// Both switches are on but Tabbit has to restart to use them (the permissions step offers Restart Tabbit).
+    private var needsRestart: Bool {
+        if let restart = model.restartOverride { return restart }
+        guard model.grantedOverride == nil else { return false }
+        return permissions.needsRestart
+    }
+
     private var isDownloading: Bool {
         if let override = model.modelStateOverride, case .downloading = override { return true }
         guard model.modelStateOverride == nil, let recommended,
@@ -278,10 +379,16 @@ struct OnboardingView: View {
         return store.state(for: store.selectedID) == .installed
     }
 
+    /// The switch the bunny is waiting for on the permissions step (it looks at that tile).
+    private var waitingOn: PermissionKind? {
+        [PermissionKind.accessibility, .inputMonitoring].first { kind in
+            model.grantedOverride.map { !$0.contains(kind) } ?? !permissions.isGranted(kind)
+        }
+    }
+
     private func permissionChanged(_ granted: Bool) {
-        guard granted, model.step == .permissions else { return }
-        model.play(.hop)
-        model.flash(.excited, for: 1.8)
+        guard granted else { return }
+        model.celebrateGrant()
     }
 
     private func trackPointer(_ phase: HoverPhase) {
@@ -308,10 +415,26 @@ struct OnboardingView: View {
         let model = model
         OnboardingKeyBridge.shared.rewriteHandler = { model.handleRewriteHotkey() }
         guard keyMonitor == nil else { return }
+        // This closure outlives the view value it was made from, so it reads Reduce Motion live rather than
+        // from that copy's environment.
+        let move = { (step: OnboardingStep, animation: Animation?) in self.move(to: step, animation: animation) }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard event.window?.identifier?.rawValue == WindowID.onboarding, model.step == .tryIt else { return event }
+            guard event.window?.identifier?.rawValue == WindowID.onboarding else { return event }
             let used = MainActor.assumeIsolated {
+                // Escape while an input method is composing in the name field cancels the composition, not the step.
+                if event.keyCode == OnboardingNavigationKey.escape,
+                   let editor = event.window?.firstResponder as? NSTextView, editor.hasMarkedText() {
+                    return false
+                }
                 let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                // Escape or ⌘[ go back (on the practice step Escape is the undo key, so only ⌘[ does).
+                if OnboardingNavigationKey.isBack(keyCode: event.keyCode, modifiers: event.modifierFlags,
+                                                  step: model.step),
+                   let previous = model.step.previous {
+                    move(previous, calm ? nil : OnboardingMotion.page)
+                    return true
+                }
+                guard model.step == .tryIt else { return false }
                 return withAnimation(calm ? nil : .spring(response: 0.38, dampingFraction: 0.8)) {
                     model.handleKey(keyCode: event.keyCode, modifiers: event.modifierFlags)
                 }
@@ -327,27 +450,74 @@ struct OnboardingView: View {
     }
 }
 
-/// One dot per step; the current one is a wide orange capsule.
+/// One dot per step. The orange capsule slides and stretches to the current step; steps already reached are
+/// darker and can be clicked to jump back (or forward again) to them.
 private struct StepProgress: View {
     var current: OnboardingStep
+    var furthest: OnboardingStep
+    var canJump: (OnboardingStep) -> Bool
+    var select: (OnboardingStep) -> Void
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var dots
+    @State private var hovered: OnboardingStep?
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             ForEach(OnboardingStep.allCases, id: \.self) { step in
-                Capsule()
-                    .fill(fill(for: step))
-                    .frame(width: step == current ? 22 : 7, height: 7)
+                dot(step)
             }
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.75), value: current)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(current.rawValue + 1) of \(OnboardingStep.allCases.count): \(current.title)")
+        .overlay {
+            // The orange capsule rides on top and takes the current dot's frame.
+            Capsule()
+                .fill(OnboardingPalette.orange)
+                .matchedGeometryEffect(id: current, in: dots, properties: .frame, isSource: false)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.72), value: current)
+        .animation(reduceMotion ? nil : OnboardingMotion.hover, value: hovered)
+        // The dot just clicked becomes the current one, which takes no clicks; its hand cursor goes with it.
+        .onChange(of: current) { _, _ in
+            if let hovered, !canJump(hovered) { NSCursor.arrow.set() }
+        }
     }
 
-    private func fill(for step: OnboardingStep) -> Color {
-        if step == current { return OnboardingPalette.orange }
-        return step.rawValue < current.rawValue ? Color.primary.opacity(0.45) : Color.primary.opacity(0.14)
+    private func dot(_ step: OnboardingStep) -> some View {
+        let reachable = canJump(step)
+        let isHovered = hovered == step && reachable
+        return Button { select(step) } label: {
+            Capsule()
+                .fill(fill(for: step, hovered: isHovered))
+                .matchedGeometryEffect(id: step, in: dots, isSource: true)
+                .frame(width: step == current ? 22 : 7, height: 7)
+                .scaleEffect(isHovered ? 1.3 : 1)
+                // A comfortable target around a small dot.
+                .padding(.horizontal, 3)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!reachable)
+        .onHover { inside in
+            if inside { hovered = step } else if hovered == step { hovered = nil }
+            // Leaving always restores the arrow: the dot may have stopped being reachable while hovered.
+            if inside {
+                if reachable { NSCursor.pointingHand.set() }
+            } else {
+                NSCursor.arrow.set()
+            }
+        }
+        .help(reachable ? "\(step.rawValue < current.rawValue ? "Back to" : "Go to") \(step.title)" : step.title)
+        .accessibilityLabel("\(step.title), step \(step.rawValue + 1) of \(OnboardingStep.allCases.count)")
+        .accessibilityAddTraits(step == current ? .isSelected : [])
+    }
+
+    private func fill(for step: OnboardingStep, hovered: Bool) -> Color {
+        if step == current { return OnboardingPalette.orange.opacity(0.25) }
+        if step.rawValue <= furthest.rawValue { return Color.primary.opacity(hovered ? 0.7 : 0.42) }
+        return Color.primary.opacity(0.14)
     }
 }
 

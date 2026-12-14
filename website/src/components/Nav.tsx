@@ -88,7 +88,7 @@ export function Nav() {
             <GitHubGlyph size={18} />
             <span>GitHub</span>
           </a>
-          <a className="btn btn--primary btn--sm" href={DOWNLOAD_URL} {...NEW_TAB}>
+          <a className="btn btn--primary btn--sm" href={DOWNLOAD_URL}>
             <AppleGlyph size={15} />
             Download
           </a>

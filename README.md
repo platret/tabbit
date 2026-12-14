@@ -16,7 +16,7 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-1d1c1a?style=flat-square&logo=apple&logoColor=white">
   <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-M1%20and%20later-1d1c1a?style=flat-square">
   <img alt="Swift and SwiftUI" src="https://img.shields.io/badge/Swift-SwiftUI-F05138?style=flat-square&logo=swift&logoColor=white">
-  <a href="#install"><img alt="Release: coming soon" src="https://img.shields.io/badge/release-coming%20soon-F26419?style=flat-square"></a>
+  <a href="https://github.com/platret/tabbit/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/platret/tabbit?style=flat-square&color=F26419&label=release"></a>
   <a href="https://tabbit.alexplatret.com"><img alt="Website" src="https://img.shields.io/badge/website-tabbit.alexplatret.com-f3efe2?style=flat-square&labelColor=1d1c1a"></a>
 </p>
 
@@ -154,10 +154,17 @@ Tabbit is built so your writing stays yours.
 
 ## Install
 
-> [!IMPORTANT]
-> **Download: first release coming soon.** A signed and notarised build will appear on the [Releases](https://github.com/platret/tabbit/releases) page and on [the website](https://tabbit.alexplatret.com). Until then, you can build Tabbit yourself in a few minutes.
-
 **Requirements:** a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later.
+
+**[Download Tabbit.dmg](https://github.com/platret/tabbit/releases/latest/download/Tabbit.dmg)**, open it and drag Tabbit to Applications. Or use Homebrew:
+
+```bash
+brew install --cask platret/tap/tabbit
+```
+
+Tabbit is signed with an Apple Developer ID and notarised by Apple, so it opens like any other Mac app. On first launch it walks you through the permissions and the model download.
+
+**Updates:** Tabbit looks for a new version each time it starts, and installs it in place when you say yes. You can also choose **Check for Updates** in the menu bar. Older versions are on the [Releases](https://github.com/platret/tabbit/releases) page.
 
 ### Build from source
 
@@ -297,7 +304,7 @@ The recommended model needs about as much memory as its 3.1 GB download, and it 
 
 ## Roadmap
 
-- [ ] Signed, notarised releases with automatic updates through Sparkle
+- [x] Signed, notarised releases with automatic updates through Sparkle
 - [ ] More languages: German first, then French and Swiss German
 - [ ] An MLX backend next to llama.cpp
 - [ ] A tone per app, so Slack can be casual and Mail can be professional

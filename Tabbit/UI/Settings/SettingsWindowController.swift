@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Owns the settings window. Tabbit has no Dock icon, so the menu and AppDelegate open it through here.
+/// Owns the settings window, the only one: the app menu (Settings…, About Tabbit), the menu bar icon, the Dock
+/// icon and App Intents all open it through here.
 @MainActor
 final class SettingsWindowController {
     static let shared = SettingsWindowController()
@@ -10,11 +11,15 @@ final class SettingsWindowController {
     private var window: NSWindow?
     private var closeObserver: NSObjectProtocol?
 
+    /// True while the settings window is open (also when minimized).
+    var isOpen: Bool { window != nil }
+
     /// Opens (or focuses) the settings window, optionally on a specific page.
     func show(page: SettingsPage? = nil) {
         if let page { navigator.go(to: page) }
         let window = window ?? makeWindow()
         self.window = window
+        DockPresence.windowWillShow(window)
         HostedWindow.present(window)
     }
 
@@ -30,6 +35,7 @@ final class SettingsWindowController {
         closeObserver = nil
         window?.contentView = nil
         window = nil
+        DockPresence.windowDidClose()
     }
 
     private func makeWindow() -> NSWindow {

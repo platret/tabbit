@@ -1,6 +1,6 @@
 .brew {
   display: inline-flex;
-  flex-wrap: wrap; /* on the narrowest phones the "coming soon" note drops under the command instead of overflowing */
+  flex-wrap: wrap; /* on the narrowest phones the note drops under the command instead of overflowing */
   justify-content: center;
   align-items: center;
   row-gap: 2px;
@@ -62,7 +62,7 @@
 }
 @media (max-width: 400px) {
   .brew {
-    font-size: 12.5px;
+    font-size: 12px; /* keeps the full tap command and its copy button on one line on a 375px phone */
     gap: 4px;
   }
 }

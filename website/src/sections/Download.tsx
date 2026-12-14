@@ -1,7 +1,7 @@
 /**
  * #download: the close. "Free. No word limits. No catch." (one tone: the grey half is kept for ghost text) The app icon, one line, and Construct Design
- * `file-hatch` (components/design/FileHatch.tsx) as the Download pill: a real link to the latest release, so a
- * plain click downloads as usual; the hatch folds into a progress disc and opens into the Tabbit.dmg card
+ * `file-hatch` (components/design/FileHatch.tsx) as the Download pill: a real link to the latest Tabbit.dmg, so a
+ * plain click downloads it in place (no new tab); the hatch folds into a progress disc and opens into the Tabbit.dmg card
  * (the familiar drag-to-Applications window) beside it, as a flourish. No self-play: a CTA never presses itself.
  * The cream ground runs on without a border into the footer's paint sheet, so the page ends on the orange scene.
  */
@@ -10,7 +10,7 @@ import FileHatch from "../../components/design/FileHatch";
 import { AppIcon } from "../components/Brand";
 import { BrewLine } from "../components/BrewLine";
 import { AppleGlyph, ArrowGlyph, GitHubGlyph } from "../components/icons";
-import { AUTHOR_URL, DOWNLOAD_URL, GITHUB_URL, NEW_TAB, REQUIREMENTS } from "../lib/links";
+import { AUTHOR_URL, DOWNLOAD_HREF_IN_PLACE, GITHUB_URL, NEW_TAB, REQUIREMENTS } from "../lib/links";
 import "./Download.css";
 
 /** The card's picture: Tabbit's icon, an arrow, the Applications folder. Drawn in tokens. */
@@ -54,14 +54,14 @@ export function Download() {
 
         <div className="download__hatch" data-reveal style={{ "--d": 3 } as CSSProperties}>
           <FileHatch
-            href={DOWNLOAD_URL}
+            href={DOWNLOAD_HREF_IN_PLACE}
             label="Download for Mac"
             size=""
             icon={<AppleGlyph size={18} />}
             tag="DMG"
             badge="Ready"
             file="Tabbit.dmg"
-            meta="First release soon"
+            meta="Drag Tabbit to Applications"
             art={<DmgWindow />}
             accent="var(--orange)"
             autoplay={false}
@@ -71,7 +71,7 @@ export function Download() {
 
         <div className="download__more" data-reveal style={{ "--d": 4 } as CSSProperties}>
           <p className="label download__req">
-            <span>Tabbit.dmg · first release soon</span>
+            <span>Notarised by Apple · Updates itself</span>
             <span aria-hidden="true" className="download__sep">
               {" · "}
             </span>
@@ -83,7 +83,7 @@ export function Download() {
             <ArrowGlyph size={16} className="download__gh-arrow" />
           </a>
           <div className="download__brew">
-            <BrewLine note="coming soon" />
+            <BrewLine />
           </div>
         </div>
       </div>

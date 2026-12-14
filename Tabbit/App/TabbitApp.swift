@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// Tabbit is a menu bar app (LSUIElement). The settings and onboarding windows are plain NSWindows owned by
-/// `SettingsWindowController` and `OnboardingWindowController`, so the menu and AppDelegate can open them directly.
+/// Tabbit is a Dock app with a menu bar icon (the Dock icon can be turned off in Settings › General). The settings
+/// and onboarding windows are plain NSWindows owned by `SettingsWindowController` and `OnboardingWindowController`,
+/// so the app menu, the menu bar icon and AppDelegate all open the same windows. There is deliberately no SwiftUI
+/// `Settings` scene: Settings… in the app menu opens `SettingsWindowController`'s window.
 @main
 struct TabbitApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -13,6 +15,7 @@ struct TabbitApp: App {
             MenuBarLabel()
         }
         .menuBarExtraStyle(.menu)
+        .commands { TabbitCommands() }
     }
 }
 

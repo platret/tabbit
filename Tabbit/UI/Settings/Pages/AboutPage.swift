@@ -20,10 +20,11 @@ struct AboutPage: View {
                         }
                     }
                     CardDivider()
-                    SettingsToggleRow(title: "Update automatically",
-                                      subtitle: "Check for a new version once a day and offer to install it.",
+                    SettingsToggleRow(title: "Check for updates on startup",
+                                      subtitle: "Look for a new version each time \(Brand.name) starts, and offer to install it.",
                                       isOn: $updater.automaticallyChecksForUpdates)
                         .disabled(!updater.isConfigured)
+                        .help(updater.isConfigured ? "" : "Updates are not set up in this build.")
                     CardDivider()
                     LinkRow(title: "Website", subtitle: Brand.websiteLabel, url: Brand.websiteURL)
                     CardDivider()
@@ -33,8 +34,8 @@ struct AboutPage: View {
                             .foregroundStyle(.secondary)
                     }
                     CardDivider()
-                    SettingsRow(title: "Onboarding", subtitle: "Walk through the welcome screens again.") {
-                        Button("Show Onboarding") { OnboardingWindowController.shared.show() }
+                    SettingsRow(title: "Welcome tour", subtitle: "Walk through the welcome screens again.") {
+                        Button("Show Welcome Tour") { AppMenuActions.showWelcomeTour() }
                             .buttonStyle(.soft)
                     }
                 }

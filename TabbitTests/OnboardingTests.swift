@@ -260,7 +260,7 @@ final class OnboardingNameStepTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.welcome.next, .name)
         XCTAssertEqual(OnboardingStep.name.next, .permissions)
         XCTAssertEqual(OnboardingStep.permissions.previous, .name)
-        XCTAssertEqual(OnboardingStep.name.title, "You")
+        XCTAssertEqual(OnboardingStep.name.title, "Your name")
     }
 
     func testTheBunnyAsksAndLooksAtTheField() {

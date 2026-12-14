@@ -7,6 +7,16 @@ struct PermissionsPage: View {
     var body: some View {
         SettingsPageScroll {
             SettingsSection(title: "Permissions") {
+                if permissions.needsRestart {
+                    // Both switches on in System Settings, but this process cannot use them until it starts again.
+                    SettingsCard {
+                        SettingsRow(title: "Restart to finish",
+                                    subtitle: "macOS lets \(Brand.name) use these permissions after a restart.") {
+                            Button("Restart \(Brand.name)") { AppRelauncher.relaunch(reopeningSettingsOn: .permissions) }
+                                .buttonStyle(.softProminent)
+                        }
+                    }
+                }
                 SettingsCard {
                     ForEach(Array(PermissionKind.allCases.enumerated()), id: \.element) { index, kind in
                         if index > 0 { CardDivider() }
@@ -16,7 +26,7 @@ struct PermissionsPage: View {
             }
 
             HStack(alignment: .center, spacing: 16) {
-                Text("Grant opens System Settings. Add \(Brand.name) to the list, or switch it on if it is already there.")
+                Text("Grant opens System Settings, with a \(Brand.name) icon you can drag into the list. Already there? Just switch it on.")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -27,6 +37,8 @@ struct PermissionsPage: View {
             .padding(.horizontal, Theme.rowHorizontalPadding)
         }
         .refreshesPermissions()
+        // Another page: the helper card asked for here has nothing left to point at.
+        .onDisappear { PermissionDragHelper.shared.ownerLeft(.settingsPermissions) }
         .alert("Reset all permissions?", isPresented: $confirmsReset) {
             Button("Reset", role: .destructive) { permissions.resetAll() }
             Button("Cancel", role: .cancel) {}

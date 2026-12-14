@@ -3,7 +3,7 @@ DERIVED ?= build/DerivedData
 CONFIG ?= Debug
 APP = $(DERIVED)/Build/Products/$(CONFIG)/Tabbit.app
 
-.PHONY: project build test run clean
+.PHONY: project build test run clean release
 
 project:
 	xcodegen generate --quiet
@@ -19,3 +19,7 @@ run: build
 
 clean:
 	rm -rf build Tabbit.xcodeproj
+
+# Signed, notarised build/release/Tabbit.dmg (needs a Developer ID certificate; see scripts/release/release.sh).
+release:
+	scripts/release/release.sh

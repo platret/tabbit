@@ -13,6 +13,8 @@ final class RewritePanelWindow: NSPanel {
         isFloatingPanel = true
         level = .floating
         hidesOnDeactivate = false
+        // Works over the app being written in: hiding Tabbit must not take it away.
+        canHide = false
         isReleasedWhenClosed = false
         isOpaque = false
         backgroundColor = .clear

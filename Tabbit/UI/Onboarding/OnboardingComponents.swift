@@ -34,24 +34,46 @@ extension EnvironmentValues {
     }
 }
 
-/// The filled orange button that moves the onboarding forward.
+/// The filled orange button that moves the onboarding forward. It brightens and lifts a hair under the
+/// pointer, and presses in on click.
 struct OnboardingPrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
     func makeBody(configuration: Configuration) -> some View {
-        // Disabled, it turns into a soft neutral capsule (a faded orange reads as muddy brown in dark mode).
-        configuration.label
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(isEnabled ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tertiary))
-            .padding(.horizontal, 18)
-            .frame(minHeight: 34)
-            .background(isEnabled ? OnboardingPalette.orangeDeep.opacity(configuration.isPressed ? 0.82 : 1)
-                                  : Color.primary.opacity(0.07),
-                        in: Capsule(style: .continuous))
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
-            .animation(.easeOut(duration: 0.15), value: isEnabled)
-            .contentShape(Capsule(style: .continuous))
+        PrimaryButton(configuration: configuration)
+    }
+
+    private struct PrimaryButton: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var hovering = false
+
+        var body: some View {
+            let pressed = configuration.isPressed
+            let lit = hovering && isEnabled && !pressed
+            // Disabled, it turns into a soft neutral capsule (a faded orange reads as muddy brown in dark mode).
+            configuration.label
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isEnabled ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tertiary))
+                .padding(.horizontal, 18)
+                .frame(minHeight: 34)
+                .background {
+                    Capsule(style: .continuous)
+                        .fill(isEnabled ? OnboardingPalette.orangeDeep : Color.primary.opacity(0.07))
+                        .overlay {
+                            // a soft sheen on hover, a shade on press
+                            Capsule(style: .continuous)
+                                .fill(pressed ? Color.black.opacity(0.14) : Color.white.opacity(lit ? 0.12 : 0))
+                        }
+                        .shadow(color: OnboardingPalette.orangeDeep.opacity(isEnabled ? (lit ? 0.38 : 0.18) : 0),
+                                radius: lit ? 10 : 4, x: 0, y: lit ? 4 : 2)
+                }
+                .scaleEffect(pressed ? 0.96 : (lit && !reduceMotion ? 1.03 : 1))
+                .animation(.spring(response: 0.2, dampingFraction: 0.7), value: pressed)
+                .animation(reduceMotion ? nil : OnboardingMotion.hover, value: lit)
+                .animation(.easeOut(duration: 0.15), value: isEnabled)
+                .contentShape(Capsule(style: .continuous))
+                .onHover { hovering = $0 }
+        }
     }
 }
 
@@ -75,16 +97,30 @@ struct OnboardingActionLabel: View {
     }
 }
 
-/// A quiet text button (Back, Skip).
+/// A quiet text button (Back, Skip): a soft capsule appears under the pointer and darkens on click.
 struct OnboardingQuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 30)
-            .background(configuration.isPressed ? Theme.control : .clear, in: Capsule(style: .continuous))
-            .contentShape(Capsule(style: .continuous))
+        QuietButton(configuration: configuration)
+    }
+
+    private struct QuietButton: View {
+        let configuration: Configuration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 30)
+                .background(configuration.isPressed ? Theme.controlPressed : (hovering ? Theme.control : .clear),
+                            in: Capsule(style: .continuous))
+                .scaleEffect(configuration.isPressed ? 0.97 : 1)
+                .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.12), value: hovering)
+                .contentShape(Capsule(style: .continuous))
+                .onHover { hovering = $0 }
+        }
     }
 }
 

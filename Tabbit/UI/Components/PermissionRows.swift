@@ -33,7 +33,7 @@ struct PermissionRow: View {
             if permissions.isGranted(kind) {
                 GrantedLabel()
             } else {
-                Button("Grant") { permissions.request(kind) }
+                Button("Grant") { permissions.requestWithDragHelper(kind, source: .settingsPermissions) }
                     .buttonStyle(.soft)
             }
         }

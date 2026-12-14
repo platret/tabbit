@@ -21,8 +21,11 @@ struct PlaygroundView: View {
             LessonChips(current: script.lesson, completed: script.completed) { lesson in
                 withAnimation(motion(.spring(response: 0.45, dampingFraction: 0.82))) { model.start(lesson) }
             }
+            .onboardingEntrance(1)
             sheet
+                .onboardingEntrance(2)
             hint
+                .onboardingEntrance(3)
         }
         .frame(width: 640, alignment: .topLeading)
         .offset(x: 40, y: 178)
@@ -242,14 +245,19 @@ private struct LessonChips: View {
     var completed: Set<PlaygroundLesson>
     var select: (PlaygroundLesson) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovered: PlaygroundLesson?
 
     var body: some View {
         HStack(spacing: 8) {
             ForEach(PlaygroundLesson.allCases) { lesson in
                 Button { select(lesson) } label: { chip(lesson) }
                     .buttonStyle(.plain)
+                    .onHover { inside in
+                        if inside { hovered = lesson } else if hovered == lesson { hovered = nil }
+                    }
             }
         }
+        .animation(.easeOut(duration: 0.12), value: hovered)
     }
 
     private func chip(_ lesson: PlaygroundLesson) -> some View {
@@ -278,7 +286,7 @@ private struct LessonChips: View {
         .frame(height: 28)
         .background {
             RoundedRectangle(cornerRadius: 14)
-                .fill(isCurrent ? OnboardingPalette.sheet : .clear)
+                .fill(isCurrent ? OnboardingPalette.sheet : (hovered == lesson ? Theme.control : .clear))
                 .overlay {
                     RoundedRectangle(cornerRadius: 14)
                         .strokeBorder(isCurrent ? OnboardingPalette.orange.opacity(0.75) : .clear, lineWidth: 1.5)

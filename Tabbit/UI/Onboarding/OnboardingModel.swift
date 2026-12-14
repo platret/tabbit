@@ -9,15 +9,15 @@ enum OnboardingStep: Int, CaseIterable {
     var next: OnboardingStep? { OnboardingStep(rawValue: rawValue + 1) }
     var previous: OnboardingStep? { OnboardingStep(rawValue: rawValue - 1) }
 
-    /// The word under the progress dots.
+    /// The step's name in the progress dots' tooltips and VoiceOver labels ("Go to Practice", "Your name, step 2 of 6").
     var title: String {
         switch self {
-        case .welcome: return "Hello"
-        case .name: return "You"
+        case .welcome: return "Welcome"
+        case .name: return "Your name"
         case .permissions: return "Permissions"
         case .model: return "Brain"
         case .tryIt: return "Practice"
-        case .done: return "Ready"
+        case .done: return "All set"
         }
     }
 }
@@ -28,6 +28,33 @@ enum OnboardingModelChoice {
         let local = catalog.filter { $0.provider == .llama }
         return local.first(where: \.recommended) ?? local.first
     }
+}
+
+/// Where a relaunched tour opens: the saved step (never the finale, which is only reached by finishing) and
+/// how far the progress dots reach.
+struct OnboardingResumePoint: Equatable {
+    var step: OnboardingStep
+    var furthest: OnboardingStep
+
+    init(step: OnboardingStep, furthest: OnboardingStep) {
+        self.step = step
+        self.furthest = furthest
+    }
+
+    /// nil starts from the top: nothing saved, progress from another tour version, or nothing past the welcome.
+    init?(_ progress: TourProgress?, currentVersion: Int = Preferences.currentOnboardingVersion) {
+        guard let progress, progress.version == currentVersion else { return nil }
+        let last = OnboardingStep.done.rawValue - 1
+        let step = min(max(progress.step, OnboardingStep.welcome.rawValue), last)
+        let furthest = min(max(progress.furthest, step), last)
+        guard furthest > OnboardingStep.welcome.rawValue,
+              let resumeStep = OnboardingStep(rawValue: step),
+              let resumeFurthest = OnboardingStep(rawValue: furthest) else { return nil }
+        self.step = resumeStep
+        self.furthest = resumeFurthest
+    }
+
+    var progress: TourProgress { TourProgress(step: step.rawValue, furthest: furthest.rawValue) }
 }
 
 /// What the bunny says in its speech bubble: an optional big first line and a sentence.
@@ -81,6 +108,8 @@ final class OnboardingModel {
     private(set) var step: OnboardingStep
     /// The direction the user moved last (for the slide transition).
     private(set) var forward = true
+    /// The furthest step reached so far: the progress dots let you jump back to any step up to here.
+    private(set) var furthest: OnboardingStep
     private(set) var script: PlaygroundScript
     private(set) var keys: PlaygroundKeys
     /// A short-lived mood after something happened (a grant, an accept, an undo).
@@ -109,23 +138,59 @@ final class OnboardingModel {
     private(set) var name: String
     /// True from Continue on the name step until the next step shows (the bunny is saying hello).
     private(set) var isGreeting = false
+    /// Review renders only: draws the page partway through arriving from `from` (0 just left, 1 settled).
+    var transitionFrameOverride: (from: OnboardingStep, progress: CGFloat)?
+    /// Review renders only: draws the finale's carrot burst at this many seconds in.
+    var celebrationFrameOverride: Double?
+    /// Review renders only: draws the permissions step as if Tabbit needed a restart (nil reads the real state).
+    var restartOverride: Bool?
+    /// True when this tour picked up where an earlier launch left off (the bunny says welcome back).
+    private(set) var isResumed = false
+    /// Called on every step change with the step and the furthest one reached, to save them for a relaunch.
+    @ObservationIgnored var onProgress: ((OnboardingStep, OnboardingStep) -> Void)?
+    /// Called for the tour's sound moments. The window controller plays them (`TourSounds`); tests and review
+    /// renders leave it nil and stay silent.
+    @ObservationIgnored var onSound: ((TourSoundEvent) -> Void)?
+    @ObservationIgnored private var hasGreetedReturn = false
 
     @ObservationIgnored private var reactionGeneration = 0
     @ObservationIgnored private var advanceTask: Task<Void, Never>?
     @ObservationIgnored private var cueCount = 0
+    /// When the bunny last flicked an ear at the typing, so a fast typist does not make it flap.
+    @ObservationIgnored private var lastTypingPerk: TimeInterval = -.infinity
+    @ObservationIgnored private var typingPerks = 0
 
     /// `completed` pre-ticks lessons (review renders show the real progress state). `name` is the user's name;
     /// nil reads the saved one (still renders and tests start without a name unless they pass one).
-    init(step: OnboardingStep = .welcome, lesson: PlaygroundLesson = .word, completed: Set<PlaygroundLesson> = [],
-         keys: PlaygroundKeys? = nil, name: String? = nil, isSnapshot: Bool = false) {
+    /// `furthest` is how far the dots reach (at least `step`; a resumed tour passes what it had reached).
+    init(step: OnboardingStep = .welcome, furthest: OnboardingStep? = nil, lesson: PlaygroundLesson = .word,
+         completed: Set<PlaygroundLesson> = [], keys: PlaygroundKeys? = nil, name: String? = nil,
+         isSnapshot: Bool = false) {
         let name = UserName.normalized(name ?? (isSnapshot ? "" : Preferences.shared.userName))
         self.step = step
+        self.furthest = furthest.map { $0.rawValue > step.rawValue ? $0 : step } ?? step
         self.name = name
         self.nameDraft = isSnapshot ? name : Self.initialNameDraft(saved: name, accountFullName: NSFullUserName())
         self.script = PlaygroundScript(lesson: lesson, completed: completed,
                                        signOff: PlaygroundScript.signOffName(UserName.firstName(of: name)))
         self.keys = keys ?? Self.currentKeys()
         self.isSnapshot = isSnapshot
+    }
+
+    /// The tour as the app opens it. While it is unfinished it opens at the step an earlier launch saved (macOS's
+    /// "Quit & Reopen" after a permission, or Restart Tabbit) and saves every move for the next launch.
+    /// A tour shown again after finishing starts from the top and saves nothing.
+    static func forApp(preferences: Preferences? = nil, keys: PlaygroundKeys? = nil) -> OnboardingModel {
+        let preferences = preferences ?? .shared
+        let resume = preferences.hasCompletedOnboarding ? nil : OnboardingResumePoint(preferences.tourProgress)
+        let model = OnboardingModel(step: resume?.step ?? .welcome, furthest: resume?.furthest, keys: keys,
+                                    name: preferences.userName)
+        model.isResumed = resume != nil
+        model.onProgress = { [weak preferences] step, furthest in
+            guard let preferences, !preferences.hasCompletedOnboarding, step != .done else { return }
+            preferences.tourProgress = OnboardingResumePoint(step: step, furthest: furthest).progress
+        }
+        return model
     }
 
     /// What the name field starts with: the saved name, else a guess from the Mac account's full name.
@@ -157,6 +222,7 @@ final class OnboardingModel {
 
     func go(to newStep: OnboardingStep) {
         guard newStep != step else { return }
+        let oldStep = step
         forward = newStep.rawValue > step.rawValue
         advanceTask?.cancel()
         clearReaction()
@@ -164,14 +230,50 @@ final class OnboardingModel {
         keys = isSnapshot ? keys : Self.currentKeys()
         if newStep == .tryIt { script.start(script.isFinished ? .word : script.lesson) }
         step = newStep
-        if newStep == .name && !isSnapshot {
-            // An ear perks up: listening. (The wave belongs to "Nice to meet you", not to the question.)
-            play(.twitch)
+        if newStep.rawValue > furthest.rawValue { furthest = newStep }
+        onProgress?(step, furthest)
+        // Moving on gets a very soft tick; arriving at the end gets the finale. Going back is silent.
+        if forward { onSound?(newStep == .done ? .finale : .stepForward) }
+        guard !isSnapshot else { return }
+        switch newStep {
+        case .done:
+            // The moment of success: two hops with ^ ^ eyes (and the carrot burst), then a pleased look up at
+            // the menu bar.
+            flash(.excited, for: 1.4)
+        case .name:
+            // It hops over to its new spot, then an ear perks up: listening. (The wave belongs to
+            // "Nice to meet you", not to the question.)
+            play(Self.travels(from: oldStep, to: newStep) ? .hop : .bounce)
+            after(0.55) { [weak self] in
+                guard self?.step == .name else { return }
+                self?.play(.twitch)
+            }
+        default:
+            // Travelling to a new spot is a hop; staying put (the corner steps) is a small nod.
+            play(Self.travels(from: oldStep, to: newStep) ? .hop : .bounce)
         }
-        if newStep == .done && !isSnapshot {
-            // The moment of success: a hop with ^ ^ eyes, then a pleased look up at the menu bar.
-            flash(.excited, for: 1.2)
-        }
+    }
+
+    /// True when the bunny stands somewhere else on `to` than on `from` (it hops there).
+    static func travels(from: OnboardingStep, to: OnboardingStep) -> Bool {
+        OnboardingStage.for(from).bunnyCenter != OnboardingStage.for(to).bunnyCenter
+    }
+
+    /// Sets the slide direction for a move to `target` ahead of the move itself. Returns true when it changed:
+    /// the page on screen then needs one redraw with its new way out before it leaves, or it would exit toward
+    /// the side it used last time.
+    @discardableResult
+    func aim(at target: OnboardingStep) -> Bool {
+        let isForward = target.rawValue > step.rawValue
+        guard target != step, isForward != forward else { return false }
+        forward = isForward
+        return true
+    }
+
+    /// The progress dots can take you to any step you already reached, except the one you are on. Like Back and
+    /// Escape, they stay put on the last step: the tour is finished by then.
+    func canJump(to target: OnboardingStep) -> Bool {
+        step != .done && target != step && target.rawValue <= furthest.rawValue
     }
 
     // MARK: Name
@@ -187,6 +289,44 @@ final class OnboardingModel {
         /// Not on the name step, or already greeting.
         case ignored
     }
+
+    /// The bunny follows your typing: a smile when a name appears, an ear back when the field is emptied, and
+    /// an ear flick now and then while you type (at most every 0.6 s). Returns the gesture it played.
+    @discardableResult
+    func noticeNameTyping(from old: String, to new: String,
+                          now: TimeInterval = Date().timeIntervalSinceReferenceDate) -> BunnyGesture? {
+        guard step == .name, !isGreeting, old != new else { return nil }
+        let gesture: BunnyGesture
+        if old.isEmpty != new.isEmpty {
+            gesture = new.isEmpty ? .twitch : .smile
+        } else {
+            guard now - lastTypingPerk >= 0.6 else { return nil }
+            typingPerks &+= 1
+            gesture = typingPerks % 2 == 0 ? .twitchLeft : .twitch
+        }
+        lastTypingPerk = now
+        play(gesture)
+        return gesture
+    }
+
+    /// What the bunny says when the tour picks up after a relaunch.
+    static func welcomeBack(firstName: String) -> BubbleLine {
+        BubbleLine(title: firstName.isEmpty ? "Welcome back!" : "Welcome back, \(firstName)!",
+                   text: "Let’s pick up where we left off.")
+    }
+
+    /// A resumed tour opens with a wave and a welcome back, once. Returns true when it greeted.
+    @discardableResult
+    func greetOnReturn() -> Bool {
+        guard isResumed, !hasGreetedReturn else { return false }
+        hasGreetedReturn = true
+        say(Self.welcomeBack(firstName: firstName), mood: .hello, for: 3.2)
+        play(.bounce)
+        return true
+    }
+
+    /// Review renders and tests: marks the tour as picked up after a relaunch.
+    func markResumed() { isResumed = true }
 
     /// Continue is on when there is a name to keep, or a saved one to clear.
     var canSubmitName: Bool { !UserName.normalized(nameDraft).isEmpty || !name.isEmpty }
@@ -333,8 +473,17 @@ final class OnboardingModel {
     /// The field glows and a Force Touch trackpad gives a light tick.
     private func celebrate() {
         successes &+= 1
+        onSound?(.practiceSuccess)
         guard !isSnapshot else { return }
         NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+    }
+
+    /// A permission just turned on while the tour shows the permissions step: a hop, a bright look and a chime.
+    func celebrateGrant() {
+        guard step == .permissions else { return }
+        onSound?(.permissionGranted)
+        play(.hop)
+        flash(.excited, for: 1.8)
     }
 
     /// Moves to the next lesson after the bunny had its moment.
@@ -353,17 +502,24 @@ final class OnboardingModel {
     // MARK: Bunny
 
     /// The mood the bunny shows now: a fresh reaction, else the pointer, else the step's own mood.
-    func mood(downloading: Bool, modelReady: Bool, permissionsGranted: Bool) -> BunnyMood {
+    func mood(downloading: Bool, modelReady: Bool, permissionsGranted: Bool,
+              waitingOn: PermissionKind? = nil) -> BunnyMood {
         if let reaction { return reaction }
         switch step {
         case .welcome:
             if let pointerGaze { return .curious(pointerGaze) }
             return .hello
         case .name:
-            // looking over at the name field
-            return .curious(Self.nameFieldGaze)
+            // looking over at the name field, its eyes following the text as it grows
+            return .curious(Self.nameGaze(for: nameDraft))
         case .permissions:
-            return permissionsGranted ? .happy() : .curious(.downRight)
+            // hopeful, eyes on the switch it is waiting for
+            guard !permissionsGranted else { return .happy() }
+            switch waitingOn {
+            case .accessibility: return .curious(BunnyGaze(x: 0.375, y: 1))
+            case .inputMonitoring: return .curious(BunnyGaze(x: 1, y: 0.625))
+            default: return .curious(.downRight)
+            }
         case .model:
             if downloading { return .munching }
             return modelReady ? .happy() : .curious(.down)
@@ -376,7 +532,15 @@ final class OnboardingModel {
     }
 
     /// Where the name field is, seen from the bunny on the name step.
-    static let nameFieldGaze = BunnyGaze(x: 0.85, y: 0.4)
+    static let nameFieldGaze = BunnyGaze(x: 0.5, y: 0.375)
+
+    /// The bunny reads along as you type: its eyes move right with the end of the name (in eighths, so the
+    /// drawing cache stays small).
+    static func nameGaze(for draft: String) -> BunnyGaze {
+        let reach = min(Double(draft.count), 12) / 12
+        let x = ((Double(nameFieldGaze.x) + (1 - Double(nameFieldGaze.x)) * reach) * 8).rounded() / 8
+        return BunnyGaze(x: x, y: nameFieldGaze.y)
+    }
 
     /// Shows a mood for a moment (a grant, a download finishing); a reaction line on screen stays with it.
     func flash(_ mood: BunnyMood, for seconds: Double = 1.6) {
@@ -422,7 +586,7 @@ final class OnboardingModel {
     // MARK: Lines
 
     /// What the bunny says on the current step (a reaction line wins while it lasts).
-    func line(permissionsGranted: Bool, downloading: Bool, modelReady: Bool) -> BubbleLine {
+    func line(permissionsGranted: Bool, downloading: Bool, modelReady: Bool, needsRestart: Bool = false) -> BubbleLine {
         if let reactionLine { return reactionLine }
         switch step {
         case .welcome:
@@ -433,6 +597,10 @@ final class OnboardingModel {
             return BubbleLine(title: "What should I call you?",
                               text: "So I can say hi, and finish your sign-offs.")
         case .permissions:
+            if permissionsGranted && needsRestart {
+                return BubbleLine(title: "One quick restart.",
+                                  text: "macOS needs me to restart before those two switches work. I’ll come right back to this step.")
+            }
             if permissionsGranted {
                 return BubbleLine(title: firstName.isEmpty ? "Both on. Thank you!" : "Both on. Thanks, \(firstName)!",
                                   text: "Now I can see where you’re typing.")

@@ -19,6 +19,9 @@ final class OverlayPanel<Content: View>: NSPanel {
         level = .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         hidesOnDeactivate = false
+        // Suggestions belong to the app being typed in: hiding Tabbit (Cmd-H, or closing its last window with
+        // the Dock icon off) must never take them away.
+        canHide = false
         isReleasedWhenClosed = false
         isMovable = false
         animationBehavior = .none

@@ -43,7 +43,7 @@ export function Hero() {
         </p>
 
         <div className="hero__cta">
-          <a className="btn btn--primary" href={DOWNLOAD_URL} {...NEW_TAB}>
+          <a className="btn btn--primary" href={DOWNLOAD_URL}>
             <AppleGlyph />
             Download for Mac
           </a>

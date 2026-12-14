@@ -14,6 +14,8 @@ enum SettingsSearchIndex {
     static let entries: [SettingsSearchEntry] = [
         .init(title: "Suggestions active", page: .general, keywords: ["enable", "disable", "on", "off", "ghost", "autocomplete"]),
         .init(title: "Open \(Brand.name) at login", page: .general, keywords: ["startup", "launch", "login items", "boot"]),
+        .init(title: "Show \(Brand.name) in the Dock", page: .general, keywords: ["dock", "icon", "menu bar", "hide", "app switcher"]),
+        .init(title: "Play sounds", page: .general, keywords: ["sound", "audio", "chime", "effects", "mute", "quiet", "volume"]),
         .init(title: "Words accepted today", page: .general, keywords: ["today", "count"]),
         .init(title: "Your name", page: .general, keywords: ["name", "personal", "sign-off", "signature", "greeting", "me"]),
         .init(title: "Suggestion length", page: .general, keywords: ["words", "long", "short", "max"]),
@@ -41,9 +43,10 @@ enum SettingsSearchIndex {
         .init(title: "Star on GitHub", page: .support, keywords: ["github", "star", "support", "free"]),
         .init(title: "Report a bug", page: .support, keywords: ["issue", "bug", "feedback", "problem"]),
         .init(title: "Version", page: .about, keywords: ["build", "version"]),
-        .init(title: "Check for updates", page: .about, keywords: ["update", "sparkle", "upgrade", "automatic"]),
+        .init(title: "Check for updates", page: .about, keywords: ["update", "updates", "version", "upgrade", "new version", "sparkle"]),
+        .init(title: "Check for updates on startup", page: .about, keywords: ["update", "updates", "version", "upgrade", "automatic", "launch", "start"]),
         .init(title: "Website", page: .about, keywords: ["site", "homepage"]),
-        .init(title: "Show onboarding", page: .about, keywords: ["welcome", "tutorial", "setup", "intro"]),
+        .init(title: "Welcome tour", page: .about, keywords: ["welcome", "tour", "onboarding", "tutorial", "setup", "intro"]),
         .init(title: "Credits", page: .about, keywords: ["licence", "license", "open source", "llama.cpp", "sparkle"]),
     ]
 

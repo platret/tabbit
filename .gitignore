@@ -28,3 +28,6 @@ STATE.md
 PLAN.md
 # Local Claude preview config
 .claude/
+
+# SwiftPM local state
+.swiftpm/

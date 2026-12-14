@@ -17,8 +17,10 @@
 	<key>LSUIElement</key><true/>
 	<key>NSHumanReadableCopyright</key><string>MIT License. Free forever.</string>
 	<key>NSAppleEventsUsageDescription</key><string>Tabbit reads the address of the page you are on so it can respect your website blocklist.</string>
-	<key>SUFeedURL</key><string>https://tabbit.alexplatret.com/appcast.xml</string>
+	<!-- Each GitHub release carries an appcast.xml for its own version; "latest" always redirects to the newest. -->
+	<key>SUFeedURL</key><string>https://github.com/platret/tabbit/releases/latest/download/appcast.xml</string>
 	<key>SUEnableAutomaticChecks</key><true/>
-	<key>SUPublicEDKey</key><string></string>
+	<!-- Empty in local and CI builds (updates off); scripts/release/release.sh passes the real key. -->
+	<key>SUPublicEDKey</key><string>$(SPARKLE_PUBLIC_KEY)</string>
 </dict>
 </plist>

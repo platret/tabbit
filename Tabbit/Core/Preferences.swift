@@ -22,7 +22,11 @@ final class Preferences {
         pausedUntil = defaults.object(forKey: Keys.pausedUntil) as? Date
         provider = (defaults.string(forKey: Keys.provider)).flatMap(ProviderKind.init(rawValue:)) ?? .llama
         selectedModelID = defaults.string(forKey: Keys.selectedModelID) ?? "gemma-4-e2b"
-        hasCompletedOnboarding = defaults.bool(forKey: Keys.hasCompletedOnboarding)
+        onboardingVersion = defaults.object(forKey: Keys.onboardingVersion) as? Int ?? 0
+        showInDock = defaults.object(forKey: Keys.showInDock) as? Bool ?? true
+        playSounds = defaults.object(forKey: Keys.playSounds) as? Bool ?? true
+        tourProgress = Self.decode(TourProgress.self, defaults.data(forKey: Keys.tourProgress))
+            .flatMap { $0.version == Self.currentOnboardingVersion ? $0 : nil }
         storedUserName = UserName.normalized(defaults.string(forKey: Keys.userName) ?? "")
         blockedApps = Self.decode([BlockedApp].self, defaults.data(forKey: Keys.blockedApps)) ?? Self.defaultBlockedApps
         blockedSites = Self.decode([String].self, defaults.data(forKey: Keys.blockedSites)) ?? []
@@ -46,7 +50,60 @@ final class Preferences {
     /// Grey text at the caret where it lines up, or always the floating bubble.
     var suggestionStyle: SuggestionStyle { didSet { defaults.set(suggestionStyle.rawValue, forKey: Keys.suggestionStyle) } }
     var pausedUntil: Date? { didSet { defaults.set(pausedUntil, forKey: Keys.pausedUntil) } }
-    var hasCompletedOnboarding: Bool { didSet { defaults.set(hasCompletedOnboarding, forKey: Keys.hasCompletedOnboarding) } }
+
+    // MARK: Onboarding & Dock
+
+    /// The onboarding version shown to new users. Bump it when the welcome tour changes enough that everyone
+    /// should see it again once.
+    nonisolated static let currentOnboardingVersion = 2
+
+    /// The onboarding version the user last finished; 0 when they never finished one. Users of the first
+    /// onboarding only have the old `hasCompletedOnboarding` flag, so they read 0 here and see the new tour once.
+    private(set) var onboardingVersion: Int { didSet { defaults.set(onboardingVersion, forKey: Keys.onboardingVersion) } }
+
+    /// True once the current onboarding has been finished. Setting it to true records the current version;
+    /// setting it to false asks for the tour again on the next launch.
+    var hasCompletedOnboarding: Bool {
+        get { onboardingVersion >= Self.currentOnboardingVersion }
+        set {
+            onboardingVersion = newValue ? Self.currentOnboardingVersion : 0
+            // Finished: nothing to come back to. Asked for again: the tour starts from the top.
+            tourProgress = nil
+            // Kept for older builds, which only read this flag.
+            defaults.set(newValue, forKey: Keys.hasCompletedOnboarding)
+        }
+    }
+
+    /// Where the unfinished welcome tour was, so a relaunch (macOS's "Quit & Reopen" after a permission, or a
+    /// restart from the permissions step) opens it at the same step. nil when there is nothing to come back to;
+    /// progress saved by another tour version reads as nil.
+    var tourProgress: TourProgress? {
+        didSet {
+            if let tourProgress { store(tourProgress, Keys.tourProgress) } else { defaults.removeObject(forKey: Keys.tourProgress) }
+        }
+    }
+
+    /// Show the Dock icon and the app menu (a regular app). Off keeps Tabbit in the menu bar, except while one of
+    /// its windows is open (see `DockPresence`).
+    var showInDock: Bool { didSet { defaults.set(showInDock, forKey: Keys.showInDock) } }
+
+    /// Soft sounds in the welcome tour (a step forward, a permission turning on, a win in practice, the finale).
+    var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Keys.playSounds) } }
+
+    /// Remembers a Settings page (its raw value) to reopen after a restart started from it, e.g. "Restart Tabbit"
+    /// on Settings › Permissions. nil forgets it. The tour needs none of this: it saves its own step.
+    func rememberSettingsPageForRelaunch(_ page: String?) {
+        if let page { defaults.set(page, forKey: Keys.relaunchSettingsPage) } else {
+            defaults.removeObject(forKey: Keys.relaunchSettingsPage)
+        }
+    }
+
+    /// The page remembered for this launch, read once: later launches open Settings as usual.
+    func takeSettingsPageForRelaunch() -> String? {
+        let page = defaults.string(forKey: Keys.relaunchSettingsPage)
+        if page != nil { defaults.removeObject(forKey: Keys.relaunchSettingsPage) }
+        return page
+    }
 
     // MARK: You
 
@@ -136,6 +193,11 @@ final class Preferences {
         static let suggestionStyle = "suggestionStyle"
         static let pausedUntil = "pausedUntil"
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
+        static let onboardingVersion = "onboardingVersion"
+        static let showInDock = "showInDock"
+        static let playSounds = "playSounds"
+        static let tourProgress = "tourProgress"
+        static let relaunchSettingsPage = "relaunchSettingsPage"
         static let userName = "userName"
         static let provider = "provider"
         static let selectedModelID = "selectedModelID"
@@ -145,6 +207,20 @@ final class Preferences {
         static let blockedApps = "blockedApps"
         static let blockedSites = "blockedSites"
         static let learnedWords = "learnedWords"
+    }
+}
+
+/// How far the user got in the welcome tour: the step on screen and the furthest step reached (raw step numbers,
+/// so this layer does not depend on the onboarding UI), for the tour version they were taking.
+struct TourProgress: Codable, Equatable {
+    var version: Int
+    var step: Int
+    var furthest: Int
+
+    init(version: Int = Preferences.currentOnboardingVersion, step: Int, furthest: Int) {
+        self.version = version
+        self.step = step
+        self.furthest = furthest
     }
 }
 
