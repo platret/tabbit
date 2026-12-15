@@ -130,4 +130,8 @@
   .footer__legal {
     flex-direction: column;
   }
+  /* in a column a 100% basis means full height and wraps the note into a second column */
+  .footer__note {
+    flex-basis: auto;
+  }
 }

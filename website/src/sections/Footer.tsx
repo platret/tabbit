@@ -7,7 +7,7 @@
  */
 import WetPaint from "../../components/design/WetPaint";
 import { Wordmark } from "../components/Brand";
-import { AUTHOR_URL, DISCUSSIONS_URL, NEW_TAB, tabFor, GITHUB_URL, LICENSE_URL, NEW_ISSUE_URL, RELEASES_URL, SECURITY_URL } from "../lib/links";
+import { AUTHOR_URL, DISCUSSIONS_URL, NEW_TAB, tabFor, GITHUB_URL, LICENSE_URL, NEW_ISSUE_URL, RELEASES_URL, SECURITY_URL, X_URL } from "../lib/links";
 import "./Footer.css";
 
 /** Peach, carrot, apricot, deep carrot: the four wells of the paint, from the app icon's own oranges. */
@@ -72,7 +72,9 @@ export function Footer() {
 
               <div className="footer__legal">
                 <span>© 2026 Tabbit · MIT license</span>
-                <a href={AUTHOR_URL} {...NEW_TAB}>Made by Alex</a>
+                <span>
+                  <a href={AUTHOR_URL} {...NEW_TAB}>Made by Alex</a> · <a href={X_URL} {...NEW_TAB}>@jacknos_ on X</a>
+                </span>
                 <p className="footer__note">This website counts visits with Cloudflare Web Analytics, without cookies. The app itself sends nothing.</p>
               </div>
             </div>

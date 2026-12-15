@@ -14,6 +14,8 @@ export const BREW_CMD = "brew tap platret/tap && brew trust platret/tap && brew 
 /** Shown under every download button. */
 export const REQUIREMENTS = "Free · macOS 14+ · Apple silicon";
 export const AUTHOR_URL = "https://alexplatret.com";
+/** Alex on X. */
+export const X_URL = "https://x.com/jacknos_";
 
 /** Spread on every link that leaves the site, so it opens in a new tab. In-page anchors (#features) and
  * DOWNLOAD_URL (a file, not a page) stay as they are. */
