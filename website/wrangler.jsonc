@@ -1,11 +1,14 @@
 {
-  // Tabbit website (https://tabbit.alexplatret.com). Static assets only: no Worker script runs, Cloudflare serves the
-  // files from dist/ (built by `npm run build`, prerendered by scripts/prerender.mjs). Deployed by
-  // .github/workflows/website.yml; see docs/DEPLOY.md.
+  // Tabbit website (https://tabbit.alexplatret.com). Static assets: Cloudflare serves the files from dist/ (built by
+  // `npm run build`, prerendered by scripts/prerender.mjs). Deployed by .github/workflows/website.yml; see docs/DEPLOY.md.
+  // One small Worker runs first for /video/* only, so the film answers byte ranges (206) as Safari needs.
   "name": "tabbit",
   "compatibility_date": "2026-12-01",
+  "main": "./worker/video-ranges.js",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/video/*"],
     // The site is a single page: unknown URLs get dist/index.html. Switch to "404-page" once public/404.html exists.
     "not_found_handling": "single-page-application"
   },
