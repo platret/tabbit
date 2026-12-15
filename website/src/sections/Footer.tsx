@@ -73,6 +73,7 @@ export function Footer() {
               <div className="footer__legal">
                 <span>© 2026 Tabbit · MIT license</span>
                 <a href={AUTHOR_URL} {...NEW_TAB}>Made by Alex</a>
+                <p className="footer__note">This website counts visits with Cloudflare Web Analytics, without cookies. The app itself sends nothing.</p>
               </div>
             </div>
 

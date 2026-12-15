@@ -93,6 +93,12 @@
   font-size: inherit;
   font-weight: 600;
 }
+.footer__note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
 
 /* the scene: the name, white, cut by the sheet's bottom edge */
 .footer__giant {
