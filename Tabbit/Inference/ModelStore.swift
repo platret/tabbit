@@ -4,7 +4,11 @@ import os
 
 /// A model the user can pick on the Models page.
 struct ModelEntry: Identifiable, Hashable {
-    enum Vendor: String { case google, qwen, meta, apple, custom }
+    enum Vendor: String {
+        case google, qwen, meta, apple, custom
+        /// A model served by another app on this Mac (Ollama, LM Studio).
+        case localServer
+    }
 
     var id: String
     var name: String
@@ -157,11 +161,18 @@ final class ModelStore {
         case .apple:
             select(ModelCatalog.appleIntelligenceID)
         case .llama:
-            if preferences.provider == .llama, entry(for: selectedID)?.provider == .llama { return }
+            if entry(for: selectedID)?.provider == .llama {
+                if preferences.provider == .llama { return }
+                // Coming back from Ollama or LM Studio: the GGUF pick waited here, keep it.
+                if state(for: selectedID) == .installed { return select(selectedID) }
+            }
             let installed = catalog.filter { $0.provider == .llama && state(for: $0.id) == .installed }
             select((installed.first(where: \.recommended) ?? installed.first)?.id ?? ModelCatalog.defaultModelID)
-        case .mlx:
-            preferences.provider = .mlx
+        case .mlx, .ollama, .lmStudio:
+            // The server providers keep their own model (`Preferences.serverModel`), so the GGUF pick stays put
+            // for when the user comes back to the built-in model.
+            guard preferences.provider != provider else { return }
+            preferences.provider = provider
             onSelectionChange()
         }
     }
@@ -201,7 +212,7 @@ final class ModelStore {
             switch entry.provider {
             case .apple:
                 newStates[entry.id] = AppleIntelligence.unavailableReason.map(ModelInstallState.failed) ?? .installed
-            case .llama, .mlx:
+            case .llama, .mlx, .ollama, .lmStudio:
                 let file = Self.file(for: entry, in: files)
                 if let file { claimed.insert(file.lastPathComponent) }
                 switch state(for: entry.id) {

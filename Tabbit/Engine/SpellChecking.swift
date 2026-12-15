@@ -10,6 +10,15 @@ protocol SpellChecking: AnyObject {
     func guesses(for word: String, language: String?) -> [String]
     /// The spell checker language the text is written in, when it can be told.
     func language(of text: String) -> String?
+    /// The user's spelling languages, most preferred first ("en_GB", "de_CH", …).
+    var preferredLanguages: [String] { get }
+}
+
+enum SpellingLanguage {
+    /// "en_GB" → "en". Script subtags such as "zh-Hans" are kept, as NaturalLanguage uses them.
+    static func base(of spellCheckerLanguage: String) -> String {
+        String(spellCheckerLanguage.prefix { $0 != "_" })
+    }
 }
 
 /// `NSSpellChecker`, with the language picked from the user's spelling languages by looking at the text.
@@ -42,18 +51,15 @@ final class SystemSpellChecker: SpellChecking {
         return result
     }
 
+    var preferredLanguages: [String] { checker.userPreferredLanguages }
+
     func language(of text: String) -> String? {
         let preferred = checker.userPreferredLanguages
         guard preferred.count > 1 else { return preferred.first }
         let recognizer = NLLanguageRecognizer()
-        recognizer.languageConstraints = preferred.map { NLLanguage(rawValue: Self.baseLanguage(of: $0)) }
+        recognizer.languageConstraints = preferred.map { NLLanguage(rawValue: SpellingLanguage.base(of: $0)) }
         recognizer.processString(text)
         guard let dominant = recognizer.dominantLanguage else { return nil }
-        return preferred.first { Self.baseLanguage(of: $0) == dominant.rawValue }
-    }
-
-    /// "en_GB" → "en". Script subtags such as "zh-Hans" are kept, as NaturalLanguage uses them.
-    private static func baseLanguage(of spellCheckerLanguage: String) -> String {
-        String(spellCheckerLanguage.prefix { $0 != "_" })
+        return preferred.first { SpellingLanguage.base(of: $0) == dominant.rawValue }
     }
 }

@@ -67,6 +67,7 @@ struct VendorBadge: View {
         case .meta: return (.teal, .letter("L"))
         case .apple: return (.pink, .symbol("sparkles"))
         case .custom: return (.gray, .symbol("doc.fill"))
+        case .localServer: return (.indigo, .symbol("server.rack"))
         }
     }
 }

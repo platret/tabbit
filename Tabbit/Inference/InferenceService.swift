@@ -31,16 +31,24 @@ final class InferenceService {
         var modelID: String
         var modelName: String
         var fileURL: URL?
+        /// The server address as typed, for Ollama and LM Studio ("" means the default).
+        var serverAddress: String = ""
     }
 
     typealias BackendFactory = @MainActor (Selection) throws -> CompletionBackend
 
     private(set) var status: Status = .idle
+    /// For Ollama and LM Studio: whether the server answered the last time the backend was loaded.
+    /// nil for the built-in providers and before the first check.
+    private(set) var serverReachable: Bool?
 
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let models: ModelStore
     @ObservationIgnored private let makeBackend: BackendFactory
     @ObservationIgnored private let idleUnloadInterval: Duration?
+    @ObservationIgnored private let serverRetryDelay: Duration
+    /// When a failed Ollama or LM Studio load may be tried again (the other app may simply not be up yet).
+    @ObservationIgnored private var serverRetryAt: ContinuousClock.Instant?
     @ObservationIgnored private var loaded: CompletionBackend?
     @ObservationIgnored private var currentSelection: Selection?
     @ObservationIgnored private var loadGeneration = 0
@@ -52,25 +60,35 @@ final class InferenceService {
     /// - Parameters:
     ///   - preferences, models: default to the shared instances.
     ///   - idleUnloadInterval: free the model after this long without requests; nil keeps it loaded.
+    ///   - serverRetryDelay: how long after a failed Ollama or LM Studio load the next request tries again while
+    ///     the server is not up; other server problems wait six times as long.
     ///   - makeBackend: builds the backend for a selection; the default creates the real backends.
     init(
         preferences: Preferences? = nil,
         models: ModelStore? = nil,
         idleUnloadInterval: Duration? = .seconds(30 * 60),
+        serverRetryDelay: Duration = .seconds(5),
         makeBackend: BackendFactory? = nil
     ) {
         self.preferences = preferences ?? .shared
         self.models = models ?? .shared
         self.idleUnloadInterval = idleUnloadInterval
+        self.serverRetryDelay = serverRetryDelay
         self.makeBackend = makeBackend ?? Self.makeDefaultBackend
     }
 
     /// The backend to use right now, or nil when no model is ready.
-    /// Asking after an idle unload starts loading again; the next request will find it ready.
+    /// Asking after an idle unload starts loading again; the next request will find it ready. So does asking a
+    /// while after Ollama or LM Studio could not be reached: the other app is often just not up yet (both open at
+    /// login), and suggestions must come back once it is, without a visit to the Models page.
     var backend: CompletionBackend? {
         guard status == .ready, let loaded else {
             if unloadedWhileIdle {
                 unloadedWhileIdle = false
+                Task { await reload() }
+            } else if case .failed = status, let retryAt = serverRetryAt, ContinuousClock.now >= retryAt {
+                serverRetryAt = nil
+                logger.info("Trying the local server again")
                 Task { await reload() }
             }
             return nil
@@ -90,6 +108,8 @@ final class InferenceService {
         unloadBackend()
         currentSelection = selection
         status = .loading
+        serverReachable = nil
+        serverRetryAt = nil
 
         do {
             let backend = try makeBackend(selection)
@@ -100,18 +120,38 @@ final class InferenceService {
             loaded = backend
             lastUse = .now
             status = .ready
+            if selection.provider.isLocalServer { serverReachable = true }
             startIdleWatcher()
             logger.info("Model ready: \(selection.modelID, privacy: .public)")
         } catch {
             guard generation == loadGeneration else { return }
+            if selection.provider.isLocalServer, let serverError = error as? LocalServerError {
+                serverReachable = serverError.serverAnswered
+                switch serverError.retryDelay {
+                case .soon?: serverRetryAt = .now + serverRetryDelay
+                case .later?: serverRetryAt = .now + serverRetryDelay * 6
+                case nil: break
+                }
+            } else if selection.provider.isLocalServer {
+                serverReachable = false
+                serverRetryAt = .now + serverRetryDelay
+            }
             status = .failed(error.localizedDescription)
             logger.error("Model unavailable: \(error.localizedDescription, privacy: .public)")
         }
     }
 
+    /// For Ollama and LM Studio: why suggestions are off right now, in plain words (e.g. "Ollama isn't running.
+    /// Open Ollama and try again."). nil while it works, and always for the built-in providers.
+    var serverProblem: String? {
+        guard currentSelection?.provider.isLocalServer == true, case .failed(let message) = status else { return nil }
+        return message
+    }
+
     /// Frees the model. Call before the app quits so GPU resources are released cleanly.
     func unload() {
         loadGeneration += 1
+        serverRetryAt = nil
         unloadBackend()
         currentSelection = nil
         status = .idle
@@ -120,7 +160,13 @@ final class InferenceService {
     // MARK: - Loading
 
     private func currentPreferenceSelection() -> Selection {
-        let id = preferences.provider == .apple ? ModelCatalog.appleIntelligenceID : preferences.selectedModelID
+        let provider = preferences.provider
+        if provider.isLocalServer {
+            let model = preferences.serverModel(for: provider)
+            return Selection(provider: provider, modelID: model, modelName: model,
+                             serverAddress: preferences.serverAddress(for: provider))
+        }
+        let id = provider == .apple ? ModelCatalog.appleIntelligenceID : preferences.selectedModelID
         let entry = models.entry(for: id) ?? ModelCatalog.entry(for: id)
         return Selection(
             provider: preferences.provider,
@@ -165,6 +211,8 @@ final class InferenceService {
             throw LoadError.unsupported(AppleIntelligence.unavailableReason ?? "Apple Intelligence is not available.")
         case .mlx:
             throw LoadError.unsupported("MLX models are not supported yet. Pick a GGUF model instead.")
+        case .ollama, .lmStudio:
+            return LocalServerBackend(provider: selection.provider, address: selection.serverAddress, model: selection.modelID)
         }
     }
 

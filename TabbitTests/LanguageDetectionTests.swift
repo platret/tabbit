@@ -1,0 +1,169 @@
+import ApplicationServices
+import XCTest
+@testable import Tabbit
+
+enum LanguageSamples {
+    static let german = "Ich wollte dir nur kurz sagen, dass ich morgen leider nicht kommen kann, weil ich noch arbeiten muss."
+    static let french = "Je voulais te dire que je ne pourrai pas venir demain parce que je dois encore travailler."
+    static let english = "I just wanted to let you know that I can't make it tomorrow because I still have to work."
+    static let italian = "Volevo solo dirti che domani non posso venire perché devo ancora lavorare in ufficio."
+    static let spanish = "Solo quería decirte que mañana no puedo ir porque todavía tengo que trabajar en la oficina."
+}
+
+final class LanguageDetectionTests: XCTestCase {
+    func testTellsLongSentencesApart() {
+        XCTAssertEqual(LanguageDetection.detect(LanguageSamples.german), .german)
+        XCTAssertEqual(LanguageDetection.detect(LanguageSamples.french), .french)
+        XCTAssertEqual(LanguageDetection.detect(LanguageSamples.english), .english)
+        XCTAssertEqual(LanguageDetection.detect(LanguageSamples.italian), .italian)
+        XCTAssertEqual(LanguageDetection.detect(LanguageSamples.spanish), .spanish)
+    }
+
+    func testTooFewLettersSayNothing() {
+        XCTAssertNil(LanguageDetection.detect("Hallo"))
+        XCTAssertNil(LanguageDetection.detect("Merci"))
+        XCTAssertNil(LanguageDetection.detect("Hallo, wie gehts? 123 456 789 000"), "digits and marks are not letters")
+        XCTAssertNil(LanguageDetection.detect(""))
+    }
+
+    func testAnUnsureGuessSaysNothing() {
+        // 26 letters of words every one of these languages uses: the recognizer cannot be sure.
+        let sample = "Pizza Pasta Hotel Taxi Bar Kino"
+        XCTAssertGreaterThanOrEqual(sample.filter(\.isLetter).count, LanguageDetection.minimumLetters)
+        XCTAssertNil(LanguageDetection.detect(sample))
+    }
+
+    func testOnlyTheEndOfTheTextCounts() {
+        let longEnglish = String(repeating: LanguageSamples.english + " ", count: 10)
+        XCTAssertGreaterThan(longEnglish.count, LanguageDetection.sampleLength)
+        // Up to 500 characters of German at the end, after a lot of English: the German is what is written now.
+        let germanTail = String(repeating: LanguageSamples.german + " ", count: 5).suffix(LanguageDetection.sampleLength)
+        XCTAssertEqual(LanguageDetection.detect(longEnglish + germanTail), .german)
+        XCTAssertEqual(LanguageDetection.detect(String(repeating: LanguageSamples.german + " ", count: 10) + longEnglish), .english)
+    }
+
+    /// Languages Tabbit does not know are not passed off as their neighbours: no "Continue in Spanish" for
+    /// Portuguese, and no Spanish or German dictionary for the typo checker.
+    func testOtherLanguagesSayNothing() {
+        let portuguese = "Obrigado pela mensagem, eu queria saber se você pode me ajudar amanhã com o projeto."
+        let dutch = "Ik wilde je even laten weten dat ik morgen helaas niet kan komen omdat ik nog moet werken."
+        let catalan = "Només volia dir-te que demà no puc venir perquè encara he de treballar a l'oficina."
+        XCTAssertNil(LanguageDetection.detect(portuguese), "not Spanish")
+        XCTAssertNil(LanguageDetection.detect(dutch), "not German")
+        XCTAssertNil(LanguageDetection.detect(catalan), "not Spanish")
+    }
+
+    func testThresholds() {
+        XCTAssertEqual(LanguageDetection.sampleLength, 500)
+        XCTAssertEqual(LanguageDetection.minimumLetters, 20)
+        XCTAssertEqual(LanguageDetection.minimumConfidence, 0.80, accuracy: 0.0001)
+    }
+
+    func testEnglishAddsNoPromptLine() {
+        XCTAssertNil(WritingLanguage.english.promptLine)
+        XCTAssertEqual(WritingLanguage.german.promptLine, "Language: German. Continue in German.")
+        XCTAssertEqual(WritingLanguage.french.promptLine, "Language: French. Continue in French.")
+        XCTAssertEqual(WritingLanguage.italian.promptLine, "Language: Italian. Continue in Italian.")
+        XCTAssertEqual(WritingLanguage.spanish.promptLine, "Language: Spanish. Continue in Spanish.")
+        XCTAssertEqual(WritingLanguage.german.spellCheckerLanguage, "de")
+        XCTAssertEqual(WritingLanguage.french.spellCheckerLanguage, "fr")
+    }
+}
+
+@MainActor
+final class LanguageDetectorCacheTests: XCTestCase {
+    private var calls: [String] = []
+    private var answer: WritingLanguage?
+    private var detector: LanguageDetector!
+
+    override func setUp() async throws {
+        calls = []
+        answer = nil
+        detector = LanguageDetector { [unowned self] text in
+            calls.append(text)
+            return answer
+        }
+    }
+
+    private func field(_ before: String, pid: pid_t = 4242, element: AXUIElement? = nil) -> FieldSnapshot {
+        FieldSnapshot(appBundleID: "com.apple.TextEdit", appName: "TextEdit", pid: pid,
+                      element: element ?? AXUIElementCreateApplication(pid),
+                      textBeforeCaret: before, textAfterCaret: "", selectedText: "", caretRect: nil,
+                      fieldFrame: nil, fontSize: nil, isSecure: false, browserHost: nil, windowTitle: nil)
+    }
+
+    func testTheLanguageStaysWhileTypingMore() {
+        answer = .german
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german)), .german)
+        answer = .english
+        let more = LanguageSamples.german + " And now a long run of English words that goes on and on and on."
+        XCTAssertEqual(detector.language(for: field(more)), .german, "decided once per field")
+        XCTAssertEqual(calls.count, 1)
+    }
+
+    func testWorksWithTheRealRecognizer() {
+        let detector = LanguageDetector()
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.french)), .french)
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.french + " " + LanguageSamples.english)), .french)
+    }
+
+    func testUndecidedLooksAgainOnlyAfterTwentyMoreCharacters() {
+        XCTAssertNil(detector.language(for: field("Hallo")))
+        XCTAssertEqual(calls.count, 1)
+        XCTAssertNil(detector.language(for: field("Hallo" + String(repeating: "x", count: 19))))
+        XCTAssertEqual(calls.count, 1, "19 more characters are not enough")
+        answer = .german
+        XCTAssertEqual(detector.language(for: field("Hallo" + String(repeating: "x", count: 20))), .german)
+        XCTAssertEqual(calls.count, 2)
+    }
+
+    func testTheNextTryCountsFromTheLastOne() {
+        XCTAssertNil(detector.language(for: field(String(repeating: "a", count: 10))))
+        XCTAssertNil(detector.language(for: field(String(repeating: "a", count: 30))))
+        XCTAssertEqual(calls.count, 2)
+        XCTAssertNil(detector.language(for: field(String(repeating: "a", count: 45))))
+        XCTAssertEqual(calls.count, 2)
+        XCTAssertNil(detector.language(for: field(String(repeating: "a", count: 50))))
+        XCTAssertEqual(calls.count, 3)
+    }
+
+    func testAnotherElementOrAppStartsOver() {
+        answer = .german
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german)), .german)
+        answer = .french
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german, pid: 777)), .french, "another app")
+        XCTAssertEqual(calls.count, 2)
+
+        answer = .english
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german, pid: 777, element: AXUIElementCreateSystemWide())),
+                       .english, "another element in the same app")
+        XCTAssertEqual(calls.count, 3)
+    }
+
+    func testShorterTextStartsOver() {
+        answer = .german
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german)), .german)
+        answer = .french
+        // The message was sent and the field is empty again: the next one may be in another language.
+        XCTAssertEqual(detector.language(for: field(String(LanguageSamples.french.prefix(30)))), .french)
+        XCTAssertEqual(calls.count, 2)
+    }
+
+    func testForgetStartsOver() {
+        answer = .german
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german)), .german)
+        detector.forget()
+        answer = .italian
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german)), .italian)
+    }
+
+    func testDeletingAFewCharactersAfterDecidingKeepsTheLanguage() {
+        answer = .german
+        XCTAssertEqual(detector.language(for: field(String(LanguageSamples.german.prefix(40)))), .german)
+        answer = .english
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german)), .german)
+        // Shorter than a moment ago, but still longer than when the language was decided.
+        XCTAssertEqual(detector.language(for: field(String(LanguageSamples.german.dropLast(3)))), .german)
+        XCTAssertEqual(calls.count, 1)
+    }
+}

@@ -13,6 +13,7 @@ struct StatisticsPage: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 OverviewGrid(summary: summary)
+                TimeSavedCard(store: store)
                 ActivityCard(heatmap: store.activityHeatmap(), calendar: store.calendar)
                 WordsChartCard(summary: summary)
                 HStack(alignment: .top, spacing: 12) {

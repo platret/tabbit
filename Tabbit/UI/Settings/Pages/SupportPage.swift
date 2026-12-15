@@ -4,6 +4,7 @@ import SwiftUI
 /// Tabbit is free: this page says so and points to ways of helping the project.
 struct SupportPage: View {
     private let stats = StatsStore.shared
+    private let context = MenuBarContext.shared
 
     var body: some View {
         SettingsPageScroll {
@@ -18,6 +19,8 @@ struct SupportPage: View {
                     LinkRow(title: "Report a bug",
                             subtitle: "Something off? Open an issue; it helps more than you think.",
                             url: Brand.issuesURL)
+                    CardDivider()
+                    CheckupRow(app: context.frontmostApp)
                 }
             }
         }
@@ -71,6 +74,29 @@ struct LinkRow: View {
                 .buttonStyle(.soft)
                 .help(url.absoluteString)
         }
+    }
+}
+
+/// "Not working here?": a short report about the app the user was in before Settings (`MenuBarContext` skips
+/// Tabbit itself), to copy or send on GitHub.
+struct CheckupRow: View {
+    var app: MenuBarContext.FrontmostApp?
+
+    var body: some View {
+        SettingsRow(title: "Not working here?", subtitle: Self.subtitle(appName: app?.name)) {
+            Button("Check…") {
+                if let app { DiagnosticReportWindowController.shared.show(for: app) }
+            }
+            .buttonStyle(.soft)
+            .disabled(app == nil)
+        }
+    }
+
+    static func subtitle(appName: String?) -> String {
+        guard let appName else {
+            return "Make a short report about the app you were just in (no text from it), to copy or send on GitHub."
+        }
+        return "Make a short report about \(appName) (no text from it), to copy or send on GitHub."
     }
 }
 

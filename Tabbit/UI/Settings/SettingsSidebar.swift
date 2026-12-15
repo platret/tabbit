@@ -51,7 +51,7 @@ struct SettingsSidebar: View {
             ScrollView {
                 VStack(spacing: 2) {
                     ForEach(results) { entry in
-                        SidebarItem(title: entry.title, subtitle: entry.page.title, symbol: entry.page.symbol,
+                        SidebarItem(title: entry.title, subtitle: entry.subtitle, symbol: entry.page.symbol,
                                     isSelected: false) {
                             open(entry)
                         }

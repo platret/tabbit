@@ -65,6 +65,13 @@ struct PromptBuilder {
             lines.append("Phrases the writer often uses: " + phrases.map { "\"\($0)\"" }.joined(separator: "; ") + ".")
         }
 
+        // The tone the user picked for this app; the same on every keystroke, so the cached header stays put.
+        if let tone = request.writingStyle.promptLine { lines.append(tone) }
+
+        // The language being written and its spelling: fixed per field once detected, so the cached header stays put.
+        if let line = request.language?.promptLine { lines.append(line) }
+        if request.swissSpelling, request.language == .german { lines.append(WritingLanguage.swissSpellingLine) }
+
         let suffix = Self.sameLineSuffix(request.suffix, maxCharacters: maxSuffixCharacters)
         if !suffix.isEmpty {
             lines.append("The current line continues after the cursor with: \"\(suffix)\"")

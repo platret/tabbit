@@ -7,7 +7,7 @@ enum RewriteOutputCleaner {
     /// - Parameter isFinal: false while tokens are still streaming in. Partial output only gets the edits
     ///   that are safe before the end is known (a closing quote or a trailing note may still change).
     static func clean(_ raw: String, original: String, isFinal: Bool) -> String {
-        var text = raw.trimmingLeadingWhitespace()
+        var text = stripThinking(raw, original: original, isFinal: isFinal).trimmingLeadingWhitespace()
         text = stripTextTags(text, isFinal: isFinal)
         text = stripCodeFence(text, original: original, isFinal: isFinal)
         text = stripPreamble(text, original: original).trimmingLeadingWhitespace()
@@ -29,7 +29,37 @@ enum RewriteOutputCleaner {
         return String(leading) + result + String(trailing)
     }
 
+    /// True when the raw output is nothing but a thinking model's reasoning (no answer after it).
+    static func isOnlyThinking(_ raw: String, original: String) -> Bool {
+        let trimmed = raw.trimmingLeadingWhitespace()
+        guard trimmed.hasPrefix(thinkOpen) || (trimmed.contains(thinkClose) && !original.contains(thinkClose)) else { return false }
+        return clean(raw, original: original, isFinal: true).isEmpty
+    }
+
     // MARK: - Steps
+
+    private static let thinkOpen = "<think>"
+    private static let thinkClose = "</think>"
+
+    /// Thinking models (served by Ollama or LM Studio without separate reasoning) start with
+    /// `<think>…</think>`; some templates open the block themselves, so only `</think>` arrives. None of it is
+    /// the rewrite. An unclosed block hides everything: the answer has not started yet.
+    private static func stripThinking(_ raw: String, original: String, isFinal: Bool) -> String {
+        guard !original.contains(thinkOpen), !original.contains(thinkClose) else { return raw }
+        let text = raw.trimmingLeadingWhitespace()
+        if text.hasPrefix(thinkOpen) {
+            guard let close = text.range(of: thinkClose) else { return "" }
+            return String(text[close.upperBound...])
+        }
+        if !isFinal, !text.isEmpty, thinkOpen.hasPrefix(text) {
+            // "<thi" still arriving.
+            return ""
+        }
+        if let close = text.range(of: thinkClose) {
+            return String(text[close.upperBound...])
+        }
+        return text
+    }
 
     private static func stripTextTags(_ text: String, isFinal: Bool) -> String {
         var text = text

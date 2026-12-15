@@ -378,6 +378,7 @@ struct OnboardingView: View {
     private var modelReady: Bool {
         if let override = model.modelStateOverride { return override == .installed }
         if preferences.provider == .apple { return AppleIntelligenceStatus.current.isAvailable }
+        if preferences.provider.isLocalServer { return InferenceService.shared.status == .ready }
         return store.state(for: store.selectedID) == .installed
     }
 

@@ -21,6 +21,10 @@ struct MenuBarMenu: View {
         .onAppear(perform: context.refresh)
 
         Text(status.state == .paused ? status.summary : ActivityStatus.wordsTodayText(stats.wordsAcceptedToday))
+        // Ollama or LM Studio can't be reached: say so here, where people look when suggestions stop.
+        if preferences.isActive, let problem = InferenceService.shared.serverProblem {
+            Text(problem)
+        }
 
         Divider()
 
@@ -54,6 +58,8 @@ struct MenuBarMenu: View {
                     ? BlocklistEditing.removing(bundleID: app.bundleID, from: preferences.blockedApps)
                     : BlocklistEditing.adding(BlockedApp(bundleID: app.bundleID, name: app.name), to: preferences.blockedApps)
             }
+            // The menu never activates Tabbit, so the check runs while the app is still in front.
+            Button("Not working here?…") { DiagnosticReportWindowController.shared.show(for: app) }
         }
 
         Divider()

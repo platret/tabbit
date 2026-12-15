@@ -61,6 +61,7 @@ final class AppServices {
             focus: focusReader,
             inserter: textInserter,
             backend: { inference.backend },
+            unavailableReason: { inference.serverProblem },
             preferences: preferences
         )
     }

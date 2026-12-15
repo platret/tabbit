@@ -1,7 +1,5 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
-import os
 
 struct BlocklistPage: View {
     @Bindable private var preferences = Preferences.shared
@@ -25,7 +23,8 @@ struct BlocklistPage: View {
                 }
                 HStack {
                     Spacer()
-                    AddApplicationMenu { app in
+                    AddApplicationMenu(panelTitle: "Choose an App to Block", panelPrompt: "Block",
+                                       excluding: Set(preferences.blockedApps.map(\.bundleID))) { app in
                         preferences.blockedApps = BlocklistEditing.adding(app, to: preferences.blockedApps)
                     }
                 }
@@ -60,79 +59,6 @@ private struct BlockedAppRow: View {
         }
         .padding(.horizontal, Theme.rowHorizontalPadding)
         .padding(.vertical, 9)
-    }
-}
-
-/// "+ Add Application…": apps that are running now, or any app chosen from /Applications.
-private struct AddApplicationMenu: View {
-    var onAdd: (BlockedApp) -> Void
-
-    var body: some View {
-        Menu {
-            let running = runningApps
-            if !running.isEmpty {
-                Section("Running Apps") {
-                    ForEach(running, id: \.bundleID) { app in
-                        Button {
-                            onAdd(app)
-                        } label: {
-                            Label {
-                                Text(app.name)
-                            } icon: {
-                                if let icon = AppIconView.icon(for: app.bundleID) {
-                                    Image(nsImage: Self.menuIcon(icon))
-                                }
-                            }
-                        }
-                    }
-                }
-                Divider()
-            }
-            Button("Choose…", action: chooseApplication)
-        } label: {
-            Label("Add Application…", systemImage: "plus")
-                .font(.system(size: 13, weight: .semibold))
-        }
-        .menuStyle(.button)
-        .buttonStyle(.bordered)
-        .fixedSize()
-    }
-
-    private var runningApps: [BlockedApp] {
-        let blocked = Set(Preferences.shared.blockedApps.map(\.bundleID))
-        let apps = NSWorkspace.shared.runningApplications.compactMap { app -> BlockedApp? in
-            guard app.activationPolicy == .regular,
-                  let bundleID = app.bundleIdentifier,
-                  bundleID != Bundle.main.bundleIdentifier,
-                  !blocked.contains(bundleID)
-            else { return nil }
-            return BlockedApp(bundleID: bundleID, name: app.localizedName ?? bundleID)
-        }
-        return apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
-
-    private func chooseApplication() {
-        let panel = NSOpenPanel()
-        panel.title = "Choose an App to Block"
-        panel.prompt = "Block"
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.allowedContentTypes = [.application]
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-
-        guard let bundleID = Bundle(url: url)?.bundleIdentifier else {
-            Logger.settingsUI.error("Chosen app has no bundle identifier")
-            return
-        }
-        let name = FileManager.default.displayName(atPath: url.path)
-        onAdd(BlockedApp(bundleID: bundleID, name: name.hasSuffix(".app") ? String(name.dropLast(4)) : name))
-    }
-
-    private static func menuIcon(_ icon: NSImage) -> NSImage {
-        let resized = icon.copy() as? NSImage ?? icon
-        resized.size = NSSize(width: 16, height: 16)
-        return resized
     }
 }
 

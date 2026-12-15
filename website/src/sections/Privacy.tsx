@@ -17,7 +17,7 @@ import "./Privacy.css";
 
 const FACTS: { k: string; v: string }[] = [
   { k: "Runs on the chip", v: "Apple silicon does the thinking. There is no GPU server somewhere else." },
-  { k: "Held in memory", v: "Your sentence lives in memory while you write. Only learned words and phrases are saved, on this Mac." },
+  { k: "Held in memory", v: "Your sentence lives in memory while you write. Only learned words and phrases, and the shortcuts you set up, are saved, on this Mac." },
   { k: "Online twice", v: "Once to fetch the model you pick, and when it starts, to check for updates." },
   { k: "Open source", v: "Every line is on GitHub, so you can read exactly what it does." },
 ];
@@ -134,10 +134,12 @@ export function Privacy() {
             <div className="privacy__copy" data-reveal>
               <h3 className="h3 privacy__h3">Pick the model. It runs right here.</h3>
               <p>Gemma 4 E2B is where we'd start. Larger models think a little harder and ask more of your Mac. Apple Intelligence works too on macOS 26.</p>
+              <p>Works with Ollama and LM Studio. Tabbit only talks to them on this Mac.</p>
             </div>
             <p className="sr-only">
               Illustration of Tabbit's model settings. Models offered: Gemma 4 E2B (recommended and selected), Gemma 4 E4B, Gemma 3, Qwen 3 and Llama 3.1 8B, all running
-              on your Mac through llama.cpp, plus Apple Intelligence, which needs macOS 26 with Apple Intelligence turned on.
+              on your Mac through llama.cpp, plus Apple Intelligence, which needs macOS 26 with Apple Intelligence turned on. Models you run in Ollama or LM Studio work too, reached only on
+              this Mac.
             </p>
             <div ref={modelsRef} className={`privacy__shot${modelsLive ? " is-live" : ""}`} aria-hidden="true" data-reveal style={{ "--d": 1 } as CSSProperties}>
               <MacWindow

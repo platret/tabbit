@@ -242,6 +242,9 @@ final class OverlayController: SuggestionPresenting {
         case .typo(let fix):
             let segments = CharacterDiff.segments(from: fix.original, to: fix.corrected)
             return segments.contains { $0.kind != .unchanged } ? .typo(segments) : nil
+        case .shortcut(let e):
+            let t = ShortcutPreview.text(e.text)
+            return t.isEmpty ? nil : .ghost(t)
         }
     }
 

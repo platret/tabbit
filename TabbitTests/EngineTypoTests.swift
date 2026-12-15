@@ -24,6 +24,8 @@ final class FakeSpellChecker: SpellChecking {
     }
 
     func language(of text: String) -> String? { "en" }
+
+    var preferredLanguages: [String] = ["en"]
 }
 
 final class EngineTypoTriggerTests: XCTestCase {

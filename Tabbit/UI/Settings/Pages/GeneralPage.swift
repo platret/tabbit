@@ -60,6 +60,8 @@ struct GeneralPage: View {
                 }
             }
 
+            LanguagesSection(preferences: preferences)
+
             SettingsSection(title: "Learned words") {
                 LearnedWordsCard(preferences: preferences)
             }
@@ -71,6 +73,23 @@ struct GeneralPage: View {
             SettingsSection(title: "Add a word or phrase",
                             note: "One word joins your learned words, and two or more become a phrase. \(Brand.name) suggests them and never “fixes” them.") {
                 AddLearnedTextCard()
+            }
+        }
+    }
+}
+
+/// "Languages": suggestions follow the language being written; Swiss spelling swaps ß for ss in German.
+struct LanguagesSection: View {
+    @Bindable var preferences: Preferences
+
+    var body: some View {
+        SettingsSection(title: "Languages",
+                        note: "\(Brand.name) notices when you write German, French, Italian or Spanish and suggests in the same language.") {
+            SettingsCard {
+                SettingsToggleRow(
+                    title: "Swiss spelling (ss instead of ß)",
+                    subtitle: "German suggestions and typo fixes use ss, never ß.",
+                    isOn: $preferences.swissSpelling)
             }
         }
     }

@@ -92,25 +92,48 @@ final class TypoDetector {
     /// - Parameters:
     ///   - vocabulary: learned and added words, plus the words inside learned phrases; never corrected.
     ///   - declined: lower-cased words whose fix the user already dismissed this session.
-    func fix(prefix: String, suffix: String, vocabulary: [String], declined: Set<String>) -> TypoMatch? {
+    ///   - language: the language detected before the caret (`LanguageDetector`); nil lets the spell checker tell.
+    ///   - swissSpelling: ss is right where German elsewhere writes ß, so a word with ss is never "fixed" to ß
+    ///     and no fix brings a ß in.
+    func fix(prefix: String, suffix: String, vocabulary: [String], declined: Set<String>,
+             language detected: WritingLanguage? = nil, swissSpelling: Bool = false) -> TypoMatch? {
         guard let candidate = TypoTrigger.candidate(prefix: prefix, suffix: suffix),
               TypoTrigger.shouldCheck(candidate) else { return nil }
         let word = candidate.word
         guard !declined.contains(word.lowercased()),
               !vocabulary.contains(where: { $0.caseInsensitiveCompare(word) == .orderedSame }) else { return nil }
 
-        let language = spellChecker.language(of: String(prefix.suffix(languageSampleLength)))
+        let language = Self.spellingLanguage(for: detected, preferred: spellChecker.preferredLanguages)
+            ?? spellChecker.language(of: String(prefix.suffix(languageSampleLength)))
         guard !spellChecker.isKnownWord(word, language: language) else { return nil }
+        // "Strasse" is right in Switzerland when the dictionary knows "Straße".
+        if swissSpelling, SwissSpelling.eszettVariants(of: word).contains(where: {
+            spellChecker.isKnownWord($0, language: language)
+        }) { return nil }
 
         let limit = word.count <= 4 ? 1 : 2
         guard let guess = spellChecker.guesses(for: word, language: language).first(where: { guess in
             guess.lowercased() != word.lowercased()
                 && EditDistance.optimalAlignment(guess.lowercased(), word.lowercased()) <= limit
+                && !(swissSpelling && Self.bringsInEszett(guess, for: word))
         }) else { return nil }
 
         let corrected = Self.matchingCase(of: word, applied: guess)
         let fix = TypoFix(original: word + candidate.separator, corrected: corrected + candidate.separator)
         return TypoMatch(fix: fix, word: word)
+    }
+
+    /// The user's own spelling language for the detected language: "en" becomes "en_GB" for someone who spells
+    /// the British way, so "colour" is never "fixed" to "color". Nil when nothing was detected or the detected
+    /// language is not one of the user's spelling languages; the spell checker then tells from the text.
+    static func spellingLanguage(for detected: WritingLanguage?, preferred: [String]) -> String? {
+        guard let detected else { return nil }
+        return preferred.first { SpellingLanguage.base(of: $0) == detected.spellCheckerLanguage }
+    }
+
+    /// With Swiss spelling, a guess that writes ß (or only swaps ss for ß) is never offered.
+    private static func bringsInEszett(_ guess: String, for word: String) -> Bool {
+        guess.contains(where: { $0 == "ß" || $0 == "ẞ" }) || SwissSpelling.isEszettVariant(word, of: guess)
     }
 
     /// Carries a leading capital over from what the user typed ("Teh" → "The").

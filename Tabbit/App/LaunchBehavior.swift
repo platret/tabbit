@@ -80,10 +80,11 @@ enum DockPresence {
     /// True while an update window that put Tabbit in the Dock is open. Set and cleared by `UpdaterDelegate`.
     static var updateWindowOpen = false
 
-    /// True while the Settings window, the welcome tour or an update window is open (also when minimized: a
-    /// minimized window lives in the Dock, so the Dock icon has to stay).
+    /// True while the Settings window, the welcome tour, the "Not working here?" report or an update window is
+    /// open (also when minimized: a minimized window lives in the Dock, so the Dock icon has to stay).
     static var hasOpenWindow: Bool {
-        OnboardingWindowController.shared.isOpen || SettingsWindowController.shared.isOpen || updateWindowOpen
+        OnboardingWindowController.shared.isOpen || SettingsWindowController.shared.isOpen
+            || DiagnosticReportWindowController.shared.isOpen || updateWindowOpen
     }
 
     /// Call right before a Tabbit window is shown: with "Show in the Dock" off, Tabbit becomes a Dock app first,

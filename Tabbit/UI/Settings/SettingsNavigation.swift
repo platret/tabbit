@@ -3,7 +3,7 @@ import Observation
 
 /// The pages of the settings window, in sidebar order.
 enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
-    case general, statistics, models, permissions, keyboard, blocklist, support, about
+    case general, statistics, style, models, permissions, keyboard, shortcuts, blocklist, support, about
 
     var id: String { rawValue }
 
@@ -11,9 +11,11 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: return "General"
         case .statistics: return "Statistics"
+        case .style: return "Style"
         case .models: return "Models"
         case .permissions: return "Permissions"
         case .keyboard: return "Keyboard"
+        case .shortcuts: return "Shortcuts"
         case .blocklist: return "Blocklist"
         case .support: return "Support"
         case .about: return "About"
@@ -24,9 +26,11 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: return "gearshape"
         case .statistics: return "chart.bar"
+        case .style: return "text.bubble"
         case .models: return "cpu"
         case .permissions: return "checkmark.shield"
         case .keyboard: return "keyboard"
+        case .shortcuts: return "text.insert"
         case .blocklist: return "nosign"
         case .support: return "heart"
         case .about: return "info.circle"

@@ -6,12 +6,15 @@ enum AcceptedEdit: Equatable {
     case completion(String)
     /// A typo fix: `original` was replaced with `corrected`.
     case typo(TypoFix)
+    /// A text shortcut: the typed trigger was replaced with the expansion.
+    case shortcut(ShortcutExpansion)
 
     /// The text the field ends with right after the accept; undo deletes exactly this.
     var inserted: String {
         switch self {
         case .completion(let chunk): return chunk
         case .typo(let fix): return fix.corrected
+        case .shortcut(let expansion): return expansion.text
         }
     }
 
@@ -20,17 +23,29 @@ enum AcceptedEdit: Equatable {
         switch self {
         case .completion: return ""
         case .typo(let fix): return fix.original
+        case .shortcut(let expansion): return expansion.trigger
         }
     }
 
     /// Words the accept added to the statistics.
     var wordCount: Int { WordChunker.wordCount(inserted) }
 
-    /// Keystrokes the accept saved, as counted when it was accepted.
-    var keystrokesSaved: Int { max(0, inserted.count - 1) }
+    /// Keystrokes the accept saved, as counted when it was accepted. A shortcut saves what it adds beyond the
+    /// trigger the user typed.
+    var keystrokesSaved: Int {
+        switch self {
+        case .completion, .typo: return max(0, inserted.count - 1)
+        case .shortcut(let expansion): return max(0, expansion.text.count - expansion.trigger.count)
+        }
+    }
 
     var isTypo: Bool {
         if case .typo = self { return true }
+        return false
+    }
+
+    var isShortcut: Bool {
+        if case .shortcut = self { return true }
         return false
     }
 }

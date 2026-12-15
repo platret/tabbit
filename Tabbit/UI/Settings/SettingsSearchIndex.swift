@@ -6,11 +6,19 @@ struct SettingsSearchEntry: Identifiable, Hashable {
     var page: SettingsPage
     /// Extra words people might type for this setting.
     var keywords: [String] = []
+    /// Shown under the title instead of the page name when the setting only appears after another choice.
+    var hint: String?
+
+    /// The line under the title in the results.
+    var subtitle: String { hint ?? page.title }
 
     var id: String { "\(page.rawValue).\(title)" }
 }
 
 enum SettingsSearchIndex {
+    /// The server settings only show once Ollama or LM Studio is the provider, so their results say so.
+    static let serverHint = "Models: set Provider to Ollama or LM Studio"
+
     static let entries: [SettingsSearchEntry] = [
         .init(title: "Suggestions active", page: .general, keywords: ["enable", "disable", "on", "off", "ghost", "autocomplete"]),
         .init(title: "Open \(Brand.name) at login", page: .general, keywords: ["startup", "launch", "login items", "boot"]),
@@ -24,11 +32,25 @@ enum SettingsSearchIndex {
         .init(title: "Use what's on screen", page: .general, keywords: ["screen", "context", "ocr", "screen recording"]),
         .init(title: "Use the web page", page: .general, keywords: ["browser", "page", "context", "website"]),
         .init(title: "Fix typos", page: .general, keywords: ["spelling", "typo", "correct", "autocorrect"]),
+        .init(title: "Swiss spelling", page: .general, keywords: ["language", "languages", "german", "deutsch", "swiss", "switzerland", "ss", "eszett", "spelling"]),
+        .init(title: "Languages", page: .general, keywords: ["language", "german", "french", "italian", "spanish", "deutsch", "français", "detect"]),
         .init(title: "Learned words", page: .general, keywords: ["vocabulary", "names", "acronyms", "dictionary", "phrases"]),
         .init(title: "Learn my phrases", page: .general, keywords: ["phrases", "sentences", "learn", "personal", "habits", "vocabulary", "learned phrases"]),
         .init(title: "Add a word or phrase", page: .general, keywords: ["add", "custom", "dictionary", "word", "phrase", "names", "vocabulary", "own"]),
         .init(title: "Statistics", page: .statistics, keywords: ["stats", "words", "saved", "time", "chart", "history"]),
-        .init(title: "Provider", page: .models, keywords: ["backend", "llama", "gguf", "mlx", "apple intelligence"]),
+        .init(title: "Writing style", page: .style, keywords: ["tone", "casual", "professional", "short", "formal", "friendly", "per app", "style"]),
+        .init(title: "Style per app", page: .style, keywords: ["app", "tone", "mail", "slack", "messages", "whatsapp", "teams", "outlook"]),
+        .init(title: "Provider", page: .models, keywords: ["backend", "llama", "gguf", "mlx", "apple intelligence", "ollama", "lm studio", "server"]),
+        .init(title: "Ollama", page: .models, keywords: ["provider", "server", "local", "own model", "backend", "port", "11434"],
+              hint: serverHint),
+        .init(title: "LM Studio", page: .models, keywords: ["provider", "server", "local", "own model", "backend", "port", "1234", "lmstudio"],
+              hint: serverHint),
+        .init(title: "Server address", page: .models, keywords: ["ollama", "lm studio", "localhost", "port", "url", "host", "127.0.0.1"],
+              hint: serverHint),
+        .init(title: "Check connection", page: .models, keywords: ["ollama", "lm studio", "server", "connect", "running", "test"],
+              hint: serverHint),
+        .init(title: "Server model", page: .models, keywords: ["ollama", "lm studio", "model", "pick", "choose", "list"],
+              hint: serverHint),
         .init(title: "Models", page: .models, keywords: ["gemma", "qwen", "llama", "download", "model file"]),
         .init(title: "Open models folder", page: .models, keywords: ["folder", "gguf", "refresh", "file"]),
         .init(title: "Accessibility", page: .permissions, keywords: ["permission", "privacy", "grant"]),
@@ -42,14 +64,18 @@ enum SettingsSearchIndex {
         .init(title: "Rewrite selected text", page: .keyboard, keywords: ["rewrite", "tone", "shortcut", "option"]),
         .init(title: "Blocked apps", page: .blocklist, keywords: ["block", "exclude", "terminal", "app", "ignore"]),
         .init(title: "Blocked websites", page: .blocklist, keywords: ["block", "site", "domain", "host", "url"]),
+        .init(title: "Text shortcuts", page: .shortcuts, keywords: ["shortcut", "snippet", "expand", "expansion", "abbreviation", "trigger", "address", "template", "text replacement"]),
+        .init(title: "Add a shortcut", page: .shortcuts, keywords: ["new", "snippet", "trigger", ";"]),
         .init(title: "Star on GitHub", page: .support, keywords: ["github", "star", "support", "free"]),
         .init(title: "Report a bug", page: .support, keywords: ["issue", "bug", "feedback", "problem"]),
+        .init(title: "Not working here?", page: .support, keywords: ["report", "diagnostic", "check", "compatibility", "app", "broken", "help", "github"]),
         .init(title: "Version", page: .about, keywords: ["build", "version"]),
         .init(title: "Check for updates", page: .about, keywords: ["update", "updates", "version", "upgrade", "new version", "sparkle"]),
         .init(title: "Check for updates on startup", page: .about, keywords: ["update", "updates", "version", "upgrade", "automatic", "launch", "start"]),
         .init(title: "Website", page: .about, keywords: ["site", "homepage"]),
         .init(title: "Welcome tour", page: .about, keywords: ["welcome", "tour", "onboarding", "tutorial", "setup", "intro"]),
         .init(title: "Credits", page: .about, keywords: ["licence", "license", "open source", "llama.cpp", "sparkle"]),
+        .init(title: "Your month with \(Brand.name)", page: .statistics, keywords: ["share", "time saved", "month", "monthly", "image", "card", "recap", "words"]),
     ]
 
     /// Entries matching every word of the query: each word must start a word of the title, page name or keywords.
@@ -68,10 +94,11 @@ enum SettingsSearchIndex {
         return scored.filter(\.titleHit).map(\.entry) + scored.filter { !$0.titleHit }.map(\.entry)
     }
 
+    /// Letters, digits, "." (llama.cpp) and ";" (a shortcut's trigger mark, so ";" finds the Shortcuts page).
     private static func words(in text: String) -> [String] {
         text.lowercased()
             .folding(options: .diacriticInsensitive, locale: nil)
-            .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".")).inverted)
+            .components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".;")).inverted)
             .filter { !$0.isEmpty }
     }
 }

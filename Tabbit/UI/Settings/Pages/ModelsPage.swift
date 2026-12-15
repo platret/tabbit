@@ -1,8 +1,22 @@
 import SwiftUI
 
 struct ModelsPage: View {
-    @Bindable private var preferences = Preferences.shared
+    @Bindable private var preferences: Preferences
     private let store = ModelStore.shared
+    @State private var ollama: LocalServerConnection
+    @State private var lmStudio: LocalServerConnection
+    /// Check the server when its section appears. Render tests turn it off to keep a fixed state.
+    private let autoCheck: Bool
+
+    /// - Parameters: all default to the app's shared state; render tests pass their own.
+    init(preferences: Preferences? = nil, ollama: LocalServerConnection? = nil, lmStudio: LocalServerConnection? = nil,
+         autoCheck: Bool = true) {
+        let preferences = preferences ?? .shared
+        self.preferences = preferences
+        _ollama = State(initialValue: ollama ?? LocalServerConnection(provider: .ollama, preferences: preferences))
+        _lmStudio = State(initialValue: lmStudio ?? LocalServerConnection(provider: .lmStudio, preferences: preferences))
+        self.autoCheck = autoCheck
+    }
 
     var body: some View {
         SettingsPageScroll {
@@ -29,6 +43,12 @@ struct ModelsPage: View {
                         EmptyStateRow(text: "MLX models are coming soon. Pick another provider for now.")
                     }
                 }
+            case .ollama:
+                LocalServerSection(connection: ollama, autoCheck: autoCheck)
+                    .id(ProviderKind.ollama)
+            case .lmStudio:
+                LocalServerSection(connection: lmStudio, autoCheck: autoCheck)
+                    .id(ProviderKind.lmStudio)
             }
         }
         .onAppear { store.refresh() }
@@ -108,6 +128,171 @@ private struct ProviderMenu: View {
 
     static func isSupported(_ provider: ProviderKind) -> Bool {
         provider != .mlx
+    }
+}
+
+/// Ollama or LM Studio: where the server is, whether it answers, and which of its models to use.
+struct LocalServerSection: View {
+    let connection: LocalServerConnection
+    var autoCheck = true
+    @State private var addressDraft = ""
+    @FocusState private var addressFocused: Bool
+
+    private var name: String { connection.provider.serverName }
+
+    var body: some View {
+        SettingsSection(title: name, note: "Use a model you already run in \(name). \(Brand.name) only talks to it on this Mac.") {
+            SettingsCard {
+                SettingsRow(title: "Server address", subtitle: addressHint) {
+                    TextField("Server address", text: $addressDraft, prompt: Text(connection.defaultAddress))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 200)
+                        .labelsHidden()
+                        .focused($addressFocused)
+                        .accessibilityLabel("Server address")
+                        .onSubmit { connection.setAddress(addressDraft) }
+                        .onChange(of: addressFocused) { _, focused in
+                            if !focused { connection.setAddress(addressDraft) }
+                        }
+                }
+                CardDivider()
+                SettingsRow(title: statusTitle, subtitle: statusDetail, leading: {
+                    StatusDot(color: statusColor, size: 9)
+                }, trailing: {
+                    HStack(spacing: 8) {
+                        if let action = connection.action {
+                            Button("\(action.title) \(name)") { connection.perform(action) }
+                                .buttonStyle(.soft)
+                                .fixedSize()
+                        }
+                        Button("Check Connection") {
+                            connection.setAddress(addressDraft)
+                            connection.check()
+                        }
+                        .buttonStyle(.soft)
+                        .fixedSize()
+                        .disabled(connection.state == .checking)
+                    }
+                })
+            }
+        }
+        .onAppear {
+            addressDraft = connection.address.isEmpty ? connection.defaultAddress : connection.address
+            if autoCheck, connection.state == .unchecked { connection.check() }
+        }
+
+        SettingsSection(title: "\(name) Model", note: modelNote) {
+            SettingsCard {
+                let models = connection.models
+                if models.isEmpty {
+                    EmptyStateRow(text: emptyText)
+                } else {
+                    ForEach(Array(models.enumerated()), id: \.element.id) { index, model in
+                        if index > 0 { CardDivider() }
+                        LocalServerModelRow(model: model, isSelected: model.name == connection.selectedModel) {
+                            connection.select(model.name)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var addressHint: String {
+        connection.provider == .lmStudio
+            ? "LM Studio uses port 1234 unless you changed it."
+            : "Ollama uses port 11434 unless you changed it."
+    }
+
+    private var statusTitle: String {
+        switch connection.state {
+        case .unchecked: return "Not checked yet"
+        case .checking: return "Checking…"
+        case .connected, .noModels: return "Connected"
+        case .failed: return "Not connected"
+        }
+    }
+
+    private var statusDetail: String {
+        switch connection.state {
+        case .unchecked: return "See if \(name) is ready on this Mac."
+        case .checking: return "Asking \(name) for its models."
+        case .connected(let models):
+            if connection.selectedModelIsMissing {
+                return "\(name) doesn't offer \u{201C}\(connection.selectedModel.prefix(60))\u{201D} right now. Pick a model below."
+            }
+            return models.count == 1 ? "\(name) has 1 model." : "\(name) has \(models.count) models."
+        case .noModels: return LocalServerError.noModels(connection.provider).localizedDescription
+        case .failed(let message): return message
+        }
+    }
+
+    /// Says why cloud models are not in the list.
+    private var modelNote: String? {
+        switch connection.hiddenCloudModels {
+        case 0: return nil
+        case 1: return "1 cloud model is hidden. \(Brand.name) only uses models on this Mac."
+        default: return "\(connection.hiddenCloudModels) cloud models are hidden. \(Brand.name) only uses models on this Mac."
+        }
+    }
+
+    private var statusColor: Color {
+        switch connection.state {
+        case .connected: return connection.selectedModelIsMissing ? Theme.highlight : Theme.positive
+        case .noModels: return Theme.highlight
+        case .failed: return Theme.destructive
+        case .unchecked, .checking: return Color.secondary.opacity(0.5)
+        }
+    }
+
+    private var emptyText: String {
+        switch connection.state {
+        case .checking: return "Looking for models…"
+        case .noModels where connection.provider == .lmStudio:
+            return "Models you load in LM Studio show up here. Then press Check Connection."
+        case .noModels: return "Models you download in \(name) show up here. Then press Check Connection."
+        default: return "Your \(name) models show up here once it's connected."
+        }
+    }
+}
+
+private struct LocalServerModelRow: View {
+    var model: LocalServerModel
+    var isSelected: Bool
+    var onSelect: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    VendorBadge(vendor: .localServer, size: 20)
+                    Text(model.name)
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                if !model.detail.isEmpty {
+                    Text(model.detail)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if isSelected {
+                Text("Selected")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+            } else {
+                Button("Select", action: onSelect)
+                    .buttonStyle(.soft)
+            }
+        }
+        .padding(.horizontal, Theme.rowHorizontalPadding)
+        .padding(.vertical, Theme.rowVerticalPadding)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 

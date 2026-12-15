@@ -22,9 +22,14 @@ final class Preferences {
         // New users choose in onboarding, where the switch starts on.
         learnPhrases = defaults.object(forKey: Keys.learnPhrases) as? Bool ?? false
         suggestionStyle = defaults.string(forKey: Keys.suggestionStyle).flatMap(SuggestionStyle.init(rawValue:)) ?? .automatic
+        swissSpelling = defaults.object(forKey: Keys.swissSpelling) as? Bool ?? Self.swissSpellingDefault()
         pausedUntil = defaults.object(forKey: Keys.pausedUntil) as? Date
-        provider = (defaults.string(forKey: Keys.provider)).flatMap(ProviderKind.init(rawValue:)) ?? .llama
+        provider = ProviderKind(storedValue: defaults.string(forKey: Keys.provider))
         selectedModelID = defaults.string(forKey: Keys.selectedModelID) ?? "gemma-4-e2b"
+        ollamaAddress = defaults.string(forKey: Keys.ollamaAddress) ?? ""
+        lmStudioAddress = defaults.string(forKey: Keys.lmStudioAddress) ?? ""
+        ollamaModel = defaults.string(forKey: Keys.ollamaModel) ?? ""
+        lmStudioModel = defaults.string(forKey: Keys.lmStudioModel) ?? ""
         onboardingVersion = defaults.object(forKey: Keys.onboardingVersion) as? Int ?? 0
         showInDock = defaults.object(forKey: Keys.showInDock) as? Bool ?? true
         playSounds = defaults.object(forKey: Keys.playSounds) as? Bool ?? true
@@ -33,11 +38,14 @@ final class Preferences {
         storedUserName = UserName.normalized(defaults.string(forKey: Keys.userName) ?? "")
         blockedApps = Self.decode([BlockedApp].self, defaults.data(forKey: Keys.blockedApps)) ?? Self.defaultBlockedApps
         blockedSites = Self.decode([String].self, defaults.data(forKey: Keys.blockedSites)) ?? []
+        writingStyleDefault = defaults.string(forKey: Keys.writingStyleDefault).flatMap(WritingStyle.init(rawValue:)) ?? .automatic
+        writingStyleApps = Self.decodeWritingStyleApps(defaults.data(forKey: Keys.writingStyleApps))
         learnedWords = Self.decode([String].self, defaults.data(forKey: Keys.learnedWords)) ?? []
         learnedPhrases = Self.decode([String].self, defaults.data(forKey: Keys.learnedPhrases)) ?? []
         acceptWordKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.acceptWordKey)) ?? .tab
         acceptAllKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.acceptAllKey)) ?? .grave
         undoKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.undoKey)) ?? .escape
+        textShortcuts = TextShortcutRules.sanitized(Self.decode([TextShortcut].self, defaults.data(forKey: Keys.textShortcuts)) ?? [])
     }
 
     // MARK: General
@@ -57,6 +65,11 @@ final class Preferences {
     /// Grey text at the caret where it lines up, or always the floating bubble.
     var suggestionStyle: SuggestionStyle { didSet { defaults.set(suggestionStyle.rawValue, forKey: Keys.suggestionStyle) } }
     var pausedUntil: Date? { didSet { defaults.set(pausedUntil, forKey: Keys.pausedUntil) } }
+
+    // MARK: Languages
+
+    /// German suggestions use ss instead of ß. On by default when the Mac's region is Switzerland.
+    var swissSpelling: Bool { didSet { defaults.set(swissSpelling, forKey: Keys.swissSpelling) } }
 
     // MARK: Onboarding & Dock
 
@@ -130,6 +143,61 @@ final class Preferences {
     var provider: ProviderKind { didSet { defaults.set(provider.rawValue, forKey: Keys.provider) } }
     var selectedModelID: String { didSet { defaults.set(selectedModelID, forKey: Keys.selectedModelID) } }
 
+    /// The Ollama server as the user typed it; empty means the default (`LocalServerAddress.defaultAddress`).
+    var ollamaAddress: String { didSet { defaults.set(ollamaAddress, forKey: Keys.ollamaAddress) } }
+    /// The LM Studio server as the user typed it; empty means the default.
+    var lmStudioAddress: String { didSet { defaults.set(lmStudioAddress, forKey: Keys.lmStudioAddress) } }
+    /// The model picked from Ollama's list, e.g. "llama3.2:3b". Empty until one is picked.
+    var ollamaModel: String { didSet { defaults.set(ollamaModel, forKey: Keys.ollamaModel) } }
+    /// The model picked from LM Studio's list. Empty until one is picked.
+    var lmStudioModel: String { didSet { defaults.set(lmStudioModel, forKey: Keys.lmStudioModel) } }
+
+    /// The address typed for a local server provider ("" for the default, and for providers that have none).
+    func serverAddress(for provider: ProviderKind) -> String {
+        switch provider {
+        case .ollama: return ollamaAddress
+        case .lmStudio: return lmStudioAddress
+        case .llama, .mlx, .apple: return ""
+        }
+    }
+
+    func setServerAddress(_ address: String, for provider: ProviderKind) {
+        let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch provider {
+        case .ollama: ollamaAddress = address
+        case .lmStudio: lmStudioAddress = address
+        case .llama, .mlx, .apple: break
+        }
+    }
+
+    /// The model picked for a local server provider ("" when none is, and for other providers).
+    func serverModel(for provider: ProviderKind) -> String {
+        switch provider {
+        case .ollama: return ollamaModel
+        case .lmStudio: return lmStudioModel
+        case .llama, .mlx, .apple: return ""
+        }
+    }
+
+    func setServerModel(_ model: String, for provider: ProviderKind) {
+        switch provider {
+        case .ollama: ollamaModel = model
+        case .lmStudio: lmStudioModel = model
+        case .llama, .mlx, .apple: break
+        }
+    }
+
+    /// The model the selected provider uses: the server's model name for Ollama and LM Studio, the catalog ID otherwise.
+    var activeModelID: String {
+        provider.isLocalServer ? serverModel(for: provider) : selectedModelID
+    }
+
+    // MARK: Writing style
+
+    var writingStyleDefault: WritingStyle { didSet { defaults.set(writingStyleDefault.rawValue, forKey: Keys.writingStyleDefault) } }
+    /// Styles the user set per app (an explicit Automatic too). Built-in defaults are not stored.
+    var writingStyleApps: [AppWritingStyle] { didSet { store(writingStyleApps, Keys.writingStyleApps) } }
+
     // MARK: Keyboard
 
     var acceptWordKey: KeyCombo { didSet { store(acceptWordKey, Keys.acceptWordKey) } }
@@ -146,6 +214,12 @@ final class Preferences {
     /// Phrases learned from the user's own sentences or added in Settings, oldest first. With `learnedWords` and
     /// `userName`, the only text Tabbit ever stores.
     var learnedPhrases: [String] { didSet { store(learnedPhrases, Keys.learnedPhrases) } }
+
+    // MARK: Text shortcuts
+
+    /// Triggers and what they expand to, entered by the user. Stored only here. The list is never put in the model's
+    /// prompt and never learned from (expanded text in a field is field text like any other).
+    var textShortcuts: [TextShortcut] { didSet { store(textShortcuts, Keys.textShortcuts) } }
 
     // MARK: Derived
 
@@ -202,6 +276,7 @@ final class Preferences {
         static let learnVocabulary = "learnVocabulary"
         static let learnPhrases = "learnPhrases"
         static let suggestionStyle = "suggestionStyle"
+        static let swissSpelling = "swissSpelling"
         static let pausedUntil = "pausedUntil"
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
         static let onboardingVersion = "onboardingVersion"
@@ -212,6 +287,12 @@ final class Preferences {
         static let userName = "userName"
         static let provider = "provider"
         static let selectedModelID = "selectedModelID"
+        static let ollamaAddress = "ollamaAddress"
+        static let lmStudioAddress = "lmStudioAddress"
+        static let ollamaModel = "ollamaModel"
+        static let lmStudioModel = "lmStudioModel"
+        static let writingStyleDefault = "writingStyleDefault"
+        static let writingStyleApps = "writingStyleApps"
         static let acceptWordKey = "acceptWordKey"
         static let acceptAllKey = "acceptAllKey"
         static let undoKey = "undoKey"
@@ -219,6 +300,7 @@ final class Preferences {
         static let blockedSites = "blockedSites"
         static let learnedWords = "learnedWords"
         static let learnedPhrases = "learnedPhrases"
+        static let textShortcuts = "textShortcuts"
     }
 }
 

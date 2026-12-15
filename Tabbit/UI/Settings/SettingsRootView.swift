@@ -35,9 +35,11 @@ struct SettingsRootView: View {
         switch page {
         case .general: GeneralPage()
         case .statistics: StatisticsPage()
+        case .style: StylePage()
         case .models: ModelsPage()
         case .permissions: PermissionsPage()
         case .keyboard: KeyboardPage()
+        case .shortcuts: ShortcutsPage()
         case .blocklist: BlocklistPage()
         case .support: SupportPage()
         case .about: AboutPage()

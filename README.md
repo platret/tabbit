@@ -81,7 +81,7 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/feature-privacy.svg" alt="A dashed 'Your Mac' boundary holding a text field and the local model, with a crossed-out cloud outside: 0 bytes of your typing sent" width="100%">
-      Local models through llama.cpp, or Apple Intelligence on macOS 26. Network is only used to download models and check for updates.
+      Local models through llama.cpp, or Apple Intelligence on macOS 26. Works with Ollama and LM Studio too: Tabbit only talks to them on this Mac. Network is only used to download models and check for updates.
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/feature-stats.svg" alt="A statistics heatmap of accepted words per day" width="100%">
@@ -95,6 +95,10 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
 <br>
 
 - **Learns your words and phrases.** Names, acronyms and product terms you use often are suggested back to you. Turn on phrase learning and sentences you type again and again are suggested as soon as you start them again: <kbd>`</kbd> takes the whole suggestion, <kbd>Tab</kbd> takes it word by word. You can add your own, and see and delete them all in Settings.
+- **Text shortcuts.** Type a shortcut like `;addr` and <kbd>Tab</kbd> turns it into your own text: your address, a sign-off. `{date}` and `{time}` fill in today's date and the time. Works with no model, never in password fields. Set them up in Settings → Shortcuts.
+- **A writing style per app.** Casual in Messages and WhatsApp, Professional in Mail and Outlook, Short in Slack and Teams. Change any app in Settings → Style.
+- **Writes in your language.** Tabbit notices German, French, Italian or Spanish and suggests in the same language. Swiss spelling (ss instead of ß) is on by default on Swiss Macs.
+- **Your month with Tabbit.** See how many words Tabbit wrote for you this month and about how much time that saved, then share it as a picture.
 - **Optional context.** Let Tabbit read the window title, the web page you are on, or the text on screen, so suggestions fit what you are working on. Screen text is read in memory and never saved.
 - **Blocklist.** Turn Tabbit off for specific apps or websites. Terminals are off by default.
 - **Menu bar controls.** Pause for a while, turn off for the current app, switch models, see today's stats.
@@ -131,6 +135,15 @@ Pick a model in **Settings → Models**. Tabbit downloads it once, then everythi
 
 GGUF models run through [llama.cpp](https://github.com/ggml-org/llama.cpp) using Q4_K_M files from Hugging Face. You can also drop your own `.gguf` file into the models folder.
 
+### Ollama and LM Studio
+
+Already run a model in [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai)? Pick it as the provider in **Settings → Models**, press **Check Connection** and choose one of your models. Suggestions and the ⌥` rewrite panel both work with it.
+
+- **Ollama** is found at `http://localhost:11434`. Open the Ollama app (or run `ollama serve`) and download a model first, e.g. `ollama pull llama3.2`.
+- **LM Studio** is found at `http://localhost:1234`. Turn on the server in LM Studio's Developer tab and load or download a model.
+
+You can change the port. The address has to be this Mac: `localhost`, `127.0.0.1` or `[::1]`. Tabbit refuses any other host, never follows a redirect and does not go through a proxy. It also hides and refuses Ollama's cloud models, because Ollama would pass your text on to its cloud. One thing Tabbit can't see: if you link devices with LM Link in LM Studio, a model on another device looks local, so pick one that is loaded on this Mac. Base models and small instruct models work best for suggestions; Tabbit sends the text as a plain prompt, without a chat template.
+
 > [!NOTE]
 > Models are not part of Tabbit. Gemma, Qwen and Llama are downloaded separately from Hugging Face and come with their own licences and terms of use.
 
@@ -138,10 +151,12 @@ GGUF models run through [llama.cpp](https://github.com/ggml-org/llama.cpp) using
 
 Tabbit is built so your writing stays yours.
 
-- **Your text never leaves your Mac.** Suggestions are made by a model running locally.
-- **Only what it learns is kept.** Statistics are counts and app names. The only text kept is the words and phrases Tabbit has learned or you added, stored on this Mac. Phrase learning is your choice, and you can see and delete everything in Settings → General.
+- **Your text never leaves your Mac.** Suggestions are made by a model running locally. If you pick Ollama or LM Studio, Tabbit sends your text only to that app on this Mac (`localhost`, `127.0.0.1` or `[::1]`), refuses any other address and refuses Ollama's cloud models.
+- **Only what it learns is kept.** Statistics are counts and app names. The only text kept is the words and phrases Tabbit has learned or you added, and the text shortcuts you set up, stored on this Mac. Phrase learning is your choice, and you can see and delete everything in Settings → General and Settings → Shortcuts. Your list of shortcuts is never sent to the model or learned from. Once a shortcut is expanded, the text is part of your field like anything else you write.
+- **Settings are just settings.** The writing style you pick for an app stores the app and the style, nothing else. The language you write in is worked out on your Mac and never saved.
 - **Sensitive fields are skipped.** Password fields and one-time-code fields are never read.
 - **No account, no analytics, no tracking.**
+- **Reports are yours to send.** The "Not working here?" report holds versions, the app's name and yes/no checks, never your text. Tabbit sends nothing: you copy it, or open it as a GitHub issue in your browser and edit it before you submit.
 - **Network is used for two things only:** downloading the model you pick, and checking for app updates.
 
 ### Permissions
@@ -228,7 +243,7 @@ flowchart LR
         input["<b>Input</b><br/>event tap, Accessibility"] --> engine
         context["<b>Context</b><br/>window, web page, screen"] -.-> engine
         intents["<b>Intents</b><br/>Shortcuts actions"] --> engine
-        engine["<b>Engine</b><br/>debounce, typos, words and phrases"] <--> inference["<b>Inference</b><br/>llama.cpp or Apple Intelligence"]
+        engine["<b>Engine</b><br/>debounce, typos, words and phrases"] <--> inference["<b>Inference</b><br/>llama.cpp, Apple Intelligence,<br/>or Ollama / LM Studio on this Mac"]
         rewrite["<b>Rewrite</b><br/>tones panel"] --> inference
         engine --> overlay["<b>Overlay</b><br/>ghost text, bubble, typo diff"]
         engine --> stats[("<b>Stats</b><br/>counts only")]
@@ -250,7 +265,7 @@ Settings, the menu bar menu and onboarding live in `UI/` and talk to the rest th
 | `App/` | Entry point and wiring |
 | `Input/` | Event tap, Accessibility reading, text insertion, permissions |
 | `Overlay/` | Ghost text, mascot badge, Tab chip, mid-line bubble, typo diff |
-| `Inference/` | llama.cpp and Apple Intelligence backends, prompts, model downloads |
+| `Inference/` | llama.cpp, Apple Intelligence and local server (Ollama, LM Studio) backends, prompts, model downloads |
 | `Engine/` | The suggestion loop: debounce, gating, streaming, accept and undo, typos, vocabulary and phrases |
 | `Context/` | Window title, web page text, on-screen text |
 | `Rewrite/` | The ⌥` rewrite panel and tones |
@@ -277,15 +292,23 @@ No. The model runs on your Mac. Tabbit only goes online to download the model yo
 </details>
 
 <details>
+<summary><b>Can I use a model I already have in Ollama or LM Studio?</b></summary>
+<br>
+Yes. Works with Ollama and LM Studio. Tabbit only talks to them on this Mac. Choose the app as the provider in Settings → Models, press Check Connection and pick a model. If Ollama isn't running or LM Studio's server is off, the Models page says so. Tabbit only accepts `localhost`, `127.0.0.1` or `[::1]` as the address, so your text can't be sent to another computer by mistake. Ollama's cloud models are hidden and refused for the same reason.
+</details>
+
+<details>
 <summary><b>Does it keep anything I type?</b></summary>
 <br>
-Only the words and phrases it has learned or you added, stored on this Mac. Phrase learning stays off if you set Tabbit up before it existed. New installs see it switched on in the welcome tour and can turn it off there or later. You can see, remove or clear them in Settings → General. Statistics are counts only.
+Only the words and phrases it has learned or you added, and the text shortcuts you set up, stored on this Mac. Phrase learning stays off if you set Tabbit up before it existed. New installs see it switched on in the welcome tour and can turn it off there or later. You can see, remove or clear them in Settings → General (shortcuts in Settings → Shortcuts). Statistics are counts only, and the month card and its picture use counts only too.
 </details>
 
 <details>
 <summary><b>Which apps does it work in?</b></summary>
 <br>
 Most apps with a normal text field: Mail, Notes, Messages, Slack, Safari, Chrome, Arc, Notion, Pages, VS Code and many more. Apps that do not expose their text through Accessibility may not work. Terminals are off by default, and you can turn Tabbit off for any app or website.
+
+Not working in an app? Choose **Not working here?** from the Tabbit menu bar menu while you're in it, then copy the report or open it as a GitHub issue. [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) lists the apps checked so far.
 </details>
 
 <details>
@@ -315,9 +338,9 @@ The recommended model needs about as much memory as its 3.1 GB download, and it 
 ## Roadmap
 
 - [x] Signed, notarised releases with automatic updates through Sparkle
-- [ ] More languages: German first, then French and Swiss German
+- [x] Suggestions in German, French, Italian and Spanish, with Swiss spelling
+- [x] A writing style per app, so Messages can be casual and Mail can be professional
 - [ ] An MLX backend next to llama.cpp
-- [ ] A tone per app, so Slack can be casual and Mail can be professional
 
 Have an idea? Open a [feature request](https://github.com/platret/tabbit/issues/new?template=feature_request.yml).
 

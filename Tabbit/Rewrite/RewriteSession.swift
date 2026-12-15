@@ -110,7 +110,13 @@ final class RewriteSession {
                 }
                 guard let self, !Task.isCancelled else { return }
                 let text = RewriteOutputCleaner.clean(raw, original: original, isFinal: true)
-                phase = text.isEmpty ? .failed("The model came back empty. Try again or pick another tone.") : .done(text)
+                if !text.isEmpty {
+                    phase = .done(text)
+                } else if RewriteOutputCleaner.isOnlyThinking(raw, original: original) {
+                    phase = .failed(LocalServerError.thinkingOnly(.ollama).localizedDescription)
+                } else {
+                    phase = .failed("The model came back empty. Try again or pick another tone.")
+                }
             } catch {
                 guard let self, !Task.isCancelled, !(error is CancellationError) else { return }
                 logger.error("Rewrite generation failed: \(error.localizedDescription, privacy: .public)")

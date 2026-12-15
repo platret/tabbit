@@ -71,7 +71,21 @@ final class AXFocusReader: FocusReading {
         guard let element = focusedElement(fallbackPID: frontmost.processIdentifier),
               let pid = element.pid, let app = apps.info(for: pid)
         else { return nil }
+        var noProbe: FocusProbe?
+        return readField(element, pid: pid, app: app, probe: &noProbe, readsText: { _ in true })
+    }
 
+    /// Reads the focused `element` of app `pid` into a snapshot; nil when it is not an editable text field or
+    /// has no caret. Notes what it finds on the way in `probe` (when one is passed) for the diagnostic report:
+    /// role names and yes/no checks only. `readsText` gets the page's host (nil outside a web page) and may stop
+    /// before the field's text is read: the snapshot then comes back with no text and no caret.
+    private func readField(
+        _ element: AXElement,
+        pid: pid_t,
+        app: RunningAppRegistry.AppInfo,
+        probe: inout FocusProbe?,
+        readsText: (_ host: String?) -> Bool
+    ) -> FieldSnapshot? {
         let attributes = element.values(Self.fieldAttributes)
         let role = AXCast.string(attributes[kAXRoleAttribute])
         let subrole = AXCast.string(attributes[kAXSubroleAttribute])
@@ -82,6 +96,10 @@ final class AXFocusReader: FocusReading {
             hasEditableAncestor: attributes[AXExtraAttribute.editableAncestor] != nil,
             hasSelectedRange: reportedRange != nil,
             isValueSettable: { element.isSettable(kAXValueAttribute) })
+        probe?.role = role
+        probe?.subrole = subrole
+        probe?.isEditable = editable
+        probe?.hasSelectedRange = reportedRange != nil
         guard editable else { return nil }
 
         let window = AXCast.element(attributes[kAXWindowAttribute])
@@ -98,8 +116,9 @@ final class AXFocusReader: FocusReading {
             fieldFrame: Self.frame(attributes),
             fontSize: nil,
             isSecure: isSecure(attributes, subrole: subrole),
-            browserHost: AppCatalog.isBrowser(app.bundleID) ? host(containing: element) : nil,
+            browserHost: isBrowser(app) ? host(containing: element) : nil,
             windowTitle: window?.string(kAXTitleAttribute))
+        probe?.isSecure = snapshot.isSecure
         // Secure fields are reported (so suggestions hide) but never read.
         if snapshot.isSecure { return snapshot }
         // Without a selection there is no caret to suggest at.
@@ -107,9 +126,14 @@ final class AXFocusReader: FocusReading {
             Self.logger.debug("No selected text range: role=\(role ?? "nil", privacy: .public) subrole=\(subrole ?? "nil", privacy: .public)")
             return nil
         }
+        guard readsText(snapshot.browserHost) else {
+            probe?.textSkipped = true
+            return snapshot
+        }
 
         let length = AXCast.int(attributes[kAXNumberOfCharactersAttribute])
         let text = readText(element, length: length, selection: selection)
+        probe?.textReadable = text.isReadable
         snapshot.textBeforeCaret = text.before
         snapshot.selectedText = text.selected
         snapshot.textAfterCaret = text.after
@@ -129,13 +153,44 @@ final class AXFocusReader: FocusReading {
         return snapshot
     }
 
+    // MARK: Diagnostics
+
+    /// The "Not working here?" check of app `pid`'s focused element. Asks the app itself rather than the
+    /// system-wide focus, because Tabbit's own window may be in front by now. Runs the same read as `snapshot()`,
+    /// but only checks, role names and a character count leave this method; never any text. In a blocked app
+    /// (`appBlocked`) or on a blocked site the field's text is not read at all, and a blocked app's web content
+    /// is not switched on for Accessibility.
+    func probe(pid: pid_t, isBlockedHost: (String) -> Bool, appBlocked: Bool = false) -> FocusProbe {
+        if !appBlocked { apps.enableWebAccessibilityIfNeeded(pid: pid) }
+        guard let element = AXElement.application(pid).element(kAXFocusedUIElementAttribute) else { return FocusProbe() }
+        let elementPID = element.pid ?? pid
+        guard let app = apps.info(for: elementPID) else { return FocusProbe(elementFound: true) }
+        var notes: FocusProbe? = FocusProbe(elementFound: true)
+        let field = readField(element, pid: elementPID, app: app, probe: &notes, readsText: { host in
+            FocusProbe.readsText(host: host, appBlocked: appBlocked, isBlockedHost: isBlockedHost)
+        })
+        let found = notes ?? FocusProbe(elementFound: true)
+        // A field that was not read still tells whether its page is blocked.
+        let pageHost = field == nil && isBrowser(app) ? host(containing: element) : nil
+        return FocusProbe.from(
+            field: field, role: found.role, subrole: found.subrole,
+            isEditable: found.isEditable, hasSelectedRange: found.hasSelectedRange,
+            isSecure: found.isSecure, textReadable: found.textReadable,
+            host: pageHost, textSkipped: found.textSkipped, isBlockedHost: isBlockedHost)
+    }
+
+    /// Browsers known by name, and Chromium browsers recognised from their bundle.
+    private func isBrowser(_ app: RunningAppRegistry.AppInfo) -> Bool {
+        AppCatalog.isBrowser(app.bundleID) || app.family == .chromiumBrowser
+    }
+
     func forgetCaretEstimate() {
         caretMemory.forget()
     }
 
     func frontmostBrowserHost() -> String? {
         guard let app = NSWorkspace.shared.frontmostApplication, let bundleID = app.bundleIdentifier,
-              AppCatalog.isBrowser(bundleID)
+              AppCatalog.isBrowser(bundleID) || apps.family(for: app.processIdentifier) == .chromiumBrowser
         else { return nil }
         apps.enableWebAccessibilityIfNeeded(pid: app.processIdentifier)
         let appElement = AXElement.application(app.processIdentifier)
@@ -180,6 +235,8 @@ final class AXFocusReader: FocusReading {
         var before = ""
         var selected = ""
         var after = ""
+        /// False when the app gave no text at all (the strings above are then empty, not the field's).
+        var isReadable = true
     }
 
     private func readText(_ element: AXElement, length: Int?, selection: Range<Int>) -> TextAroundCaret {
@@ -188,7 +245,7 @@ final class AXFocusReader: FocusReading {
             return text
         }
         guard let value = element.string(kAXValueAttribute) else {
-            return TextAroundCaret(window: TextWindow(length: length ?? 0, selection: selection))
+            return TextAroundCaret(window: TextWindow(length: length ?? 0, selection: selection), isReadable: false)
         }
         // Trust the value we actually got over a character count that may be stale.
         let ns = value as NSString

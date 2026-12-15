@@ -39,6 +39,7 @@ const QUESTIONS: QA[] = [
           Qwen 3 or Llama 3.1 8B, all running locally through llama.cpp.
         </p>
         <p>On macOS 26 with Apple Intelligence turned on, you can use Apple&rsquo;s on-device model instead.</p>
+        <p>Works with Ollama and LM Studio. Tabbit only talks to them on this Mac, and it won&rsquo;t use Ollama&rsquo;s cloud models.</p>
       </>
     ),
   },
@@ -46,8 +47,8 @@ const QUESTIONS: QA[] = [
     q: "Where does my typing go?",
     a: (
       <p>
-        Nowhere. Suggestions are made on your Mac, and your text is only held in memory while you write. The one thing kept is the words and phrases
-        Tabbit has learned or you added, stored on this Mac, and you can see and delete them in Settings. There is no account and no analytics,
+        Nowhere. Suggestions are made on your Mac, and your text is only held in memory while you write. The only text kept is the words and phrases
+        Tabbit has learned or you added, and the text shortcuts you set up, stored on this Mac, and you can see and delete them in Settings. There is no account and no analytics,
         and statistics are counts only. Tabbit goes online for two things: downloading the model you pick, and checking for updates.
       </p>
     ),

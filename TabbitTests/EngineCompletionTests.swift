@@ -22,6 +22,8 @@ final class FakeFocus: FocusReading {
     var appName = "TextEdit"
     var isSecure = false
     var isFocused = true
+    /// The page's host when the pretend field is inside a browser.
+    var browserHost: String?
     private(set) var snapshotCount = 0
 
     func snapshot() -> FieldSnapshot? {
@@ -31,7 +33,7 @@ final class FakeFocus: FocusReading {
             appBundleID: bundleID, appName: appName, pid: 4242, element: AXUIElementCreateApplication(4242),
             textBeforeCaret: before, textAfterCaret: after, selectedText: "",
             caretRect: CGRect(x: 100, y: 100, width: 1, height: 16), fieldFrame: CGRect(x: 0, y: 90, width: 400, height: 36),
-            fontSize: 13, isSecure: isSecure, browserHost: nil, windowTitle: "Untitled"
+            fontSize: 13, isSecure: isSecure, browserHost: browserHost, windowTitle: "Untitled"
         )
     }
 
@@ -69,6 +71,7 @@ final class FakePresenter: SuggestionPresenting {
     enum Event: Equatable {
         case show(String)
         case typo(TypoFix)
+        case shortcut(ShortcutExpansion)
         case update(String)
         case hide
     }
@@ -80,6 +83,7 @@ final class FakePresenter: SuggestionPresenting {
         switch suggestion.kind {
         case .completion: events.append(.show(suggestion.text))
         case .typo(let fix): events.append(.typo(fix))
+        case .shortcut(let expansion): events.append(.shortcut(expansion))
         }
         isVisible = true
     }

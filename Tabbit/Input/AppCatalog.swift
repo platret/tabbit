@@ -7,6 +7,8 @@ enum AppFamily: Equatable {
     case chromiumBrowser
     /// Electron apps (Slack, VS Code, Discord…) and other apps with Chromium built in: Microsoft Teams (Edge
     /// WebView2) and apps on the Chromium Embedded Framework. Same engine, switched on with `AXManualAccessibility`.
+    /// Found by the framework in the bundle, or by Electron's marks in Info.plist when the framework is renamed
+    /// or kept elsewhere (Discord ships no "Electron Framework" folder).
     case electron
 }
 
@@ -21,7 +23,12 @@ enum AppCatalog {
         "com.brave.Browser", "com.brave.Browser.beta", "com.brave.Browser.nightly",
         "com.operasoftware.Opera", "com.operasoftware.OperaGX",
         "com.vivaldi.Vivaldi",
+        "net.imput.helium",
     ]
+
+    /// The file type Chromium browsers declare for their extensions (.crx). An app that declares it and is not
+    /// Electron is a Chromium browser, even one not listed above.
+    static let chromiumBrowserTypeIdentifier = "org.chromium.extension"
 
     static let otherBrowsers: Set<String> = [
         "com.apple.Safari", "com.apple.SafariTechnologyPreview",
@@ -67,16 +74,45 @@ enum AppCatalog {
         chromiumBrowsers.contains(bundleID) || otherBrowsers.contains(bundleID)
     }
 
+    /// The family of an installed app, from its bundle: the frameworks it ships and its Info.plist.
+    /// `RunningAppRegistry` caches the answer per process.
     static func family(bundleID: String, bundleURL: URL?, fileManager: FileManager = .default) -> AppFamily {
-        if chromiumBrowsers.contains(bundleID) { return .chromiumBrowser }
-        if let bundleURL {
-            let frameworks = bundleURL.appendingPathComponent("Contents/Frameworks")
-            for engine in embeddedChromiumFrameworks
-            where fileManager.fileExists(atPath: frameworks.appendingPathComponent(engine).path) {
-                return .electron
-            }
+        guard let bundleURL else { return family(bundleID: bundleID, frameworkNames: [], infoPlist: nil) }
+        let frameworks = bundleURL.appendingPathComponent("Contents/Frameworks")
+        let found = embeddedChromiumFrameworks.filter {
+            fileManager.fileExists(atPath: frameworks.appendingPathComponent($0).path)
         }
+        let infoPlist = NSDictionary(contentsOf: bundleURL.appendingPathComponent("Contents/Info.plist")) as? [String: Any]
+        return family(bundleID: bundleID, frameworkNames: Set(found), infoPlist: infoPlist)
+    }
+
+    /// The family from what is known about a bundle, most certain first:
+    /// 1. a known Chromium browser by bundle ID;
+    /// 2. a Chromium engine among its frameworks (Electron, Edge WebView2, Chromium Embedded Framework);
+    /// 3. Electron's marks in Info.plist: `ElectronAsarIntegrity`, or Electron's `AtomApplication` principal class;
+    /// 4. the Chromium extension file type in Info.plist: a Chromium browser;
+    /// 5. otherwise native.
+    static func family(bundleID: String, frameworkNames: Set<String>, infoPlist: [String: Any]?) -> AppFamily {
+        if chromiumBrowsers.contains(bundleID) { return .chromiumBrowser }
+        if embeddedChromiumFrameworks.contains(where: frameworkNames.contains) { return .electron }
+        guard let infoPlist else { return .native }
+        if infoPlist[electronAsarIntegrityKey] != nil
+            || infoPlist["NSPrincipalClass"] as? String == electronPrincipalClass {
+            return .electron
+        }
+        if declaresType(chromiumBrowserTypeIdentifier, in: infoPlist) { return .chromiumBrowser }
         return .native
+    }
+
+    /// Info.plist key Electron adds to check its app archive; only Electron apps have it.
+    static let electronAsarIntegrityKey = "ElectronAsarIntegrity"
+    /// Electron's application class (from its old name, Atom Shell).
+    static let electronPrincipalClass = "AtomApplication"
+
+    private static func declaresType(_ identifier: String, in infoPlist: [String: Any]) -> Bool {
+        ["UTExportedTypeDeclarations", "UTImportedTypeDeclarations"].contains { key in
+            (infoPlist[key] as? [[String: Any]] ?? []).contains { $0["UTTypeIdentifier"] as? String == identifier }
+        }
     }
 
     /// Host of a web page URL, lower-cased. Only http(s) pages have a host worth blocking.

@@ -44,6 +44,9 @@ final class CompletionEngine {
         var isShownRecorded: Bool
 
         var isTypo: Bool { typoWord != nil }
+        var isShortcut: Bool { if case .shortcut = kind { return true }; return false }
+        /// Accepting swaps text the user typed for the whole suggestion (a typo fix or a text shortcut).
+        var replacesTypedText: Bool { isTypo || isShortcut }
 
         /// What the field should end with once everything typed or accepted so far has arrived.
         var expectedPrefixTail: String {
@@ -65,6 +68,7 @@ final class CompletionEngine {
     private let vocabulary: VocabularyStore
     private let phrases: PhraseStore
     private let typoDetector: TypoDetector
+    private let languageDetector: LanguageDetector
     private let timing: Timing
     private let logger = Logger(subsystem: Brand.bundleID, category: "Engine")
 
@@ -103,6 +107,7 @@ final class CompletionEngine {
         vocabulary: VocabularyStore,
         phrases: PhraseStore? = nil,
         typoDetector: TypoDetector? = nil,
+        languageDetector: LanguageDetector? = nil,
         timing: Timing = Timing()
     ) {
         self.preferences = preferences
@@ -118,6 +123,7 @@ final class CompletionEngine {
         self.vocabulary = vocabulary
         self.phrases = phrases ?? PhraseStore(preferences: preferences)
         self.typoDetector = typoDetector ?? TypoDetector(spellChecker: SystemSpellChecker.shared)
+        self.languageDetector = languageDetector ?? LanguageDetector()
         self.timing = timing
         self.undoHistory = UndoHistory(lifetime: timing.undoLifetime)
     }
@@ -185,7 +191,7 @@ final class CompletionEngine {
 
     private var shownSuggestion: ShownSuggestion? {
         guard let active, presenter.isVisible else { return nil }
-        return ShownSuggestion(remaining: active.progress.remaining, isTypo: active.isTypo)
+        return ShownSuggestion(remaining: active.progress.remaining, isTypo: active.replacesTypedText)
     }
 
     private func trackTyping(_ key: KeyStroke, intent: KeyIntent, plan: KeyPlan) {
@@ -279,6 +285,16 @@ final class CompletionEngine {
             DispatchQueue.main.async { [weak self] in
                 self?.applyTypoFix(fix, word: word, in: field)
             }
+        case .shortcut(let expansion):
+            // The expansion is the user's own saved text, not something they wrote here: never learned from.
+            sentenceTracker.abandon()
+            undoHistory.record(.shortcut(expansion), snapshot: current, sessionID: current.id, at: Date())
+            onAccepted?()
+            cancelPendingWork()
+            endSession(declined: false)
+            DispatchQueue.main.async { [weak self] in
+                self?.applyShortcut(expansion, in: field)
+            }
         case .completion:
             var progress = current.progress
             let chunk = all ? progress.takeRest() : progress.takeNextChunk()
@@ -304,6 +320,7 @@ final class CompletionEngine {
         sentenceTracker.reset()
         pendingSentences.removeAll()
         expectedTail = nil
+        languageDetector.forget()
     }
 
     // MARK: Accepting
@@ -355,8 +372,13 @@ final class CompletionEngine {
         // The live suggestion if it is still the one the accept came from (keeps text streamed since).
         var suggestion = active.flatMap { $0.id == entry.sessionID ? $0 : nil } ?? entry.snapshot
         endSession(declined: false)
-        applySentenceEdit(removing: entry.edit.inserted.count, with: entry.edit.restored,
-                          takingBack: entry.snapshot.queuedSentences)
+        if entry.edit.isShortcut {
+            // The expansion was never followed as a sentence; the trigger coming back is not one either.
+            sentenceTracker.abandon()
+        } else {
+            applySentenceEdit(removing: entry.edit.inserted.count, with: entry.edit.restored,
+                              takingBack: entry.snapshot.queuedSentences)
+        }
         let tails = Self.undoTails(for: entry.edit, suggestion: suggestion)
         if case .completion(let chunk) = entry.edit, !suggestion.progress.giveBack(chunk) {
             logger.error("The undone text is not part of the suggestion")
@@ -379,6 +401,11 @@ final class CompletionEngine {
         case .typo(let fix):
             let after = suggestion.prefixTail
             return (String(after.dropLast(fix.original.count)) + fix.corrected, after)
+        case .shortcut(let expansion):
+            // Expansions can be long: compare only the end of the field, like every other check.
+            let after = suggestion.prefixTail
+            let before = String(after.dropLast(expansion.trigger.count)) + expansion.text
+            return (String(before.suffix(TextRules.comparisonLength)), String(after.suffix(TextRules.comparisonLength)))
         }
     }
 
@@ -407,7 +434,7 @@ final class CompletionEngine {
         var restored = suggestion
         restored.field = updated
         restored.isShownRecorded = true
-        let text = restored.isTypo ? restored.progress.text : String(restored.progress.remaining)
+        let text = restored.replacesTypedText ? restored.progress.text : String(restored.progress.remaining)
         guard !text.isEmpty else { return }
         active = restored
         presenter.show(Suggestion(id: restored.id, kind: restored.kind, text: text), for: updated)
@@ -443,6 +470,8 @@ final class CompletionEngine {
             undoStats?.recordTypoUndone(app: app)
             // The user meant the word as typed: it may be a name worth learning after all.
             if let word = suggestion.typoWord { vocabulary.unsuppress(word) }
+        case .shortcut:
+            undoStats?.recordAcceptUndone(words: edit.wordCount, keystrokesSaved: edit.keystrokesSaved, app: app)
         }
     }
 
@@ -529,9 +558,12 @@ final class CompletionEngine {
             return
         }
 
+        // A text shortcut is known for sure: offer it first, even with no model loaded.
+        if showShortcut(for: field) { flushSentences(); return }
         if preferences.fixTypos,
            let match = typoDetector.fix(prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
-                                        vocabulary: vocabulary.words + phrases.terms, declined: declinedTypos) {
+                                        vocabulary: vocabulary.words + phrases.terms, declined: declinedTypos,
+                                        language: languageDetector.language(for: field), swissSpelling: preferences.swissSpelling) {
             // The sentences wait: accepting the fix changes the one just finished ("… tomorow. " → "… tomorrow. "),
             // and the misspelled version must not count towards learning it.
             showTypo(match, in: field)
@@ -622,11 +654,13 @@ final class CompletionEngine {
         guard isCurrent(generation) else { return }
 
         let maxWords = maxSuggestionWords
-        let request = CompletionRequest(
+        var request = CompletionRequest(
             prefix: field.textBeforeCaret, suffix: field.textAfterCaret, context: context,
             vocabulary: vocabulary.words, phrases: phrases.phrases, maxWords: maxWords, appName: field.appName,
-            writerName: preferences.userName
+            writerName: preferences.userName, writingStyle: preferences.writingStyle(forBundleID: field.appBundleID, host: field.browserHost)
         )
+        request.language = languageDetector.language(for: field)
+        request.swissSpelling = preferences.swissSpelling
         var raw = ""
         var suggestionID: UUID?
         do {
@@ -661,6 +695,7 @@ final class CompletionEngine {
 
     /// Shows the first useful text, unless the field changed while the model was thinking.
     private func showCompletion(_ text: String, requestedFor field: FieldSnapshot, phrase: String? = nil) -> UUID? {
+        let text = spelled(text)
         guard let current = focus.snapshot(), current.pid == field.pid, current.caretRect != nil,
               TextRules.sameEnding(current.textBeforeCaret, field.textBeforeCaret) else {
             logger.debug("Dropped a suggestion for text that has changed")
@@ -678,6 +713,7 @@ final class CompletionEngine {
     }
 
     private func extendActiveSuggestion(to text: String) {
+        let text = spelled(text)
         guard var current = active else { return }
         let before = current.progress.remaining
         guard current.progress.extend(to: text) else { return }
@@ -687,6 +723,9 @@ final class CompletionEngine {
             presenter.update(remainingText: String(remaining), for: current.field)
         }
     }
+
+    /// Swiss spelling: no ß in any suggestion (ß is only German, so short German text the detector cannot call yet is covered too).
+    private func spelled(_ text: String) -> String { preferences.swissSpelling ? SwissSpelling.applied(to: text) : text }
 
     // MARK: Session
 
@@ -717,5 +756,44 @@ final class CompletionEngine {
         } catch {
             return false
         }
+    }
+
+    // MARK: Text shortcuts
+
+    /// Offers the expansion of the shortcut whose trigger the user just typed, through the same path as a typo fix
+    /// (the accept keys swap the trigger for the whole text, the undo key brings the trigger back). Runs after the
+    /// eligibility checks, so never in secure fields or blocked apps and sites. False when no trigger was typed.
+    private func showShortcut(for field: FieldSnapshot) -> Bool {
+        let shortcuts = preferences.textShortcuts
+        guard !shortcuts.isEmpty,
+              let shortcut = TextShortcutMatcher.match(prefix: field.textBeforeCaret, shortcuts: shortcuts) else { return false }
+        let expansion = ShortcutExpansion(trigger: String(field.textBeforeCaret.suffix(shortcut.trigger.count)),
+                                          text: TextShortcutExpander.expand(shortcut.expansion))
+        guard !expansion.text.isEmpty else { return false }
+        let suggestion = Suggestion(kind: .shortcut(expansion), text: expansion.text)
+        active = ActiveSuggestion(
+            id: suggestion.id, kind: suggestion.kind, progress: SuggestionProgress(text: expansion.text), field: field,
+            prefixTail: String(field.textBeforeCaret.suffix(TextRules.comparisonLength)),
+            typoWord: nil, isShownRecorded: true
+        )
+        presenter.show(suggestion, for: field)
+        stats.recordSuggestionShown(words: WordChunker.wordCount(expansion.text), app: field.appName)
+        return true
+    }
+
+    /// Deletes the typed trigger and inserts the expansion. Text with line breaks is pasted (see
+    /// `InsertionMethodMemory`), so a Return in it never sends a chat message.
+    /// The model is not asked right after: an expansion (an address, bank details) is often the end of what the
+    /// user writes, so the next suggestion waits for the next key they type.
+    private func applyShortcut(_ expansion: ShortcutExpansion, in field: FieldSnapshot) {
+        guard inserter.deleteBackward(expansion.trigger.count, in: field),
+              inserter.insert(expansion.text, into: field) else {
+            logger.error("Could not expand a text shortcut")
+            forgetUndo()
+            return
+        }
+        let edit = AcceptedEdit.shortcut(expansion)
+        stats.recordAccepted(words: edit.wordCount, keystrokesSaved: edit.keystrokesSaved, app: field.appName)
+        expectedTail = nil
     }
 }

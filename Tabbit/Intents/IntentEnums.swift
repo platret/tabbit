@@ -49,16 +49,18 @@ enum IntentRewriteTone: String, AppEnum {
 
 /// Settings pages that "Open Tabbit Settings" can jump to. Raw values match `SettingsPage`.
 enum IntentSettingsPage: String, AppEnum {
-    case general, statistics, models, permissions, keyboard, blocklist, support, about
+    case general, statistics, style, models, permissions, keyboard, shortcuts, blocklist, support, about
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Settings Page"
 
     static let caseDisplayRepresentations: [IntentSettingsPage: DisplayRepresentation] = [
         .general: DisplayRepresentation(title: "General", image: .init(systemName: "gearshape")),
         .statistics: DisplayRepresentation(title: "Statistics", image: .init(systemName: "chart.bar")),
+        .style: DisplayRepresentation(title: "Style", image: .init(systemName: "text.bubble")),
         .models: DisplayRepresentation(title: "Models", image: .init(systemName: "cpu")),
         .permissions: DisplayRepresentation(title: "Permissions", image: .init(systemName: "checkmark.shield")),
         .keyboard: DisplayRepresentation(title: "Keyboard", image: .init(systemName: "keyboard")),
+        .shortcuts: DisplayRepresentation(title: "Shortcuts", image: .init(systemName: "text.insert")),
         .blocklist: DisplayRepresentation(title: "Blocklist", image: .init(systemName: "nosign")),
         .support: DisplayRepresentation(title: "Support", image: .init(systemName: "heart")),
         .about: DisplayRepresentation(title: "About", image: .init(systemName: "info.circle")),

@@ -89,12 +89,15 @@ struct Suggestion: Equatable {
     enum Kind: Equatable {
         case completion
         case typo(TypoFix)
+        /// A text shortcut: the trigger before the caret becomes the expansion (`TextShortcut`).
+        case shortcut(ShortcutExpansion)
     }
 
     var id = UUID()
     var kind: Kind
     /// For `.completion`: the text that would be inserted at the caret (may start with a space).
     /// For `.typo`: the corrected word.
+    /// For `.shortcut`: the whole expansion that replaces the trigger (placeholders filled in).
     var text: String
 
     static func == (a: Suggestion, b: Suggestion) -> Bool { a.id == b.id }
@@ -133,13 +136,32 @@ struct KeyCombo: Codable, Hashable {
 
 enum ProviderKind: String, Codable, CaseIterable, Identifiable {
     case llama, mlx, apple
+    /// A model the user already runs in Ollama, reached over HTTP on this Mac only (`LocalServerBackend`).
+    case ollama
+    /// A model loaded in LM Studio's local server, reached over HTTP on this Mac only.
+    case lmStudio
     var id: String { rawValue }
     var title: String {
         switch self {
         case .llama: return "Local (Llama / GGUF)"
         case .mlx: return "Local (MLX)"
         case .apple: return "Apple Intelligence"
+        case .ollama: return "Ollama"
+        case .lmStudio: return "LM Studio"
         }
+    }
+
+    /// Runs in another app on this Mac (Ollama, LM Studio) rather than inside Tabbit.
+    var isLocalServer: Bool { self == .ollama || self == .lmStudio }
+
+    /// Reads a stored raw value. Unknown values (a newer build's provider, a damaged setting) fall back to the
+    /// built-in llama.cpp model instead of failing.
+    init(storedValue: String?) {
+        self = storedValue.flatMap(ProviderKind.init(rawValue:)) ?? .llama
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init(storedValue: try? decoder.singleValueContainer().decode(String.self))
     }
 }
 
@@ -154,6 +176,10 @@ struct CompletionRequest {
     var vocabulary: [String]
     /// Learned and added phrases (`PhraseStore`), oldest first. The prompt names the newest few.
     var phrases: [String] = []
+    /// The language detected before the caret (`LanguageDetector`); nil or English adds nothing to the prompt.
+    var language: WritingLanguage? = nil
+    /// Swiss spelling is on: German is written with ss, never ß.
+    var swissSpelling = false
     /// Maximum number of words to suggest.
     var maxWords: Int
     var appName: String
@@ -161,6 +187,8 @@ struct CompletionRequest {
     /// never reads settings itself; `PromptBuilder` sanitizes it before it goes into a prompt. No default on
     /// purpose: every place that builds a request has to say whose text it is.
     var writerName: String
+    /// The tone the user picked for this app or site (`WritingStyle`). Automatic adds nothing to the prompt.
+    var writingStyle: WritingStyle = .automatic
 }
 
 // MARK: - Blocklist
