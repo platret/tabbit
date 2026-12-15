@@ -44,9 +44,11 @@ final class RunningAppRegistry {
     /// Chromium and Electron only build their accessibility tree for assistive apps, so ask once per process.
     ///
     /// Electron understands `AXManualAccessibility`, which has no side effects. Recent Chromium browsers
-    /// accept it too; older ones only react to `AXEnhancedUserInterface`, the flag VoiceOver sets. That flag
-    /// makes some apps animate window moves and resizes (window managers see it), so it is only the fallback,
-    /// and never set on native apps, which expose their text without it.
+    /// accept it too; older ones, and apps that host Chromium in another process (the new Microsoft Teams, on
+    /// Edge WebView2), only react to `AXEnhancedUserInterface`, the flag VoiceOver sets. Teams answers "not
+    /// implemented" to it yet builds the tree, so the result of that call is not checked. The flag makes some
+    /// apps animate window moves and resizes (window managers see it), so it is only the fallback, and never
+    /// set on native apps, which expose their text without it.
     func enableWebAccessibilityIfNeeded(pid: pid_t) {
         guard !accessibilityEnabled.contains(pid) else { return }
         accessibilityEnabled.insert(pid)
@@ -54,9 +56,7 @@ final class RunningAppRegistry {
         switch family(for: pid) {
         case .native:
             break
-        case .electron:
-            app.set(AXExtraAttribute.manualAccessibility, to: kCFBooleanTrue)
-        case .chromiumBrowser:
+        case .electron, .chromiumBrowser:
             if app.set(AXExtraAttribute.manualAccessibility, to: kCFBooleanTrue) != .success {
                 app.set(AXExtraAttribute.enhancedUserInterface, to: kCFBooleanTrue)
             }

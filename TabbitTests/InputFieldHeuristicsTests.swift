@@ -128,4 +128,17 @@ final class InputFieldHeuristicsTests: XCTestCase {
             withIntermediateDirectories: true)
         XCTAssertEqual(AppCatalog.family(bundleID: "com.example.chat", bundleURL: app), .electron)
     }
+
+    /// The new Microsoft Teams hosts Edge WebView2 and Spotify-style apps the Chromium Embedded Framework:
+    /// both draw their fields with Chromium, so they are handled like Electron.
+    func testOtherEmbeddedChromiumIsDetectedFromItsFramework() throws {
+        for framework in ["MSWebView2.framework", "Chromium Embedded Framework.framework"] {
+            let app = FileManager.default.temporaryDirectory.appendingPathComponent("InputTests-\(UUID().uuidString).app")
+            defer { try? FileManager.default.removeItem(at: app) }
+            XCTAssertEqual(AppCatalog.family(bundleID: "com.example.webview", bundleURL: app), .native)
+            try FileManager.default.createDirectory(
+                at: app.appendingPathComponent("Contents/Frameworks/\(framework)"), withIntermediateDirectories: true)
+            XCTAssertEqual(AppCatalog.family(bundleID: "com.example.webview", bundleURL: app), .electron, framework)
+        }
+    }
 }

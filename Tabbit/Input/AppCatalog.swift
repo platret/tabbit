@@ -5,7 +5,8 @@ enum AppFamily: Equatable {
     case native
     /// Chrome and its relatives. Accessibility must be switched on and AX edits are applied asynchronously.
     case chromiumBrowser
-    /// Electron apps (Slack, VS Code, Discord…). Same engine, switched on with `AXManualAccessibility`.
+    /// Electron apps (Slack, VS Code, Discord…) and other apps with Chromium built in: Microsoft Teams (Edge
+    /// WebView2) and apps on the Chromium Embedded Framework. Same engine, switched on with `AXManualAccessibility`.
     case electron
 }
 
@@ -53,6 +54,15 @@ enum AppCatalog {
         bundleID.hasPrefix("com.jetbrains.") || bundleID == "com.google.android.studio"
     }
 
+    /// Frameworks that mean an app draws its text fields with Chromium: Electron, Microsoft's Edge WebView2 (the new
+    /// Teams) and the Chromium Embedded Framework. Their fields answer like Chrome's (AX edits applied later, caret
+    /// through text markers), so they need the same handling as Electron.
+    static let embeddedChromiumFrameworks = [
+        "Electron Framework.framework",
+        "MSWebView2.framework",
+        "Chromium Embedded Framework.framework",
+    ]
+
     static func isBrowser(_ bundleID: String) -> Bool {
         chromiumBrowsers.contains(bundleID) || otherBrowsers.contains(bundleID)
     }
@@ -60,8 +70,11 @@ enum AppCatalog {
     static func family(bundleID: String, bundleURL: URL?, fileManager: FileManager = .default) -> AppFamily {
         if chromiumBrowsers.contains(bundleID) { return .chromiumBrowser }
         if let bundleURL {
-            let electron = bundleURL.appendingPathComponent("Contents/Frameworks/Electron Framework.framework")
-            if fileManager.fileExists(atPath: electron.path) { return .electron }
+            let frameworks = bundleURL.appendingPathComponent("Contents/Frameworks")
+            for engine in embeddedChromiumFrameworks
+            where fileManager.fileExists(atPath: frameworks.appendingPathComponent(engine).path) {
+                return .electron
+            }
         }
         return .native
     }
