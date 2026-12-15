@@ -27,7 +27,7 @@ The Xcode project is generated from `project.yml`. Sources are picked up by fold
 | `Input/` | Event tap, Accessibility reading, text insertion, permissions | `EventTapKeyMonitor`, `AXFocusReader`, `AXTextInserter`, `PermissionsCenter` |
 | `Overlay/` | Ghost text, mascot badge, Tab chip, mid-line bubble, typo diff | `OverlayController` |
 | `Inference/` | llama.cpp + Apple Intelligence backends, prompts, model catalog and downloads | `LlamaBackend`, `AppleIntelligenceBackend`, `InferenceService`, `ModelStore` |
-| `Engine/` | The suggestion loop: debounce, gating, streaming, accept/reject, typos, vocabulary, toggles | `CompletionEngine` |
+| `Engine/` | The suggestion loop: debounce, gating, streaming, accept/reject, typos, vocabulary, phrases, toggles | `CompletionEngine` |
 | `Context/` | Window title, web page text (AX), on-screen text (ScreenCaptureKit + Vision) | `ContextService` |
 | `Rewrite/` | ⌥` rewrite panel with tones | `RewriteController` |
 | `Stats/` | Counts-only statistics and the Statistics page | `StatsStore` (also `StatsUndoRecording`), `StatisticsPage`, `TodayStatsCard` |
@@ -98,6 +98,12 @@ screen. Steps:
 - Brain: recommended model (Download is the one orange action; the footer is "Skip for now" until a brain is
   installed, downloading or Apple Intelligence is picked), size and time left while downloading (`DownloadEstimate`),
   the bunny `munching`. Vendor badges are monochrome here.
+- Make it yours (`OnboardingStep.personalize`): the Permissions layout with two switch tiles, "Learn names and
+  acronyms" (`Preferences.learnVocabulary`) and "Learn my phrases" (`Preferences.learnPhrases`), each with a small
+  typed-plus-ghost example, and one line under them: everything stays on this Mac and can be seen and deleted in
+  Settings. Each switch writes its preference at once. The phrases switch is turned on only the first time someone
+  who never finished the tour reaches the step (people who set Tabbit up before phrases existed keep it off, even
+  when they reopen the tour). The bunny is pleased while a switch is on and curious with both off.
 - Practice, then Done: the bunny hops (`excited`) on arrival, then holds `happy(.upRight)` looking at its menu bar
   icon; the keys sit in a fixed 88 pt column.
 
@@ -142,7 +148,7 @@ one rule for the instruction-tuned model: use the name only where the writer wou
 
 - Coordinates in `FieldSnapshot` are Quartz global (top-left origin). Convert with `CGRect.appKitRect(fromQuartz:)`.
 - Never read, store or suggest in secure fields (`FieldSnapshot.isSecure`).
-- Text never touches disk. Stats store numbers and app names only; learned words and the user's name are the only stored words.
+- Typed text never touches disk except what was learned or added. Stats store numbers and app names only; learned or added words (`Preferences.learnedWords`), learned or added phrases (`Preferences.learnedPhrases`) and the user's name are the only stored text. Word and phrase sightings stay in memory.
 - No network except model downloads and Sparkle update checks.
 - UI-facing code is `@MainActor`. Model work runs off the main thread.
 - Anything that animates respects Reduce Motion (`accessibilityReduceMotion` / `accessibilityDisplayShouldReduceMotion`).

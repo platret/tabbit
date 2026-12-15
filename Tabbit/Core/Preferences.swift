@@ -18,6 +18,9 @@ final class Preferences {
         useWebPageContext = defaults.object(forKey: Keys.useWebPageContext) as? Bool ?? true
         fixTypos = defaults.object(forKey: Keys.fixTypos) as? Bool ?? true
         learnVocabulary = defaults.object(forKey: Keys.learnVocabulary) as? Bool ?? true
+        // Off unless the user turns it on: people who set Tabbit up before phrases existed never agreed to it.
+        // New users choose in onboarding, where the switch starts on.
+        learnPhrases = defaults.object(forKey: Keys.learnPhrases) as? Bool ?? false
         suggestionStyle = defaults.string(forKey: Keys.suggestionStyle).flatMap(SuggestionStyle.init(rawValue:)) ?? .automatic
         pausedUntil = defaults.object(forKey: Keys.pausedUntil) as? Date
         provider = (defaults.string(forKey: Keys.provider)).flatMap(ProviderKind.init(rawValue:)) ?? .llama
@@ -31,6 +34,7 @@ final class Preferences {
         blockedApps = Self.decode([BlockedApp].self, defaults.data(forKey: Keys.blockedApps)) ?? Self.defaultBlockedApps
         blockedSites = Self.decode([String].self, defaults.data(forKey: Keys.blockedSites)) ?? []
         learnedWords = Self.decode([String].self, defaults.data(forKey: Keys.learnedWords)) ?? []
+        learnedPhrases = Self.decode([String].self, defaults.data(forKey: Keys.learnedPhrases)) ?? []
         acceptWordKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.acceptWordKey)) ?? .tab
         acceptAllKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.acceptAllKey)) ?? .grave
         undoKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.undoKey)) ?? .escape
@@ -47,6 +51,9 @@ final class Preferences {
     var useWebPageContext: Bool { didSet { defaults.set(useWebPageContext, forKey: Keys.useWebPageContext) } }
     var fixTypos: Bool { didSet { defaults.set(fixTypos, forKey: Keys.fixTypos) } }
     var learnVocabulary: Bool { didSet { defaults.set(learnVocabulary, forKey: Keys.learnVocabulary) } }
+    /// Learn sentences the user keeps typing (see `PhraseStore`). Only the learning: phrases already learned or
+    /// added by hand are still suggested while this is off.
+    var learnPhrases: Bool { didSet { defaults.set(learnPhrases, forKey: Keys.learnPhrases) } }
     /// Grey text at the caret where it lines up, or always the floating bubble.
     var suggestionStyle: SuggestionStyle { didSet { defaults.set(suggestionStyle.rawValue, forKey: Keys.suggestionStyle) } }
     var pausedUntil: Date? { didSet { defaults.set(pausedUntil, forKey: Keys.pausedUntil) } }
@@ -136,6 +143,9 @@ final class Preferences {
     /// Lower-cased hosts, e.g. "mail.google.com". A host also blocks its subdomains.
     var blockedSites: [String] { didSet { store(blockedSites, Keys.blockedSites) } }
     var learnedWords: [String] { didSet { store(learnedWords, Keys.learnedWords) } }
+    /// Phrases learned from the user's own sentences or added in Settings, oldest first. With `learnedWords` and
+    /// `userName`, the only text Tabbit ever stores.
+    var learnedPhrases: [String] { didSet { store(learnedPhrases, Keys.learnedPhrases) } }
 
     // MARK: Derived
 
@@ -190,6 +200,7 @@ final class Preferences {
         static let useWebPageContext = "useWebPageContext"
         static let fixTypos = "fixTypos"
         static let learnVocabulary = "learnVocabulary"
+        static let learnPhrases = "learnPhrases"
         static let suggestionStyle = "suggestionStyle"
         static let pausedUntil = "pausedUntil"
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
@@ -207,6 +218,7 @@ final class Preferences {
         static let blockedApps = "blockedApps"
         static let blockedSites = "blockedSites"
         static let learnedWords = "learnedWords"
+        static let learnedPhrases = "learnedPhrases"
     }
 }
 

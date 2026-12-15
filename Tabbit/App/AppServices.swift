@@ -23,6 +23,8 @@ final class AppServices {
 
     // Behaviour
     let vocabulary: VocabularyStore
+    /// Learned and added phrases; Settings adds, removes and clears through it.
+    let phrases: PhraseStore
     let engine: CompletionEngine
     let hotkeys: HotkeyController
     let rewrite: RewriteController
@@ -40,6 +42,7 @@ final class AppServices {
             permissions: { PermissionsCenter.shared.screenRecording }
         )
         vocabulary = VocabularyStore(preferences: preferences)
+        phrases = PhraseStore(preferences: preferences)
         let inference = inference
         engine = CompletionEngine(
             preferences: preferences,
@@ -50,7 +53,8 @@ final class AppServices {
             backend: { inference.backend },
             context: context,
             stats: stats,
-            vocabulary: vocabulary
+            vocabulary: vocabulary,
+            phrases: phrases
         )
         hotkeys = HotkeyController(preferences: preferences, focus: focusReader)
         rewrite = RewriteController(

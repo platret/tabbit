@@ -19,6 +19,22 @@ final class PreferencesTests: XCTestCase {
         XCTAssertFalse(prefs.isActive)
     }
 
+    func testPhraseLearningIsOffByDefaultAndPersists() {
+        let defaults = makeDefaults()
+        let prefs = Preferences(defaults: defaults)
+        XCTAssertFalse(prefs.learnPhrases, "people who never chose it are not opted in")
+        XCTAssertEqual(prefs.learnedPhrases, [])
+        XCTAssertTrue(prefs.learnVocabulary)
+
+        prefs.learnPhrases = true
+        prefs.learnedPhrases = ["Thanks for the quick reply.", "Sounds good to me"]
+        let reloaded = Preferences(defaults: defaults)
+        XCTAssertTrue(reloaded.learnPhrases)
+        XCTAssertEqual(reloaded.learnedPhrases, ["Thanks for the quick reply.", "Sounds good to me"])
+        XCTAssertEqual(defaults.object(forKey: "learnPhrases") as? Bool, true, "stored under a stable key")
+        XCTAssertNotNil(defaults.data(forKey: "learnedPhrases"))
+    }
+
     func testKeyboardKeysPersistAndReset() {
         let defaults = makeDefaults()
         let prefs = Preferences(defaults: defaults)

@@ -187,6 +187,7 @@ final class EngineHarness {
     let backend: FakeBackend
     let inserter: FakeInserter
     let vocabulary: VocabularyStore
+    let phrases: PhraseStore
     let engine: CompletionEngine
 
     static let tab = KeyStroke(keyCode: 48, characters: "\t", modifiers: [], isRepeat: false)
@@ -195,6 +196,7 @@ final class EngineHarness {
     static let leftArrow = KeyStroke(keyCode: 123, characters: "\u{F702}", modifiers: [], isRepeat: false)
     static let commandC = KeyStroke(keyCode: 8, characters: "c", modifiers: [.command], isRepeat: false)
     static let f5 = KeyStroke(keyCode: 96, characters: "\u{F708}", modifiers: [], isRepeat: false)
+    static let returnKey = KeyStroke(keyCode: 36, characters: "\r", modifiers: [], isRepeat: false)
 
     init(replies: [[String]], knownWords: Set<String> = ["my", "i", "saw", "the", "name", "is", "alex"],
          guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5) {
@@ -202,6 +204,7 @@ final class EngineHarness {
         backend = FakeBackend(replies: replies)
         inserter = FakeInserter(focus: focus)
         vocabulary = VocabularyStore(preferences: preferences, spellChecker: spellChecker)
+        phrases = PhraseStore(preferences: preferences)
         var timing = CompletionEngine.Timing()
         timing.settle = .zero
         timing.resync = .milliseconds(5)
@@ -211,7 +214,7 @@ final class EngineHarness {
         let backend = backend
         engine = CompletionEngine(
             preferences: preferences, keyMonitor: monitor, focus: focus, inserter: inserter, presenter: presenter,
-            backend: { backend }, context: context, stats: stats, vocabulary: vocabulary,
+            backend: { backend }, context: context, stats: stats, vocabulary: vocabulary, phrases: phrases,
             typoDetector: TypoDetector(spellChecker: spellChecker), timing: timing
         )
         engine.start()

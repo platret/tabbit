@@ -44,7 +44,7 @@ Three components in `website/components/design/` are licensed for the site but c
 - The event tap callback must return within a few milliseconds. Decide synchronously, do the work async.
 - Privacy rules are not negotiable:
   - Never read, store or suggest in secure fields.
-  - Typed text never touches disk. Statistics are counts and app names only.
+  - Typed text never touches disk, except the words and phrases Tabbit learned or the user added (`Preferences.learnedWords` and `Preferences.learnedPhrases`). Statistics are counts and app names only.
   - No network calls except model downloads and update checks. No analytics, ever.
 - Keep changes focused. One pull request, one idea.
 - Write user-facing text in plain, friendly English with short sentences.

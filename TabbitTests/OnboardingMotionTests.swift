@@ -10,7 +10,7 @@ final class OnboardingMotionTests: XCTestCase {
     // MARK: Keys
 
     func testEscapeAndCommandBracketGoBack() {
-        for step in [OnboardingStep.name, .permissions, .model] {
+        for step in [OnboardingStep.name, .permissions, .model, .personalize] {
             XCTAssertTrue(OnboardingNavigationKey.isBack(keyCode: 53, modifiers: [], step: step), "\(step)")
             XCTAssertTrue(OnboardingNavigationKey.isBack(keyCode: 33, modifiers: .command, step: step), "\(step)")
         }
@@ -77,14 +77,15 @@ final class OnboardingMotionTests: XCTestCase {
 
     func testDotNamesReadWellOnTheirOwn() {
         XCTAssertEqual(OnboardingStep.allCases.map(\.title),
-                       ["Welcome", "Your name", "Permissions", "Brain", "Practice", "All set"])
+                       ["Welcome", "Your name", "Permissions", "Brain", "Make it yours", "Practice", "All set"])
     }
 
     func testTheBunnyHopsOnlyWhenItsSpotChanges() {
         XCTAssertTrue(OnboardingModel.travels(from: .welcome, to: .name))
         XCTAssertTrue(OnboardingModel.travels(from: .name, to: .permissions))
         XCTAssertFalse(OnboardingModel.travels(from: .permissions, to: .model), "the corner steps share a spot")
-        XCTAssertFalse(OnboardingModel.travels(from: .model, to: .tryIt))
+        XCTAssertFalse(OnboardingModel.travels(from: .model, to: .personalize))
+        XCTAssertFalse(OnboardingModel.travels(from: .personalize, to: .tryIt))
         XCTAssertTrue(OnboardingModel.travels(from: .tryIt, to: .done))
     }
 
@@ -243,6 +244,7 @@ final class OnboardingMotionRenderTests: XCTestCase {
                 model.modelStateOverride = .downloading(progress: 0.42)
                 return model
             }),
+            ("4b-make-it-yours", { at(.personalize, name: "Alex") }),
             ("5-practice", { at(.tryIt) }),
             ("6-done", { at(.done, name: "Alex") }),
             // The dots after going back: every step up to Practice is reachable, Ready is not yet.

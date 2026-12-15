@@ -21,7 +21,7 @@ You will get a reply within a few days. Once the issue is confirmed, a fix is pr
 
 Examples of issues we want to hear about:
 
-- typed text being written to disk, logged, or sent over the network,
+- typed text being written to disk (other than the words and phrases Tabbit has learned or you added, which you can see and delete in Settings), logged, or sent over the network,
 - text read from password or one-time-code fields,
 - screen context being kept after use,
 - model downloads or update checks that could be tampered with,

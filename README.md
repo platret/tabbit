@@ -85,7 +85,7 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/feature-stats.svg" alt="A statistics heatmap of accepted words per day" width="100%">
-      See words accepted, time saved and a heatmap of the last six months. Tabbit stores numbers and app names, never your text.
+      See words accepted, time saved and a heatmap of the last six months. The statistics store numbers and app names, never your text.
     </td>
   </tr>
 </table>
@@ -94,7 +94,7 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
 <summary><b>Everything else Tabbit does</b></summary>
 <br>
 
-- **Learns your words.** Names, acronyms and product terms you use often are suggested back to you. You can review and delete them.
+- **Learns your words and phrases.** Names, acronyms and product terms you use often are suggested back to you. Turn on phrase learning and sentences you type again and again are suggested as soon as you start them again: <kbd>`</kbd> takes the whole suggestion, <kbd>Tab</kbd> takes it word by word. You can add your own, and see and delete them all in Settings.
 - **Optional context.** Let Tabbit read the window title, the web page you are on, or the text on screen, so suggestions fit what you are working on. Screen text is read in memory and never saved.
 - **Blocklist.** Turn Tabbit off for specific apps or websites. Terminals are off by default.
 - **Menu bar controls.** Pause for a while, turn off for the current app, switch models, see today's stats.
@@ -139,7 +139,7 @@ GGUF models run through [llama.cpp](https://github.com/ggml-org/llama.cpp) using
 Tabbit is built so your writing stays yours.
 
 - **Your text never leaves your Mac.** Suggestions are made by a model running locally.
-- **What you type is never saved.** Statistics are counts and app names. The only words kept are the names and terms Tabbit learns, and you can review and delete them.
+- **Only what it learns is kept.** Statistics are counts and app names. The only text kept is the words and phrases Tabbit has learned or you added, stored on this Mac. Phrase learning is your choice, and you can see and delete everything in Settings → General.
 - **Sensitive fields are skipped.** Password fields and one-time-code fields are never read.
 - **No account, no analytics, no tracking.**
 - **Network is used for two things only:** downloading the model you pick, and checking for app updates.
@@ -228,7 +228,7 @@ flowchart LR
         input["<b>Input</b><br/>event tap, Accessibility"] --> engine
         context["<b>Context</b><br/>window, web page, screen"] -.-> engine
         intents["<b>Intents</b><br/>Shortcuts actions"] --> engine
-        engine["<b>Engine</b><br/>debounce, typos, vocabulary"] <--> inference["<b>Inference</b><br/>llama.cpp or Apple Intelligence"]
+        engine["<b>Engine</b><br/>debounce, typos, words and phrases"] <--> inference["<b>Inference</b><br/>llama.cpp or Apple Intelligence"]
         rewrite["<b>Rewrite</b><br/>tones panel"] --> inference
         engine --> overlay["<b>Overlay</b><br/>ghost text, bubble, typo diff"]
         engine --> stats[("<b>Stats</b><br/>counts only")]
@@ -251,7 +251,7 @@ Settings, the menu bar menu and onboarding live in `UI/` and talk to the rest th
 | `Input/` | Event tap, Accessibility reading, text insertion, permissions |
 | `Overlay/` | Ghost text, mascot badge, Tab chip, mid-line bubble, typo diff |
 | `Inference/` | llama.cpp and Apple Intelligence backends, prompts, model downloads |
-| `Engine/` | The suggestion loop: debounce, gating, streaming, accept and undo, typos, vocabulary |
+| `Engine/` | The suggestion loop: debounce, gating, streaming, accept and undo, typos, vocabulary and phrases |
 | `Context/` | Window title, web page text, on-screen text |
 | `Rewrite/` | The ⌥` rewrite panel and tones |
 | `Stats/` | Counts-only statistics |
@@ -274,6 +274,12 @@ Yes. Tabbit is open source under the MIT licence. There is no paid tier, no tria
 <summary><b>Does it send my text anywhere?</b></summary>
 <br>
 No. The model runs on your Mac. Tabbit only goes online to download the model you choose and to check for app updates. Neither request contains anything you typed.
+</details>
+
+<details>
+<summary><b>Does it keep anything I type?</b></summary>
+<br>
+Only the words and phrases it has learned or you added, stored on this Mac. Phrase learning stays off if you set Tabbit up before it existed. New installs see it switched on in the welcome tour and can turn it off there or later. You can see, remove or clear them in Settings → General. Statistics are counts only.
 </details>
 
 <details>

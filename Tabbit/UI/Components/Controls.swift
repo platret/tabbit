@@ -41,6 +41,26 @@ extension ButtonStyle where Self == SoftButtonStyle {
     static var softProminent: SoftButtonStyle { SoftButtonStyle(role: .prominent) }
 }
 
+/// Red trash button at the end of a list row (a blocked app or site, a learned phrase).
+/// `label` is both the tooltip and the VoiceOver name, so say what goes: "Unblock Mail".
+struct RemoveButton: View {
+    var label: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "trash")
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.destructive)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}
+
 /// A small coloured dot, e.g. the green "on" indicator.
 struct StatusDot: View {
     var color: Color

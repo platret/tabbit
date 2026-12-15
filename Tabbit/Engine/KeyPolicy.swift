@@ -22,6 +22,8 @@ enum KeyIntent: Equatable {
 enum KeyClassifier {
     static let escapeKeyCode: UInt16 = 53
     static let deleteKeyCode: UInt16 = 51
+    static let returnKeyCode: UInt16 = 36
+    static let keypadEnterKeyCode: UInt16 = 76
     private static let relevantModifiers: NSEvent.ModifierFlags = [.command, .control, .option, .shift]
 
     static func intent(of key: KeyStroke, acceptWord: KeyCombo, acceptAll: KeyCombo) -> KeyIntent {
@@ -37,6 +39,16 @@ enum KeyClassifier {
         guard let characters = key.characters, !characters.isEmpty,
               characters.unicodeScalars.allSatisfy(isTypable) else { return .other }
         return .text(characters)
+    }
+
+    /// Return or keypad Enter, with or without modifiers: the end of a line (or a sent message).
+    static func endsLine(_ key: KeyStroke) -> Bool {
+        key.keyCode == returnKeyCode || key.keyCode == keypadEnterKeyCode
+    }
+
+    /// Delete with ⌥ (the word before the caret) or ⌘ (the line) held: takes out more than one character.
+    static func deletesMoreThanOneCharacter(_ key: KeyStroke) -> Bool {
+        key.keyCode == deleteKeyCode && !key.modifiers.isDisjoint(with: [.option, .command])
     }
 
     /// True when the key is exactly `combo` (Caps Lock and Fn are ignored), e.g. the undo key.

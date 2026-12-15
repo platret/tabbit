@@ -17,7 +17,7 @@ Closes #
 
 ## Checklist
 
-- [ ] Typed text is never written to disk, logged or sent over the network
+- [ ] Typed text is never written to disk (other than the words and phrases Tabbit has learned or the user added), logged or sent over the network
 - [ ] Secure fields (passwords, one-time codes) are still skipped
 - [ ] No new network calls, except model downloads or update checks
 - [ ] User-facing text is short and plain

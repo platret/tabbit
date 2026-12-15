@@ -63,6 +63,15 @@ struct GeneralPage: View {
             SettingsSection(title: "Learned words") {
                 LearnedWordsCard(preferences: preferences)
             }
+
+            SettingsSection(title: "Learned phrases") {
+                LearnedPhrasesCard(preferences: preferences)
+            }
+
+            SettingsSection(title: "Add a word or phrase",
+                            note: "One word joins your learned words, and two or more become a phrase. \(Brand.name) suggests them and never “fixes” them.") {
+                AddLearnedTextCard()
+            }
         }
     }
 }
@@ -224,7 +233,7 @@ private struct LearnedWordsCard: View {
         SettingsCard {
             SettingsToggleRow(
                 title: "Learn names and acronyms",
-                subtitle: "After you type a name or acronym twice, \(Brand.name) suggests it and never “fixes” it. Only these words are stored.",
+                subtitle: "After you type a name or acronym twice, \(Brand.name) suggests it and never “fixes” it. Of what you type, only these words and your phrases are stored, on this Mac.",
                 isOn: $preferences.learnVocabulary)
             CardDivider()
             if preferences.learnedWords.isEmpty {
@@ -239,18 +248,139 @@ private struct LearnedWordsCard: View {
                         }
                     }
                     HStack {
-                        Text(preferences.learnedWords.count == 1 ? "1 word" : "\(preferences.learnedWords.count) words")
+                        Text(LearnedTextEditing.count(preferences.learnedWords.count, "word", "words"))
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                         Spacer()
                         Button("Clear All") { preferences.learnedWords.removeAll() }
                             .buttonStyle(.softDestructive)
+                            .accessibilityLabel("Clear all learned words")
                     }
                 }
                 .padding(.horizontal, Theme.rowHorizontalPadding)
                 .padding(.vertical, 12)
             }
         }
+    }
+}
+
+/// "Learn my phrases": the switch, then every learned or added phrase as its own row. Rows rather than chips,
+/// because a phrase can be up to 80 characters and chips never wrap. Removing and clearing go through
+/// `PhraseStore`, so a phrase taken away also stops counting towards being learned again this session.
+private struct LearnedPhrasesCard: View {
+    @Bindable var preferences: Preferences
+
+    /// Looked up only when a button is pressed, so drawing the page (and its preview) never starts the app's services.
+    private var store: PhraseStore { AppServices.shared.phrases }
+
+    var body: some View {
+        SettingsCard {
+            SettingsToggleRow(
+                title: "Learn my phrases",
+                subtitle: "After you write the same sentence three times, \(Brand.name) offers the rest of it as soon as you start it again. Phrases you have keep working when this is off.",
+                isOn: $preferences.learnPhrases)
+            CardDivider()
+            if preferences.learnedPhrases.isEmpty {
+                EmptyStateRow(text: "No learned phrases yet.")
+            } else {
+                ForEach(LearnedTextEditing.newestFirst(preferences.learnedPhrases), id: \.self) { phrase in
+                    PhraseRow(phrase: phrase) { store.remove(phrase) }
+                    CardDivider()
+                }
+                HStack {
+                    Text(LearnedTextEditing.count(preferences.learnedPhrases.count, "phrase", "phrases"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Clear All") { store.clear() }
+                        .buttonStyle(.softDestructive)
+                        .accessibilityLabel("Clear all learned phrases")
+                }
+                .padding(.horizontal, Theme.rowHorizontalPadding)
+                .padding(.vertical, 12)
+            }
+        }
+        // Sentences seen so far only count while learning is on; turning it off starts the count over.
+        .onChange(of: preferences.learnPhrases) { _, isOn in
+            if !isOn { store.forgetSightings() }
+        }
+    }
+}
+
+private struct PhraseRow: View {
+    var phrase: String
+    var onRemove: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "text.quote")
+                .font(.system(size: 14))
+                .foregroundStyle(.secondary)
+                .frame(width: 30)
+                .accessibilityHidden(true)
+            Text(phrase)
+                .font(.system(size: 13))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(phrase)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            RemoveButton(label: "Forget “\(phrase)”", action: onRemove)
+        }
+        .padding(.horizontal, Theme.rowHorizontalPadding)
+        .padding(.vertical, 8)
+    }
+}
+
+/// "Add a word or phrase": the user's own names, terms and stock sentences, without waiting for them to be
+/// learned. `PhraseStore.add` decides where the text goes; the line under the field says where it went.
+private struct AddLearnedTextCard: View {
+    @State private var draft = ""
+    @State private var feedback: LearnedTextEditing.Feedback?
+
+    private var tooLong: Bool { LearnedTextEditing.isTooLong(draft) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SettingsCard {
+                HStack(spacing: 8) {
+                    TextField("Add a word or phrase", text: $draft)
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit(add)
+                        // Typing again hides the last result; clearing the field after an add does not.
+                        .onChange(of: draft) { _, new in if !new.isEmpty { feedback = nil } }
+                        .accessibilityLabel("Word or phrase to add")
+                    Button("Add", action: add)
+                        .buttonStyle(.soft)
+                        .disabled(!LearnedTextEditing.canAdd(draft) || tooLong)
+                }
+                .padding(.horizontal, Theme.rowHorizontalPadding)
+                .padding(.vertical, 12)
+            }
+            if tooLong {
+                FeedbackLine(feedback: .init(text: LearnedTextEditing.tooLongMessage, isError: true))
+            } else if let feedback {
+                FeedbackLine(feedback: feedback)
+            }
+        }
+    }
+
+    private func add() {
+        guard LearnedTextEditing.canAdd(draft), !tooLong else { return }
+        let outcome = AppServices.shared.phrases.add(draft)
+        feedback = LearnedTextEditing.feedback(for: outcome)
+        if outcome != .tooLong { draft = "" }
+    }
+}
+
+private struct FeedbackLine: View {
+    var feedback: LearnedTextEditing.Feedback
+
+    var body: some View {
+        Text(feedback.text)
+            .font(.system(size: 12))
+            .foregroundStyle(feedback.isError ? AnyShapeStyle(Theme.destructive) : AnyShapeStyle(.secondary))
+            .lineLimit(2)
+            .padding(.horizontal, Theme.rowHorizontalPadding)
     }
 }
 

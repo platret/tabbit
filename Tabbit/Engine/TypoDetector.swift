@@ -90,7 +90,7 @@ final class TypoDetector {
     }
 
     /// - Parameters:
-    ///   - vocabulary: learned names and acronyms; never corrected.
+    ///   - vocabulary: learned and added words, plus the words inside learned phrases; never corrected.
     ///   - declined: lower-cased words whose fix the user already dismissed this session.
     func fix(prefix: String, suffix: String, vocabulary: [String], declined: Set<String>) -> TypoMatch? {
         guard let candidate = TypoTrigger.candidate(prefix: prefix, suffix: suffix),

@@ -459,8 +459,9 @@ struct OnboardingBackdrop: View {
     }
 }
 
-/// A small copy of a System Settings switch. It flips on by itself, with a spring, once the permission is
-/// really granted. It is part of its tile's button, so clicking it opens System Settings rather than lying.
+/// A small copy of a System Settings switch, with no action of its own: it is part of its tile's button. On a
+/// permission tile it flips on by itself, with a spring, once the permission is really granted (clicking opens
+/// System Settings rather than lying); on a "Make it yours" tile the click flips it.
 struct LiveSwitch: View {
     var isOn: Bool
 

@@ -256,7 +256,7 @@ final class OnboardingModelTests: XCTestCase {
 @MainActor
 final class OnboardingNameStepTests: XCTestCase {
     func testTheNameStepComesRightAfterHello() {
-        XCTAssertEqual(OnboardingStep.allCases, [.welcome, .name, .permissions, .model, .tryIt, .done])
+        XCTAssertEqual(OnboardingStep.allCases, [.welcome, .name, .permissions, .model, .personalize, .tryIt, .done])
         XCTAssertEqual(OnboardingStep.welcome.next, .name)
         XCTAssertEqual(OnboardingStep.name.next, .permissions)
         XCTAssertEqual(OnboardingStep.permissions.previous, .name)
@@ -389,6 +389,163 @@ final class OnboardingNameStepTests: XCTestCase {
     }
 }
 
+/// "Make it yours": what Tabbit may learn from your writing. Phrase learning starts on only for someone setting
+/// Tabbit up for the first time, and only until they have seen the switch.
+@MainActor
+final class OnboardingPersonalizeStepTests: XCTestCase {
+    private func makePreferences() -> (Preferences, UserDefaults) {
+        let defaults = UserDefaults(suiteName: "OnboardingPersonalizeStepTests-\(UUID().uuidString)")!
+        return (Preferences(defaults: defaults), defaults)
+    }
+
+    /// Walks a tour model forward from where it is to `target`, one step at a time, as Continue does.
+    private func walk(_ model: OnboardingModel, to target: OnboardingStep) {
+        while model.step != target, let next = model.step.next { model.go(to: next) }
+    }
+
+    func testComesAfterTheBrainAndBeforePractice() {
+        XCTAssertEqual(OnboardingStep.model.next, .personalize)
+        XCTAssertEqual(OnboardingStep.personalize.next, .tryIt)
+        XCTAssertEqual(OnboardingStep.tryIt.previous, .personalize)
+        XCTAssertEqual(OnboardingStep.personalize.title, "Make it yours")
+        XCTAssertEqual(LearningKind.words.title, "Learn names and acronyms")
+        XCTAssertEqual(LearningKind.phrases.title, "Learn my phrases")
+    }
+
+    func testTheBunnyExplainsAndLooksAtTheSwitches() {
+        let model = OnboardingModel(step: .model, keys: .defaults, isSnapshot: true)
+        model.go(to: .personalize)
+        let line = model.line(permissionsGranted: true, downloading: false, modelReady: true)
+        XCTAssertEqual(line.title, "Make it yours.")
+        XCTAssertTrue(line.text.contains("names and phrases"))
+        XCTAssertFalse(line.text.contains("!"), "plain, calm copy")
+        XCTAssertEqual(model.mood(downloading: false, modelReady: true, permissionsGranted: true), .happy(.down))
+    }
+
+    func testBothSwitchesOffChangesTheLineAndTheLook() {
+        let model = OnboardingModel(step: .personalize, keys: .defaults, isSnapshot: true)
+        model.toggleLearning(.words)
+        XCTAssertEqual(model.mood(downloading: false, modelReady: true, permissionsGranted: true), .happy(.down),
+                       "one switch on is still something to learn")
+        model.toggleLearning(.phrases)
+        XCTAssertEqual(model.draftLearning, [])
+        XCTAssertEqual(model.mood(downloading: false, modelReady: true, permissionsGranted: true), .curious(.down))
+        let line = model.line(permissionsGranted: true, downloading: false, modelReady: true)
+        XCTAssertTrue(line.text.contains("Settings"), "it says where to change your mind")
+        XCTAssertFalse(line.text.contains("!"))
+    }
+
+    func testTheSeedRule() {
+        XCTAssertTrue(OnboardingModel.phraseLearningStartsOn(firstRun: true, reachedBefore: false), "a new user")
+        XCTAssertFalse(OnboardingModel.phraseLearningStartsOn(firstRun: true, reachedBefore: true),
+                       "they already saw the switch: its state is their choice")
+        XCTAssertFalse(OnboardingModel.phraseLearningStartsOn(firstRun: false, reachedBefore: false),
+                       "a finished tour shown again never flips it")
+    }
+
+    func testANewUserFindsPhraseLearningOnAndItIsSaved() {
+        let (prefs, defaults) = makePreferences()
+        XCTAssertFalse(prefs.learnPhrases, "off until the step is reached")
+        let model = OnboardingModel.forApp(preferences: prefs, keys: .defaults)
+        walk(model, to: .model)
+        XCTAssertFalse(prefs.learnPhrases, "nothing is switched on before they see it")
+        model.go(to: .personalize)
+        XCTAssertTrue(model.learns(.phrases))
+        XCTAssertTrue(model.learns(.words))
+        let reloaded = Preferences(defaults: defaults)
+        XCTAssertTrue(reloaded.learnPhrases)
+        XCTAssertTrue(reloaded.learnVocabulary)
+    }
+
+    func testTheSwitchesWriteThePreferencesAtOnce() {
+        let (prefs, defaults) = makePreferences()
+        let model = OnboardingModel.forApp(preferences: prefs, keys: .defaults)
+        walk(model, to: .personalize)
+        model.toggleLearning(.words)
+        model.toggleLearning(.phrases)
+        XCTAssertFalse(model.learns(.words))
+        XCTAssertFalse(model.learns(.phrases))
+        let reloaded = Preferences(defaults: defaults)
+        XCTAssertFalse(reloaded.learnVocabulary)
+        XCTAssertFalse(reloaded.learnPhrases)
+        model.toggleLearning(.phrases)
+        XCTAssertTrue(Preferences(defaults: defaults).learnPhrases)
+    }
+
+    func testTurningItOffSticksThroughBackAndForth() {
+        let (prefs, _) = makePreferences()
+        let model = OnboardingModel.forApp(preferences: prefs, keys: .defaults)
+        walk(model, to: .personalize)
+        model.toggleLearning(.phrases)
+        model.go(to: .model)
+        model.go(to: .personalize)
+        XCTAssertFalse(prefs.learnPhrases)
+        model.go(to: .tryIt)
+        model.go(to: .personalize)
+        XCTAssertFalse(prefs.learnPhrases)
+    }
+
+    func testTurningItOffSticksThroughARelaunch() {
+        let (prefs, defaults) = makePreferences()
+        let model = OnboardingModel.forApp(preferences: prefs, keys: .defaults)
+        walk(model, to: .personalize)
+        model.toggleLearning(.phrases)
+
+        // macOS's "Quit & Reopen", or a crash: the tour opens on this step again.
+        let relaunched = OnboardingModel.forApp(preferences: Preferences(defaults: defaults), keys: .defaults)
+        XCTAssertEqual(relaunched.step, .personalize)
+        XCTAssertFalse(relaunched.learns(.phrases))
+        relaunched.go(to: .model)
+        relaunched.go(to: .personalize)
+        XCTAssertFalse(Preferences(defaults: defaults).learnPhrases, "the earlier choice is kept")
+    }
+
+    func testAResumedTourThatHadNotReachedTheStepStillStartsItOn() {
+        let (prefs, defaults) = makePreferences()
+        prefs.tourProgress = OnboardingResumePoint(step: .permissions, furthest: .model).progress
+        let model = OnboardingModel.forApp(preferences: Preferences(defaults: defaults), keys: .defaults)
+        walk(model, to: .personalize)
+        XCTAssertTrue(Preferences(defaults: defaults).learnPhrases)
+    }
+
+    func testSomeoneWhoFinishedSetupBeforeKeepsPhraseLearningOff() {
+        let (prefs, defaults) = makePreferences()
+        prefs.hasCompletedOnboarding = true
+        // About › Show Welcome Tour.
+        let model = OnboardingModel.forApp(preferences: prefs, keys: .defaults)
+        walk(model, to: .personalize)
+        XCTAssertFalse(model.learns(.phrases))
+        XCTAssertFalse(Preferences(defaults: defaults).learnPhrases)
+        XCTAssertNil(defaults.object(forKey: Preferences.Keys.learnPhrases), "nothing written on their behalf")
+        // Their own click still counts.
+        model.toggleLearning(.phrases)
+        XCTAssertTrue(Preferences(defaults: defaults).learnPhrases)
+    }
+
+    func testSnapshotsAndBareModelsWriteNothing() {
+        let model = OnboardingModel(step: .model, keys: .defaults, isSnapshot: true)
+        XCTAssertNil(model.learningPreferences)
+        model.go(to: .personalize)
+        XCTAssertEqual(model.draftLearning, [.words, .phrases], "drawn as a new user sees it")
+        model.toggleLearning(.words)
+        XCTAssertEqual(model.draftLearning, [.phrases])
+        XCTAssertFalse(model.learns(.words))
+    }
+
+    func testEscapeGoesBackAndTheBunnyStaysInItsCorner() {
+        XCTAssertTrue(OnboardingNavigationKey.isBack(keyCode: OnboardingNavigationKey.escape, modifiers: [],
+                                                     step: .personalize))
+        XCTAssertFalse(OnboardingModel.travels(from: .model, to: .personalize))
+        XCTAssertFalse(OnboardingModel.travels(from: .personalize, to: .tryIt))
+    }
+
+    func testARelaunchCanOpenOnTheStep() {
+        let point = OnboardingResumePoint(TourProgress(step: OnboardingStep.personalize.rawValue,
+                                                       furthest: OnboardingStep.personalize.rawValue))
+        XCTAssertEqual(point, OnboardingResumePoint(step: .personalize, furthest: .personalize))
+    }
+}
+
 /// Writes review renders of every onboarding step (light and dark) and a mood gallery when
 /// TABBIT_ONBOARDING_RENDER names a folder (pass it to xcodebuild as TEST_RUNNER_TABBIT_ONBOARDING_RENDER).
 @MainActor
@@ -442,6 +599,17 @@ final class OnboardingRenderTests: XCTestCase {
             ("3-brain-ready", {
                 let model = OnboardingModel(step: .model, keys: .defaults, isSnapshot: true)
                 model.modelStateOverride = .installed
+                return model
+            }),
+            ("3c-make-it-yours", { OnboardingModel(step: .personalize, keys: .defaults, isSnapshot: true) }),
+            ("3c-make-it-yours-phrases-off", {
+                let model = OnboardingModel(step: .personalize, keys: .defaults, isSnapshot: true)
+                model.toggleLearning(.phrases)
+                return model
+            }),
+            ("3c-make-it-yours-both-off", {
+                let model = OnboardingModel(step: .personalize, keys: .defaults, isSnapshot: true)
+                model.draftLearning = []
                 return model
             }),
         ]

@@ -152,6 +152,8 @@ struct CompletionRequest {
     var context: String?
     /// Learned names and acronyms the model should prefer.
     var vocabulary: [String]
+    /// Learned and added phrases (`PhraseStore`), oldest first. The prompt names the newest few.
+    var phrases: [String] = []
     /// Maximum number of words to suggest.
     var maxWords: Int
     var appName: String

@@ -4,7 +4,7 @@ import Observation
 import SwiftUI
 
 enum OnboardingStep: Int, CaseIterable {
-    case welcome, name, permissions, model, tryIt, done
+    case welcome, name, permissions, model, personalize, tryIt, done
 
     var next: OnboardingStep? { OnboardingStep(rawValue: rawValue + 1) }
     var previous: OnboardingStep? { OnboardingStep(rawValue: rawValue - 1) }
@@ -16,6 +16,7 @@ enum OnboardingStep: Int, CaseIterable {
         case .name: return "Your name"
         case .permissions: return "Permissions"
         case .model: return "Brain"
+        case .personalize: return "Make it yours"
         case .tryIt: return "Practice"
         case .done: return "All set"
         }
@@ -27,6 +28,22 @@ enum OnboardingModelChoice {
     static func recommended(in catalog: [ModelEntry]) -> ModelEntry? {
         let local = catalog.filter { $0.provider == .llama }
         return local.first(where: \.recommended) ?? local.first
+    }
+}
+
+/// What the "Make it yours" step offers to learn from your own writing.
+enum LearningKind: CaseIterable {
+    /// Names, acronyms and other words a dictionary does not know (`Preferences.learnVocabulary`).
+    case words
+    /// Sentences you type again and again (`Preferences.learnPhrases`).
+    case phrases
+
+    /// The switch's name, as Settings shows it too.
+    var title: String {
+        switch self {
+        case .words: return "Learn names and acronyms"
+        case .phrases: return "Learn my phrases"
+        }
     }
 }
 
@@ -151,6 +168,14 @@ final class OnboardingModel {
     /// Called for the tour's sound moments. The window controller plays them (`TourSounds`); tests and review
     /// renders leave it nil and stay silent.
     @ObservationIgnored var onSound: ((TourSoundEvent) -> Void)?
+    /// Where the "Make it yours" switches read and write. nil for review renders, previews and bare test
+    /// models: they show `draftLearning` and write nothing.
+    @ObservationIgnored private(set) var learningPreferences: Preferences?
+    /// True when someone is setting Tabbit up for the first time (the tour was unfinished when the app opened
+    /// it). Only then does "Learn my phrases" start on; a finished tour shown again keeps the choice made.
+    @ObservationIgnored private(set) var isFirstRun = false
+    /// The "Make it yours" switches on a model with no preferences behind it: both on, as a new user sees them.
+    var draftLearning: Set<LearningKind> = [.words, .phrases]
     @ObservationIgnored private var hasGreetedReturn = false
 
     @ObservationIgnored private var reactionGeneration = 0
@@ -186,6 +211,8 @@ final class OnboardingModel {
         let model = OnboardingModel(step: resume?.step ?? .welcome, furthest: resume?.furthest, keys: keys,
                                     name: preferences.userName)
         model.isResumed = resume != nil
+        model.learningPreferences = preferences
+        model.isFirstRun = !preferences.hasCompletedOnboarding
         model.onProgress = { [weak preferences] step, furthest in
             guard let preferences, !preferences.hasCompletedOnboarding, step != .done else { return }
             preferences.tourProgress = OnboardingResumePoint(step: step, furthest: furthest).progress
@@ -229,8 +256,10 @@ final class OnboardingModel {
         isGreeting = false
         keys = isSnapshot ? keys : Self.currentKeys()
         if newStep == .tryIt { script.start(script.isFinished ? .word : script.lesson) }
+        let reachedBefore = newStep.rawValue <= furthest.rawValue
         step = newStep
         if newStep.rawValue > furthest.rawValue { furthest = newStep }
+        if newStep == .personalize { seedPhraseLearning(reachedBefore: reachedBefore) }
         onProgress?(step, furthest)
         // Moving on gets a very soft tick; arriving at the end gets the finale. Going back is silent.
         if forward { onSound?(newStep == .done ? .finale : .stepForward) }
@@ -274,6 +303,54 @@ final class OnboardingModel {
     /// Escape, they stay put on the last step: the tour is finished by then.
     func canJump(to target: OnboardingStep) -> Bool {
         step != .done && target != step && target.rawValue <= furthest.rawValue
+    }
+
+    // MARK: Make it yours
+
+    /// Whether arriving at "Make it yours" turns "Learn my phrases" on. Only on someone's first set-up, and
+    /// only the first time they get there: once they have seen the switch, what it shows is their choice, even
+    /// after a relaunch (the furthest step is saved with the tour). People who set Tabbit up before phrases
+    /// existed never pass here as a first run, so their phrase learning stays off until they turn it on.
+    static func phraseLearningStartsOn(firstRun: Bool, reachedBefore: Bool) -> Bool {
+        firstRun && !reachedBefore
+    }
+
+    private func seedPhraseLearning(reachedBefore: Bool) {
+        guard !isSnapshot, let learningPreferences,
+              Self.phraseLearningStartsOn(firstRun: isFirstRun, reachedBefore: reachedBefore) else { return }
+        learningPreferences.learnPhrases = true
+    }
+
+    /// Whether the switch for `kind` is on: the saved preference, or the draft on a model without one.
+    func learns(_ kind: LearningKind) -> Bool {
+        guard let learningPreferences else { return draftLearning.contains(kind) }
+        switch kind {
+        case .words: return learningPreferences.learnVocabulary
+        case .phrases: return learningPreferences.learnPhrases
+        }
+    }
+
+    /// Flips a "Make it yours" switch and saves it at once, so the choice survives a relaunch. The bunny
+    /// perks up when it may learn something, and flicks an ear when it may not.
+    func toggleLearning(_ kind: LearningKind) {
+        let isOn = !learns(kind)
+        if let learningPreferences {
+            switch kind {
+            case .words: learningPreferences.learnVocabulary = isOn
+            case .phrases: learningPreferences.learnPhrases = isOn
+            }
+        } else if isOn {
+            draftLearning.insert(kind)
+        } else {
+            draftLearning.remove(kind)
+        }
+        guard !isSnapshot else { return }
+        if isOn {
+            play(.bounce)
+            flash(.happy(.down), for: 1.2)
+        } else {
+            play(.twitch)
+        }
     }
 
     // MARK: Name
@@ -523,6 +600,9 @@ final class OnboardingModel {
         case .model:
             if downloading { return .munching }
             return modelReady ? .happy() : .curious(.down)
+        case .personalize:
+            // looking down at the two switches, pleased while it may learn something
+            return LearningKind.allCases.contains(where: learns) ? .happy(.down) : .curious(.down)
         case .tryIt:
             return script.tonesOpen ? .curious(.down) : .curious(.downRight)
         case .done:
@@ -605,8 +685,9 @@ final class OnboardingModel {
                 return BubbleLine(title: firstName.isEmpty ? "Both on. Thank you!" : "Both on. Thanks, \(firstName)!",
                                   text: "Now I can see where you’re typing.")
             }
+            // Not "I never keep what you write": learned words and phrases are kept, on this Mac.
             return BubbleLine(title: nil,
-                              text: "First, two switches in System Settings, so I can see where you type. I\u{00A0}never keep what you write.")
+                              text: "First, two switches in System Settings, so I can see where you type. What you write stays on your\u{00A0}Mac.")
         case .model:
             if downloading {
                 return BubbleLine(text: "Munching on my brain… Keep going, it finishes in the background.")
@@ -615,6 +696,13 @@ final class OnboardingModel {
                 return BubbleLine(text: "Brain installed. I feel smarter already.")
             }
             return BubbleLine(text: "Now give me a brain. It runs right here on your Mac, so your words never leave it.")
+        case .personalize:
+            if !LearningKind.allCases.contains(where: learns) {
+                return BubbleLine(title: "Make it yours.",
+                                  text: "No problem. I’ll stick to what I know, and you can change this in Settings.")
+            }
+            return BubbleLine(title: "Make it yours.",
+                              text: "I can learn the names and phrases you use often, so my guesses sound like you.")
         case .tryIt:
             return lessonLine
         case .done:

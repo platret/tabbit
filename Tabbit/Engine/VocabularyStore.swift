@@ -4,7 +4,7 @@ import os
 /// Names, acronyms and product names the user types that the dictionary does not know.
 /// A word is learned once the user has typed the same word twice; learned words go into prompts
 /// and are never "fixed". Sightings stay in memory for the session; learned words are stored in
-/// `Preferences.learnedWords` (the only words Tabbit ever stores).
+/// `Preferences.learnedWords` (with `Preferences.learnedPhrases` and the user's name, the only text Tabbit stores).
 @MainActor
 final class VocabularyStore {
     static let maximumWords = 500

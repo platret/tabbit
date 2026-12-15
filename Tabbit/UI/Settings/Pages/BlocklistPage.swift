@@ -63,24 +63,6 @@ private struct BlockedAppRow: View {
     }
 }
 
-private struct RemoveButton: View {
-    var label: String
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "trash")
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.destructive)
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(label)
-        .accessibilityLabel(label)
-    }
-}
-
 /// "+ Add Application…": apps that are running now, or any app chosen from /Applications.
 private struct AddApplicationMenu: View {
     var onAdd: (BlockedApp) -> Void

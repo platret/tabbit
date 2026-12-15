@@ -28,7 +28,7 @@ struct OnboardingStage: Equatable {
             return OnboardingStage(bunnyCenter: CGPoint(x: 196, y: 236), bunnyScale: 0.98,
                                    bubbleOrigin: CGPoint(x: 332, y: 116), bubbleWidth: 350,
                                    tail: .leading, tailOffset: 70, titleSize: 26)
-        case .permissions, .model, .tryIt:
+        case .permissions, .model, .personalize, .tryIt:
             return OnboardingStage(bunnyCenter: CGPoint(x: 90, y: 96), bunnyScale: 0.5,
                                    bubbleOrigin: CGPoint(x: 160, y: 52), bubbleWidth: 440,
                                    tail: .leading, tailOffset: 38, titleSize: 22)
@@ -57,8 +57,9 @@ struct OnboardingStage: Equatable {
     var floor: CGPoint { CGPoint(x: bunnyCenter.x + bunnySize * 0.01, y: bunnyCenter.y + bunnySize * 0.47) }
 }
 
-/// First run, made fun: the bunny greets you, asks your name, asks for its two permissions, gets a brain, lets you practise
-/// every key in a scripted playground and shows where it lives. It talks you through all of it.
+/// First run, made fun: the bunny greets you, asks your name, asks for its two permissions, gets a brain, asks
+/// what it may learn from your writing, lets you practise every key in a scripted playground and shows where it
+/// lives. It talks you through all of it.
 struct OnboardingView: View {
     var onFinish: () -> Void = {}
     @State private var model: OnboardingModel
@@ -227,6 +228,7 @@ struct OnboardingView: View {
         case .permissions: PermissionsContent(permissions: permissions, grantedOverride: model.grantedOverride,
                                               restartOverride: model.restartOverride)
         case .model: BrainContent(stateOverride: model.modelStateOverride)
+        case .personalize: PersonalizeContent(model: model)
         case .tryIt: PlaygroundView(model: model)
         case .done: DoneContent(keys: model.keys, firstName: model.firstName)
         }
@@ -290,7 +292,7 @@ struct OnboardingView: View {
         case .welcome: return "Let’s go"
         case .name: return "Continue"
         case .permissions: return "Continue"
-        case .model, .tryIt: return "Continue"
+        case .model, .personalize, .tryIt: return "Continue"
         case .done: return "Start using \(Brand.name)"
         }
     }

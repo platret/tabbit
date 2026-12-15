@@ -35,6 +35,12 @@ final class CompletionEngine {
         let prefixTail: String
         /// For typo fixes: the misspelled word without its separator.
         let typoWord: String?
+        /// For completions offered straight from a learned phrase: that phrase. Undoing one stops the phrase
+        /// from being offered again this session.
+        var phrase: String? = nil
+        /// On the copy kept for undo: the sentences that accept finished and queued for learning. Undoing the accept
+        /// takes them all back, even when the sentence tracker can no longer follow the edit.
+        var queuedSentences: [String] = []
         var isShownRecorded: Bool
 
         var isTypo: Bool { typoWord != nil }
@@ -46,6 +52,7 @@ final class CompletionEngine {
     }
 
     private static let maximumPendingWords = 64
+    private static let maximumPendingSentences = 8
 
     private let preferences: Preferences
     private let keyMonitor: KeyMonitoring
@@ -56,6 +63,7 @@ final class CompletionEngine {
     private let contextCache: ContextCache?
     private let stats: StatsRecording
     private let vocabulary: VocabularyStore
+    private let phrases: PhraseStore
     private let typoDetector: TypoDetector
     private let timing: Timing
     private let logger = Logger(subsystem: Brand.bundleID, category: "Engine")
@@ -68,6 +76,10 @@ final class CompletionEngine {
     private var wordTracker = TypedWordTracker()
     /// Words the user finished typing, counted once the next snapshot shows the field is eligible.
     private var pendingTypedWords: [String] = []
+    private var sentenceTracker = TypedSentenceTracker()
+    /// Sentences the user finished, offered to phrase learning once the next snapshot shows the field is eligible
+    /// and nothing can still change them (a typo fix on offer, an accept the undo key could take back).
+    private var pendingSentences: [String] = []
     /// Text the last keystroke or insertion puts before the caret; a request waits until the field shows it.
     private var expectedTail: String?
     /// Lower-cased words whose typo fix the user dismissed this session.
@@ -89,6 +101,7 @@ final class CompletionEngine {
         context: ContextProviding?,
         stats: StatsRecording,
         vocabulary: VocabularyStore,
+        phrases: PhraseStore? = nil,
         typoDetector: TypoDetector? = nil,
         timing: Timing = Timing()
     ) {
@@ -103,6 +116,7 @@ final class CompletionEngine {
         }
         self.stats = stats
         self.vocabulary = vocabulary
+        self.phrases = phrases ?? PhraseStore(preferences: preferences)
         self.typoDetector = typoDetector ?? TypoDetector(spellChecker: SystemSpellChecker.shared)
         self.timing = timing
         self.undoHistory = UndoHistory(lifetime: timing.undoLifetime)
@@ -136,7 +150,8 @@ final class CompletionEngine {
         let intent = KeyClassifier.intent(of: key, acceptWord: preferences.acceptWordKey, acceptAll: preferences.acceptAllKey)
         let undoRequested = KeyClassifier.matches(key, preferences.undoKey) && undoHistory.canUndo(at: Date())
         let plan = KeyPolicy.plan(for: intent, showing: shownSuggestion, undoRequested: undoRequested)
-        trackTyping(intent, plan: plan)
+        trackTyping(key, intent: intent, plan: plan)
+        trackSentences(key, intent: intent, plan: plan)
 
         switch plan {
         case .acceptNextWord, .acceptAll, .undo:
@@ -155,6 +170,9 @@ final class CompletionEngine {
             advance(by: typed)
         case .dismiss:
             dismissSuggestion()
+            // No request follows to show the field is still eligible, and the next one may read another field
+            // (⌘L, ⌃Tab, a message sent with ⌘Return): what was typed so far is not counted.
+            dropPendingText()
         case .restart:
             dismissSuggestion()
             expectedTail = intent.typedText
@@ -170,7 +188,7 @@ final class CompletionEngine {
         return ShownSuggestion(remaining: active.progress.remaining, isTypo: active.isTypo)
     }
 
-    private func trackTyping(_ intent: KeyIntent, plan: KeyPlan) {
+    private func trackTyping(_ key: KeyStroke, intent: KeyIntent, plan: KeyPlan) {
         switch (intent, plan) {
         case (_, .acceptNextWord), (_, .acceptAll), (_, .undo):
             wordTracker.reset()
@@ -179,12 +197,59 @@ final class CompletionEngine {
             if pendingTypedWords.count > Self.maximumPendingWords {
                 pendingTypedWords.removeFirst(pendingTypedWords.count - Self.maximumPendingWords)
             }
+        case (.deleteBackward, _) where KeyClassifier.deletesMoreThanOneCharacter(key):
+            wordTracker.reset()
         case (.deleteBackward, _):
             wordTracker.deleteBackward()
         case (.escape, _):
             break
         default:
             wordTracker.reset()
+        }
+    }
+
+    /// Follows the sentence being written. Accepts and undos are followed where they change the text
+    /// (`accept`, `undoLastAccept`), so a sentence finished with Tabbit's help still counts.
+    private func trackSentences(_ key: KeyStroke, intent: KeyIntent, plan: KeyPlan) {
+        switch (intent, plan) {
+        case (_, .acceptNextWord), (_, .acceptAll), (_, .undo):
+            break
+        case (.text(let text), _):
+            queueSentences(sentenceTracker.type(text))
+        case (.deleteBackward, _) where !KeyClassifier.deletesMoreThanOneCharacter(key):
+            sentenceTracker.deleteBackward()
+        case (.escape, _):
+            break
+        case _ where KeyClassifier.endsLine(key) && plan != .dismiss:
+            if let line = sentenceTracker.finishLine() { queueSentences([line]) }
+        default:
+            // Arrows, paste, ⌥Delete and shortcuts (⌘Return too: no request follows to check the field it sent from):
+            // the text around the caret is no longer what was typed.
+            sentenceTracker.abandon()
+        }
+    }
+
+    /// Follows a typo fix or an undo. When it reached back into a sentence that is still waiting to be learned
+    /// from, that sentence is replaced by the one the edit leaves behind. An undo also passes the sentences the
+    /// accept it takes back had queued (`takingBack`); they are dropped whether or not the tracker could follow.
+    /// Returns the sentences the edit finished.
+    @discardableResult
+    private func applySentenceEdit(removing count: Int, with text: String, takingBack queued: [String] = []) -> [String] {
+        let edit = sentenceTracker.replaceEnd(removing: count, with: text)
+        var takenBack = queued
+        if let reopened = edit.reopened, !takenBack.contains(reopened) { takenBack.append(reopened) }
+        for sentence in takenBack {
+            if let index = pendingSentences.lastIndex(of: sentence) { pendingSentences.remove(at: index) }
+        }
+        queueSentences(edit.finished)
+        return edit.finished
+    }
+
+    private func queueSentences(_ sentences: [String]) {
+        guard !sentences.isEmpty else { return }
+        pendingSentences += sentences
+        if pendingSentences.count > Self.maximumPendingSentences {
+            pendingSentences.removeFirst(pendingSentences.count - Self.maximumPendingSentences)
         }
     }
 
@@ -205,7 +270,9 @@ final class CompletionEngine {
         switch current.kind {
         case .typo(let fix):
             let word = current.typoWord
-            undoHistory.record(.typo(fix), snapshot: current, sessionID: current.id, at: Date())
+            var accepted = current
+            accepted.queuedSentences = applySentenceEdit(removing: fix.original.count, with: fix.corrected)
+            undoHistory.record(.typo(fix), snapshot: accepted, sessionID: current.id, at: Date())
             onAccepted?()
             cancelPendingWork()
             endSession(declined: false)
@@ -218,7 +285,9 @@ final class CompletionEngine {
             guard !chunk.isEmpty else { return }
             var accepted = current
             accepted.progress = progress
+            accepted.queuedSentences = sentenceTracker.type(chunk)
             undoHistory.record(.completion(chunk), snapshot: accepted, sessionID: current.id, at: Date())
+            queueSentences(accepted.queuedSentences)
             onAccepted?()
             active?.progress = progress
             DispatchQueue.main.async { [weak self] in
@@ -232,6 +301,8 @@ final class CompletionEngine {
         dismissSuggestion()
         wordTracker.reset()
         pendingTypedWords.removeAll()
+        sentenceTracker.reset()
+        pendingSentences.removeAll()
         expectedTail = nil
     }
 
@@ -240,6 +311,7 @@ final class CompletionEngine {
     private func insertAccepted(_ chunk: String, into field: FieldSnapshot, suggestionID: UUID) {
         guard inserter.insert(chunk, into: field) else {
             logger.error("Could not insert the accepted text")
+            sentenceTracker.abandon()
             forgetUndo()
             if active?.id == suggestionID { endSession() }
             return
@@ -260,6 +332,7 @@ final class CompletionEngine {
         guard inserter.deleteBackward(fix.original.count, in: field),
               inserter.insert(fix.corrected, into: field) else {
             logger.error("Could not apply a typo fix")
+            sentenceTracker.abandon()
             forgetUndo()
             return
         }
@@ -282,6 +355,8 @@ final class CompletionEngine {
         // The live suggestion if it is still the one the accept came from (keeps text streamed since).
         var suggestion = active.flatMap { $0.id == entry.sessionID ? $0 : nil } ?? entry.snapshot
         endSession(declined: false)
+        applySentenceEdit(removing: entry.edit.inserted.count, with: entry.edit.restored,
+                          takingBack: entry.snapshot.queuedSentences)
         let tails = Self.undoTails(for: entry.edit, suggestion: suggestion)
         if case .completion(let chunk) = entry.edit, !suggestion.progress.giveBack(chunk) {
             logger.error("The undone text is not part of the suggestion")
@@ -321,7 +396,7 @@ final class CompletionEngine {
             if generation == undoGeneration { forgetUndo() }
             return
         }
-        recordUndone(edit, word: suggestion.typoWord, app: field.appName)
+        recordUndone(edit, suggestion: suggestion, app: field.appName)
 
         let staleTail = tails.before == tails.after ? nil : tails.before
         guard let updated = await undoSnapshot(pid: pid, endingWith: tails.after, unlike: staleTail, generation: generation),
@@ -356,15 +431,18 @@ final class CompletionEngine {
         return nil
     }
 
-    private func recordUndone(_ edit: AcceptedEdit, word: String?, app: String) {
+    private func recordUndone(_ edit: AcceptedEdit, suggestion: ActiveSuggestion, app: String) {
         let undoStats = stats as? StatsUndoRecording
         switch edit {
         case .completion:
             undoStats?.recordAcceptUndone(words: edit.wordCount, keystrokesSaved: edit.keystrokesSaved, app: app)
+            // The phrase came up where the user did not want it: stop offering it for the rest of the session.
+            // The ghost text still comes back below, like any undo, so the accept key can take it after all.
+            if let phrase = suggestion.phrase { phrases.suppress(phrase) }
         case .typo:
             undoStats?.recordTypoUndone(app: app)
             // The user meant the word as typed: it may be a name worth learning after all.
-            if let word { vocabulary.unsuppress(word) }
+            if let word = suggestion.typoWord { vocabulary.unsuppress(word) }
         }
     }
 
@@ -405,6 +483,7 @@ final class CompletionEngine {
         cancelPendingWork()
         guard preferences.isActive else {
             pendingTypedWords.removeAll()
+            pendingSentences.removeAll()
             return
         }
         let generation = generation
@@ -428,33 +507,63 @@ final class CompletionEngine {
         // Cheap check first, so blocked apps (terminals) are never even read.
         if let app = focus.frontmostApp(), app.bundleID == Brand.bundleID || preferences.isBlocked(bundleID: app.bundleID) {
             pendingTypedWords.removeAll()
+            pendingSentences.removeAll()
             return
         }
-        guard let field = await settledSnapshot(generation: generation) else { return }
+        guard let field = await settledSnapshot(generation: generation) else {
+            // Unreadable (or never caught up), so not known to be eligible. A later request may well read another
+            // field, e.g. after ⌘T from a blocked site whose field was slow to answer.
+            if isCurrent(generation) { dropPendingText() }
+            return
+        }
         if let rejection = RequestGate.eligibility(of: field, preferences: preferences) {
             pendingTypedWords.removeAll()
+            pendingSentences.removeAll()
             logger.debug("No suggestion: \(rejection.rawValue, privacy: .public)")
             return
         }
         flushTypedWords(app: field.appName)
         if let rejection = RequestGate.suggestionRejection(for: field) {
+            flushSentences()
             logger.debug("No suggestion: \(rejection.rawValue, privacy: .public)")
             return
         }
 
         if preferences.fixTypos,
            let match = typoDetector.fix(prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
-                                        vocabulary: vocabulary.words, declined: declinedTypos) {
+                                        vocabulary: vocabulary.words + phrases.terms, declined: declinedTypos) {
+            // The sentences wait: accepting the fix changes the one just finished ("… tomorow. " → "… tomorrow. "),
+            // and the misspelled version must not count towards learning it.
             showTypo(match, in: field)
             return
         }
+        flushSentences()
+        // A learned phrase is known for sure: offer it at once, even with no model loaded.
+        if showPhrase(for: field) { return }
         await streamCompletion(for: field, generation: generation)
     }
+
+    /// The rest of the learned phrase the user is typing, through the same path as a model's suggestion (so the
+    /// accept keys, undo and statistics treat it the same). False when no phrase fits.
+    private func showPhrase(for field: FieldSnapshot) -> Bool {
+        guard let match = phrases.continuation(forPrefix: field.textBeforeCaret),
+              let cleaned = CompletionCleaner.clean(match.rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+                                                    maxWords: maxSuggestionWords),
+              showCompletion(cleaned.text, requestedFor: field, phrase: match.phrase) != nil else { return false }
+        // Nothing streams after this, so it counts as shown right away.
+        recordShownIfNeeded()
+        return true
+    }
+
+    private var maxSuggestionWords: Int { min(max(preferences.suggestionLength, 1), 10) }
 
     /// A snapshot that already contains the last keystroke, or nil if the field never caught up.
     private func settledSnapshot(generation: Int) async -> FieldSnapshot? {
         for attempt in 0...timing.resyncAttempts {
             guard isCurrent(generation), let field = focus.snapshot() else { return nil }
+            // Secure fields are never read, so the typed text never shows up in them. Hand the snapshot over at once
+            // so the eligibility check turns it down and drops what was typed there.
+            if field.isSecure { return field }
             guard let expected = expectedTail, !TextRules.text(field.textBeforeCaret, endsWith: expected) else {
                 return field
             }
@@ -466,6 +575,13 @@ final class CompletionEngine {
         return nil
     }
 
+    /// Forgets the words and sentences waiting for a request to show their field is eligible.
+    private func dropPendingText() {
+        pendingTypedWords.removeAll()
+        pendingSentences.removeAll()
+    }
+
+    /// Counts and learns from the words the user typed, now that the field is known to be eligible.
     private func flushTypedWords(app: String) {
         guard !pendingTypedWords.isEmpty else { return }
         stats.recordTypedWords(pendingTypedWords.count, app: app)
@@ -473,6 +589,17 @@ final class CompletionEngine {
             vocabulary.observe(typedWord: word)
         }
         pendingTypedWords.removeAll()
+    }
+
+    /// Learns from the sentences the user finished, now that the field is known to be eligible. Not while the undo
+    /// key could still take an accept back: the sentence it finished would then be one the user rejected. They are
+    /// learned from at the next request after that.
+    private func flushSentences() {
+        guard !pendingSentences.isEmpty, !undoHistory.canUndo(at: Date()) else { return }
+        for sentence in pendingSentences {
+            phrases.observe(sentence: sentence)
+        }
+        pendingSentences.removeAll()
     }
 
     private func showTypo(_ match: TypoMatch, in field: FieldSnapshot) {
@@ -494,10 +621,10 @@ final class CompletionEngine {
         let context = await contextIfEnabled(for: field)
         guard isCurrent(generation) else { return }
 
-        let maxWords = min(max(preferences.suggestionLength, 1), 10)
+        let maxWords = maxSuggestionWords
         let request = CompletionRequest(
             prefix: field.textBeforeCaret, suffix: field.textAfterCaret, context: context,
-            vocabulary: vocabulary.words, maxWords: maxWords, appName: field.appName,
+            vocabulary: vocabulary.words, phrases: phrases.phrases, maxWords: maxWords, appName: field.appName,
             writerName: preferences.userName
         )
         var raw = ""
@@ -533,7 +660,7 @@ final class CompletionEngine {
     }
 
     /// Shows the first useful text, unless the field changed while the model was thinking.
-    private func showCompletion(_ text: String, requestedFor field: FieldSnapshot) -> UUID? {
+    private func showCompletion(_ text: String, requestedFor field: FieldSnapshot, phrase: String? = nil) -> UUID? {
         guard let current = focus.snapshot(), current.pid == field.pid, current.caretRect != nil,
               TextRules.sameEnding(current.textBeforeCaret, field.textBeforeCaret) else {
             logger.debug("Dropped a suggestion for text that has changed")
@@ -544,7 +671,7 @@ final class CompletionEngine {
         active = ActiveSuggestion(
             id: suggestion.id, kind: .completion, progress: SuggestionProgress(text: text), field: current,
             prefixTail: String(current.textBeforeCaret.suffix(TextRules.comparisonLength)),
-            typoWord: nil, isShownRecorded: false
+            typoWord: nil, phrase: phrase, isShownRecorded: false
         )
         presenter.show(suggestion, for: current)
         return suggestion.id

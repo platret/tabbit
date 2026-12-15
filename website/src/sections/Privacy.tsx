@@ -17,7 +17,7 @@ import "./Privacy.css";
 
 const FACTS: { k: string; v: string }[] = [
   { k: "Runs on the chip", v: "Apple silicon does the thinking. There is no GPU server somewhere else." },
-  { k: "Held in memory", v: "Your sentence lives in memory while you write. Nothing is written to disk." },
+  { k: "Held in memory", v: "Your sentence lives in memory while you write. Only learned words and phrases are saved, on this Mac." },
   { k: "Online twice", v: "Once to fetch the model you pick, and when it starts, to check for updates." },
   { k: "Open source", v: "Every line is on GitHub, so you can read exactly what it does." },
 ];
@@ -112,7 +112,7 @@ export function Privacy() {
           id="privacy-title"
           align="center"
           title={["Nothing you type leaves your Mac."]}
-          lead="No account, no analytics, no cloud. The model reads the sentence you are in, offers the next words, and lets them go. There is no server to send them to."
+          lead="No account, no analytics, no cloud. The model reads the sentence you are in, offers the next words, and lets them go. The words and phrases it learns stay on this Mac. There is no server to send them to."
           className="privacy__head"
         />
 

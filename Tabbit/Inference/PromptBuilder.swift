@@ -13,6 +13,8 @@ struct PromptBuilder {
     var maxContextCharacters = 1200
     var maxSuffixCharacters = 160
     var maxVocabularyTerms = 40
+    /// The newest phrases named in the header. Few, because each is a whole sentence.
+    var maxPhrases = 8
     /// A trailing partial word longer than this is left alone instead of being healed.
     var maxHealingCharacters = 24
 
@@ -54,6 +56,13 @@ struct PromptBuilder {
         let terms = Self.uniqueTerms(request.vocabulary).prefix(maxVocabularyTerms)
         if !terms.isEmpty {
             lines.append("Names and terms the writer uses: " + terms.joined(separator: ", ") + ".")
+        }
+
+        // Stored order, newest last: the list only changes when a phrase is learned or removed, so the header
+        // (and the KV cache behind it) stays the same while the user types.
+        let phrases = Self.uniqueTerms(request.phrases.map(Self.promptSafePhrase)).suffix(maxPhrases)
+        if !phrases.isEmpty {
+            lines.append("Phrases the writer often uses: " + phrases.map { "\"\($0)\"" }.joined(separator: "; ") + ".")
         }
 
         let suffix = Self.sameLineSuffix(request.suffix, maxCharacters: maxSuffixCharacters)
@@ -129,6 +138,12 @@ struct PromptBuilder {
     private static func sameLineSuffix(_ suffix: String, maxCharacters: Int) -> String {
         let line = suffix.prefix { !$0.isNewline }.trimmingCharacters(in: .whitespaces)
         return truncated(line, to: maxCharacters)
+    }
+
+    /// One line, no straight double quotes (they would end the quoting early), at most a phrase's length.
+    static func promptSafePhrase(_ phrase: String) -> String {
+        let line = collapsingWhitespace(phrase).replacingOccurrences(of: "\"", with: "'")
+        return String(line.prefix(PhraseRules.maximumLength))
     }
 
     private static func uniqueTerms(_ terms: [String]) -> [String] {
