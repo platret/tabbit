@@ -12,7 +12,8 @@ final class Preferences {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         suggestionsEnabled = defaults.object(forKey: Keys.suggestionsEnabled) as? Bool ?? true
-        suggestionLength = defaults.object(forKey: Keys.suggestionLength) as? Int ?? 6
+        // Four: the model's confidence decides the real length within the cap. A length the user saved is kept.
+        suggestionLength = defaults.object(forKey: Keys.suggestionLength) as? Int ?? 4
         triggerDelayMs = defaults.object(forKey: Keys.triggerDelayMs) as? Int ?? 0
         useScreenContext = defaults.object(forKey: Keys.useScreenContext) as? Bool ?? true
         useWebPageContext = defaults.object(forKey: Keys.useWebPageContext) as? Bool ?? true
@@ -32,6 +33,7 @@ final class Preferences {
         lmStudioModel = defaults.string(forKey: Keys.lmStudioModel) ?? ""
         onboardingVersion = defaults.object(forKey: Keys.onboardingVersion) as? Int ?? 0
         showInDock = defaults.object(forKey: Keys.showInDock) as? Bool ?? true
+        hasLearnedBrandWord = defaults.bool(forKey: Keys.hasLearnedBrandWord)
         playSounds = defaults.object(forKey: Keys.playSounds) as? Bool ?? true
         tourProgress = Self.decode(TourProgress.self, defaults.data(forKey: Keys.tourProgress))
             .flatMap { $0.version == Self.currentOnboardingVersion ? $0 : nil }
@@ -106,6 +108,9 @@ final class Preferences {
     /// Show the Dock icon and the app menu (a regular app). Off keeps Tabbit in the menu bar, except while one of
     /// its windows is open (see `DockPresence`).
     var showInDock: Bool { didSet { defaults.set(showInDock, forKey: Keys.showInDock) } }
+
+    /// "Tabbit" has been added to the macOS spelling dictionary (`BrandWord`), so it is not tried again.
+    var hasLearnedBrandWord: Bool { didSet { defaults.set(hasLearnedBrandWord, forKey: Keys.hasLearnedBrandWord) } }
 
     /// Soft sounds in the welcome tour (a step forward, a permission turning on, a win in practice, the finale).
     var playSounds: Bool { didSet { defaults.set(playSounds, forKey: Keys.playSounds) } }
@@ -281,6 +286,7 @@ final class Preferences {
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
         static let onboardingVersion = "onboardingVersion"
         static let showInDock = "showInDock"
+        static let hasLearnedBrandWord = "hasLearnedBrandWord"
         static let playSounds = "playSounds"
         static let tourProgress = "tourProgress"
         static let relaunchSettingsPage = "relaunchSettingsPage"

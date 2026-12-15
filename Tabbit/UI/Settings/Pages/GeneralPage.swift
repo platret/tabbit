@@ -35,7 +35,7 @@ struct GeneralPage: View {
             SettingsSection(title: "Suggestions") {
                 SettingsCard {
                     SliderRow(title: "Suggestion length",
-                              subtitle: "The most words to suggest at once, up to 10.",
+                              subtitle: "The most words to suggest at once, up to 10. Tabbit suggests fewer when it is unsure; Apple Intelligence, Ollama and LM Studio suggest up to 3.",
                               value: $preferences.suggestionLength, range: 1...10, step: 1,
                               valueLabel: { $0 == 1 ? "1 word" : "\($0) words" })
                     CardDivider()

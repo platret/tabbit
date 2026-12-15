@@ -38,7 +38,7 @@ final class InferenceLocalServerNetworkTests: XCTestCase {
     }
 
     func testCompletionStreamsOverTheWireInPieces() async throws {
-        let lines = [#"{"response":"k, th","done":false}"#, #"{"response":"en we sh","done":false}"#,
+        let lines = [#"{"response":"k, th","done":false}"#, #"{"response":"en sh","done":false}"#,
                      #"{"response":"ip. Mehr","done":false}"#, #"{"response":"","done":true,"done_reason":"stop"}"#]
         let body = Array((lines.joined(separator: "\n") + "\n").utf8)
         // Cut every 7 bytes: lines arrive in several pieces, and so do multi-byte characters when there are any.
@@ -53,7 +53,7 @@ final class InferenceLocalServerNetworkTests: XCTestCase {
         try await backend.prepare()
         var text = ""
         for try await piece in backend.complete(InferenceLocalServerTests.request("See you next wee")) { text += piece }
-        XCTAssertEqual(text, "k, then we ship.")
+        XCTAssertEqual(text, "k, then ship.")
         let sent = try XCTUnwrap(server.requests.last)
         XCTAssertEqual(sent.path, "/api/generate")
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: sent.body) as? [String: Any])
@@ -90,7 +90,7 @@ final class InferenceLocalServerNetworkTests: XCTestCase {
             request.path == "/api/tags"
                 ? .json(#"{"models":[{"name":"m"}]}"#)
                 : LoopbackTestServer.Response(headers: ["Content-Type": "application/x-ndjson"],
-                                              chunks: [Data((#"{"response":" Hello","done":false}"# + "\n").utf8)], holdOpen: true)
+                                              chunks: [Data((#"{"response":" hello there","done":false}"# + "\n").utf8)], holdOpen: true)
         }
         let backend = LocalServerBackend(provider: .ollama, address: server.baseAddress, model: "m",
                                          transport: URLSessionLocalServerTransport())
@@ -101,11 +101,11 @@ final class InferenceLocalServerNetworkTests: XCTestCase {
         XCTAssertEqual(server.clientDisconnects, 1, "the model check does not keep the server generating")
         var received: [String] = []
         let consumer = Task {
-            do { for try await piece in backend.complete(InferenceLocalServerTests.request("Say")) { received.append(piece) } } catch {}
+            do { for try await piece in backend.complete(InferenceLocalServerTests.request("Say it")) { received.append(piece) } } catch {}
         }
         deadline = Date().addingTimeInterval(3)
         while received.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertEqual(received, [" Hello"])
+        XCTAssertEqual(received, [" hello"], "a word is shown once the next one starts")
         backend.cancelAll()
         await consumer.value
         deadline = Date().addingTimeInterval(3)
@@ -118,7 +118,7 @@ final class InferenceLocalServerNetworkTests: XCTestCase {
             request.path == "/v1/models"
                 ? .json(#"{"data":[{"id":"qwen"}]}"#)
                 : LoopbackTestServer.Response(headers: ["Content-Type": "text/event-stream"],
-                                              chunks: [Data(("data: " + #"{"choices":[{"text":" there","finish_reason":null}]}"# + "\n\n").utf8)],
+                                              chunks: [Data(("data: " + #"{"choices":[{"text":" there all","finish_reason":null}]}"# + "\n\n").utf8)],
                                               holdOpen: true)
         }
         let backend = LocalServerBackend(provider: .lmStudio, address: server.baseAddress, model: "qwen",
@@ -126,7 +126,7 @@ final class InferenceLocalServerNetworkTests: XCTestCase {
         try await backend.prepare()
         var received: [String] = []
         let consumer = Task {
-            do { for try await piece in backend.complete(InferenceLocalServerTests.request("Hi")) { received.append(piece) } } catch {}
+            do { for try await piece in backend.complete(InferenceLocalServerTests.request("Hi you")) { received.append(piece) } } catch {}
         }
         let deadline = Date().addingTimeInterval(3)
         while received.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }

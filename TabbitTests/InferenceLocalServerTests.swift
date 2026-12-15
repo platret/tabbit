@@ -303,13 +303,13 @@ final class InferenceLocalServerTests: XCTestCase {
 
     func testOllamaCompletionUsesTheRawPromptAndTheContinuationFilter() async throws {
         let ndjson = #"{"response":"k","done":false}"# + "\n" + #"{"response":", then","done":false}"# + "\n"
-            + #"{"response":" we ship. And","done":false}"# + "\n" + #"{"response":" more","done":true}"# + "\n"
+            + #"{"response":" ship. And","done":false}"# + "\n" + #"{"response":" more","done":true}"# + "\n"
         let transport = StubLocalServerTransport(fallback: .split(ndjson, every: 3))
         let backend = LocalServerBackend(provider: .ollama, address: "", model: "llama3.2:3b", transport: transport)
 
         let request = Self.request("See you next wee", maxWords: 6)
         let output = try await Self.collect(backend.complete(request))
-        XCTAssertEqual(output, "k, then we ship.", "cut after the sentence, exactly like the built-in model")
+        XCTAssertEqual(output, "k, then ship.", "cut after the sentence, exactly like the built-in model")
 
         let sent = transport.requests[0]
         XCTAssertEqual(sent.url?.absoluteString, "http://localhost:11434/api/generate")
@@ -322,7 +322,8 @@ final class InferenceLocalServerTests: XCTestCase {
         XCTAssertEqual(body["model"] as? String, "llama3.2:3b")
         XCTAssertEqual(body["keep_alive"] as? String, "30m")
         let options = try XCTUnwrap(body["options"] as? [String: Any])
-        XCTAssertEqual(options["num_predict"] as? Int, 6 * 3 + 4 + prompt.healing.utf8.count, "the llama backend's budget")
+        // Without token scores a suggestion has at most three words, and the budget follows.
+        XCTAssertEqual(options["num_predict"] as? Int, 3 * 3 + 4 + prompt.healing.utf8.count, "the llama backend's budget")
         XCTAssertEqual(options["stop"] as? [String], ["\n"])
         XCTAssertEqual(options["temperature"] as? Int, 0)
     }
@@ -339,7 +340,7 @@ final class InferenceLocalServerTests: XCTestCase {
         XCTAssertEqual(output, " the café")
         XCTAssertEqual(transport.requests[0].url?.absoluteString, "http://[::1]:1234/v1/completions")
         let body = transport.requestBody(0)
-        XCTAssertEqual(body["max_tokens"] as? Int, 4 * 3 + 4 + " at".utf8.count, "the llama budget, healing included")
+        XCTAssertEqual(body["max_tokens"] as? Int, 3 * 3 + 4 + " at".utf8.count, "the llama budget (three words without scores), healing included")
         XCTAssertEqual(body["stop"] as? [String], ["\n"])
         XCTAssertEqual(body["stream"] as? Bool, true)
         XCTAssertNil(body["messages"], "plain completion: no chat template")
@@ -358,21 +359,29 @@ final class InferenceLocalServerTests: XCTestCase {
         XCTAssertEqual(glued, "", "an answer that glues onto the last word gives no suggestion")
     }
 
+    func testASentenceStartIsNotSentToTheServer() async throws {
+        let transport = StubLocalServerTransport(fallback: .ollama([" We", " made", " it"]))
+        let backend = LocalServerBackend(provider: .ollama, address: "", model: "m", transport: transport)
+        let output = try await Self.collect(backend.complete(Self.request("The meeting went well. ")))
+        XCTAssertEqual(output, "", "without token scores a new sentence is a guess")
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
     func testStreamErrorsAndNewlinesEndTheSuggestion() async throws {
         let transport = StubLocalServerTransport(scripts: [
-            .init(chunks: [Data((#"{"response":" fine"}"# + "\n" + #"{"error":"model 'm' not found"}"# + "\n").utf8)]),
+            .init(chunks: [Data((#"{"response":" fine so"}"# + "\n" + #"{"error":"model 'm' not found"}"# + "\n").utf8)]),
             .ollama([" one\nTwo"]),
         ])
         let backend = LocalServerBackend(provider: .ollama, address: "", model: "m", transport: transport)
         var received = ""
         do {
-            for try await piece in backend.complete(Self.request("All")) { received += piece }
+            for try await piece in backend.complete(Self.request("It all")) { received += piece }
             XCTFail("the error was swallowed")
         } catch {
             XCTAssertEqual(error as? LocalServerError, .modelMissing(.ollama, "m"))
         }
         XCTAssertEqual(received, " fine")
-        let output = try await Self.collect(backend.complete(Self.request("All")))
+        let output = try await Self.collect(backend.complete(Self.request("It all")))
         XCTAssertEqual(output, " one")
     }
 
@@ -416,7 +425,9 @@ final class InferenceLocalServerTests: XCTestCase {
     // MARK: - Cancelling
 
     func testCancelStopsTheStreamAndNothingArrivesLate() async throws {
-        let first = Data((#"{"response":" one","done":false}"# + "\n" + #"{"response":" two","done":false}"# + "\n").utf8)
+        // Words are shown once the next one starts, so " three" stays held back.
+        let lines = [#"{"response":" one","done":false}"#, #"{"response":" two","done":false}"#, #"{"response":" three","done":false}"#]
+        let first = Data(lines.map { $0 + "\n" }.joined().utf8)
         let late = Data((#"{"response":" LATE","done":false}"# + "\n").utf8)
         let transport = StubLocalServerTransport(fallback: .init(chunks: [first], hang: true, lateChunks: [late]))
         let backend = LocalServerBackend(provider: .ollama, address: "", model: "m", transport: transport)
@@ -425,7 +436,7 @@ final class InferenceLocalServerTests: XCTestCase {
         var ended: Error?
         let consumer = Task {
             do {
-                for try await piece in backend.complete(Self.request("Count", maxWords: 6)) { received.append(piece) }
+                for try await piece in backend.complete(Self.request("Count to", maxWords: 6)) { received.append(piece) }
             } catch {
                 ended = error
             }
@@ -461,7 +472,7 @@ final class InferenceLocalServerTests: XCTestCase {
         }
         while transport.requests.count < 1 { try await Task.sleep(for: .milliseconds(2)) }
 
-        let second = try await Self.collect(backend.complete(Self.request("b")))
+        let second = try await Self.collect(backend.complete(Self.request("and b")))
         XCTAssertEqual(second, " second")
         let firstError = await first.value
         XCTAssertTrue(firstError is CancellationError, "the older request ends when a newer one starts")

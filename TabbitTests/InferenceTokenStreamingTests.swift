@@ -127,13 +127,39 @@ final class InferenceTokenStreamingTests: XCTestCase {
 
     func testChatAdapterAppliesTheStopRules() {
         let request = CompletionRequest(prefix: "Can we move the mee", suffix: "", context: nil, vocabulary: [], maxWords: 3, appName: "", writerName: "")
-        var adapter = ChatCompletionAdapter(request: request, typedText: request.prefix)
-        var text = ""
-        for cumulative in ["mee", "meeting", "meeting to", "meeting to Friday", "meeting to Friday at noon"] {
-            let output = adapter.process(cumulative: cumulative)
-            text += output.text
-            if output.isFinished { break }
+        func run(_ replies: [String]) -> String {
+            var adapter = ChatCompletionAdapter(request: request, typedText: request.prefix)
+            var text = ""
+            for cumulative in replies {
+                let output = adapter.process(cumulative: cumulative)
+                text += output.text
+                if output.isFinished { break }
+            }
+            return text
         }
-        XCTAssertEqual(text, "ting to Friday")
+        XCTAssertEqual(run(["mee", "meeting", "meeting to", "meeting to tomorrow", "meeting to tomorrow at noon"]), "ting to tomorrow")
+        // The same content rules as every backend: a weekday the writer never typed is made up, and "to" would dangle.
+        XCTAssertEqual(run(["mee", "meeting", "meeting to", "meeting to Friday", "meeting to Friday at noon"]), "ting")
+    }
+
+    func testChatRepliesThatReadTheInstructionsBackAreNotShown() {
+        func run(_ prefix: String, _ replies: [String]) -> String {
+            let request = CompletionRequest(prefix: prefix, suffix: "", context: nil, vocabulary: [], maxWords: 3, appName: "", writerName: "")
+            var adapter = ChatCompletionAdapter(request: request, typedText: request.prefix)
+            var text = ""
+            for cumulative in replies {
+                let output = adapter.process(cumulative: cumulative)
+                text += output.text
+                if output.isFinished { return text }
+            }
+            return text + adapter.finish().text
+        }
+        XCTAssertEqual(run("The fix should take ", ["at", "at most", "at most 3", "at most 3 words"]), "")
+        XCTAssertEqual(run("Please write it in the ", ["same", "same language", "same language and tone"]), "")
+        XCTAssertEqual(run("Thanks, I will send ", ["the", "the report", "the report today", "the report today."]), "the report today.")
+        XCTAssertEqual(run("Thanks, I will send ", ["the", "the report", "the report at", "the report at most"]), "the report",
+                       "cut where the echo starts")
+        XCTAssertEqual(run("Please do ", ["the", "the same", "the same thing"]), "the same thing", "only began like one")
+        XCTAssertNil(InstructionEcho(typed: "We can take at most two, at").cut(in: " at most two"), "the writer's own words")
     }
 }

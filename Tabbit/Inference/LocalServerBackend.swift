@@ -153,8 +153,14 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
 
     func complete(_ request: CompletionRequest) -> AsyncThrowingStream<String, Error> {
         let prompt = promptBuilder.completionPrompt(for: request)
-        var adapter = RawContinuationAdapter(prompt: prompt, maxWords: request.maxWords, suffix: request.suffix)
-        let maxTokens = request.maxWords * 3 + 4 + prompt.healing.utf8.count
+        var adapter = RawContinuationAdapter(prompt: prompt, request: request)
+        if adapter.showsNothing {
+            // Nothing could be shown here (a sentence start, without scores): the server is not asked, and a request
+            // still running for older text stops, as it would for a new one.
+            cancelAll()
+            return AsyncThrowingStream { $0.finish() }
+        }
+        let maxTokens = adapter.wordLimit * 3 + 4 + prompt.healing.utf8.count
         let (provider, model, text) = (kind, self.model, adapter.promptText)
         return run(chat: false, timeout: timeouts.completion, makeRequest: { baseURL in
             LocalServerAPI.completionRequest(provider: provider, baseURL: baseURL, model: model, prompt: text, maxTokens: maxTokens)
@@ -355,7 +361,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
 /// - trailing spaces are left out of the prompt (a prompt ending in a lone space reads badly to a model), and the
 ///   answer must then start with a space, which is dropped because the writer already typed it. An answer that
 ///   would glue onto the last word instead (`"I will "` → `","`) gives no suggestion.
-/// The rest goes through the same `ContinuationFilter` as the built-in model.
+/// The rest goes through the same `ContinuationFilter` as the built-in model, without the confidence rules.
 struct RawContinuationAdapter {
     private enum Phase {
         /// The prompt left out the writer's trailing space: the answer has to start with one.
@@ -372,12 +378,19 @@ struct RawContinuationAdapter {
     private var phase: Phase
     private var filter: ContinuationFilter
 
-    init(prompt: PromptBuilder.CompletionPrompt, maxWords: Int, suffix: String) {
+    init(prompt: PromptBuilder.CompletionPrompt, request: CompletionRequest) {
         let spaceOnly = !prompt.healing.isEmpty && prompt.healing.allSatisfy(Self.isSpace)
         promptText = spaceOnly ? prompt.header + prompt.body : prompt.header + prompt.typedText
         phase = spaceOnly ? .needSpace : .passing
-        filter = ContinuationFilter(maxWords: maxWords, suffix: suffix)
+        // The server gives no token scores: only the structural and content rules apply.
+        filter = ContinuationFilter(request: request)
+        if filter.isFinished { phase = .refused }
     }
+
+    /// The most words the suggestion can have (for sizing the token budget).
+    var wordLimit: Int { filter.wordLimit }
+    /// The filter rules out any suggestion before the server says a word.
+    var showsNothing: Bool { filter.stopReason == .notShown }
 
     mutating func feed(_ text: String) -> ContinuationFilter.Output {
         var text = Substring(text)

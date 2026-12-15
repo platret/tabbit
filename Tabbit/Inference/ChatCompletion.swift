@@ -65,25 +65,51 @@ struct ReplyJoiner {
 /// `ReplyJoiner`, then cut by the usual `ContinuationFilter` rules.
 struct ChatCompletionAdapter {
     private let joiner: ReplyJoiner
+    private let echo: InstructionEcho
     private var filter: ContinuationFilter
     private var fedCount = 0
+    /// The fitted reply so far, including what is held back as a possible echo of the instructions.
+    private var visible = ""
 
     init(request: CompletionRequest, typedText: String) {
         joiner = ReplyJoiner(typed: typedText)
-        filter = ContinuationFilter(maxWords: request.maxWords, suffix: request.suffix)
+        echo = InstructionEcho(typed: typedText)
+        // No token scores here: only the structural and content rules apply.
+        filter = ContinuationFilter(request: request)
     }
 
+    /// The most words the suggestion can have (for the instructions and the token budget).
+    var wordLimit: Int { filter.wordLimit }
+    /// Nothing can be shown for this request (a sentence start, without scores): the model need not be asked.
+    var showsNothing: Bool { filter.isFinished }
+
     mutating func process(cumulative reply: String) -> ContinuationFilter.Output {
-        guard let visible = joiner.continuation(from: reply), visible.count > fedCount else {
-            return ContinuationFilter.Output(text: "", isFinished: false)
-        }
-        let delta = String(visible.dropFirst(fedCount))
-        fedCount = visible.count
-        return filter.feed(delta)
+        if filter.isFinished { return ContinuationFilter.Output(text: "", isFinished: true) }
+        guard let visible = joiner.continuation(from: reply) else { return ContinuationFilter.Output(text: "", isFinished: false) }
+        self.visible = visible
+        // Text that is, or may become, the instructions read back ("at most 3 words") is held, and never shown.
+        let cut = echo.cut(in: visible)
+        let output = feed(upTo: cut?.offset ?? visible.count)
+        guard cut?.isComplete == true, !output.isFinished else { return output }
+        let rest = filter.finish(endOfText: false)
+        return ContinuationFilter.Output(text: output.text + rest.text, isFinished: true)
     }
 
     mutating func finish() -> ContinuationFilter.Output {
-        filter.finish()
+        if filter.isFinished { return ContinuationFilter.Output(text: "", isFinished: true) }
+        // The reply ended: a held tail that only began like the instructions was no echo after all.
+        let cut = echo.cut(in: visible)
+        let output = feed(upTo: cut?.isComplete == true ? cut!.offset : visible.count)
+        if output.isFinished { return output }
+        let rest = filter.finish(endOfText: cut?.isComplete != true)
+        return ContinuationFilter.Output(text: output.text + rest.text, isFinished: true)
+    }
+
+    private mutating func feed(upTo count: Int) -> ContinuationFilter.Output {
+        guard count > fedCount else { return ContinuationFilter.Output(text: "", isFinished: filter.isFinished) }
+        let delta = String(visible.dropFirst(fedCount).prefix(count - fedCount))
+        fedCount = count
+        return filter.feed(delta)
     }
 
     /// The system instructions that go with a `PromptBuilder` completion prompt. `writerName` is the user's
@@ -98,5 +124,66 @@ struct ChatCompletionAdapter {
             text += "\n" + nameLine
         }
         return text
+    }
+}
+
+/// Finds a chat model reading Tabbit's instructions back ("at most 3 words", "same language and tone") in its reply.
+struct InstructionEcho {
+    /// Word runs from `ChatCompletionAdapter.instructions` a reply has no business saying, lower-cased.
+    static let phrases: [[String]] = [
+        "at most", "same language and tone", "reply with the new words", "the new words only", "do not repeat the text",
+        "do not add quotes", "quotes or comments", "you are the autocomplete", "in a text editor",
+        "most likely to type", "the writer's name is", "use it only where the writer",
+    ].map { $0.split(separator: " ").map(String.init) }
+
+    private let phrases: [[String]]
+
+    /// Phrases the writer typed themselves are theirs to repeat.
+    init(typed: String) {
+        let typedWords = SuggestionGuard.words(typed)
+        phrases = Self.phrases.filter { phrase in
+            !typedWords.indices.contains { start in
+                start + phrase.count <= typedWords.count && Array(typedWords[start..<(start + phrase.count)]) == phrase
+            }
+        }
+    }
+
+    /// Where the reply has to be cut: before a whole phrase (`isComplete`), or before a tail that could still become
+    /// one (held until the reply goes on). Offsets count characters of `text`.
+    func cut(in text: String) -> (offset: Int, isComplete: Bool)? {
+        let characters = Array(text)
+        var words: [(start: Int, norm: String)] = []
+        var start: Int?
+        for index in 0...characters.count {
+            if index == characters.count || characters[index].isWhitespace {
+                if let begin = start { words.append((begin, SuggestionGuard.normalized(String(characters[begin..<index])))) }
+                start = nil
+            } else if start == nil {
+                start = index
+            }
+        }
+        let endsInSpace = characters.last?.isWhitespace ?? true
+        var partial: Int?
+        for (position, word) in words.enumerated() {
+            for phrase in phrases {
+                var matched = 0
+                while matched < phrase.count, position + matched < words.count {
+                    let candidate = words[position + matched].norm
+                    let isLast = position + matched == words.count - 1
+                    if candidate == phrase[matched] {
+                        matched += 1
+                    } else if isLast, !endsInSpace, !candidate.isEmpty, phrase[matched].hasPrefix(candidate) {
+                        // The last word is still coming in and may become the phrase's word.
+                        partial = partial ?? word.start
+                        break
+                    } else {
+                        break
+                    }
+                }
+                if matched == phrase.count { return (word.start, true) }
+                if matched > 0, position + matched == words.count { partial = partial ?? word.start }
+            }
+        }
+        return partial.map { ($0, false) }
     }
 }

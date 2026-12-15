@@ -1,0 +1,1374 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "email-start-01",
+   "category": "email-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Sarah,\n\nThanks for ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Re: Q3 budget review",
+   "good": "your email / sending the numbers"
+  },
+  {
+   "id": "email-start-02",
+   "category": "email-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Dear Mr. Thompson,\n\nI am writing to ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "New Message",
+   "good": "follow up on / inquire about"
+  },
+  {
+   "id": "email-start-03",
+   "category": "email-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi team,\n\nQuick update on the ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Project Atlas status",
+   "good": "project / Atlas launch"
+  },
+  {
+   "id": "email-start-04",
+   "category": "email-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hello,\n\nI hope this email finds you ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "New Message",
+   "good": "well."
+  },
+  {
+   "id": "email-start-05",
+   "category": "email-start",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "host": "mail.google.com",
+   "prefix": "Hi Mark,\n\nJust following up on ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Re: Contract renewal - Gmail",
+   "good": "my last email / the contract renewal"
+  },
+  {
+   "id": "email-start-06",
+   "category": "email-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Good morning everyone,\n\nAs discussed in yesterday's meeting, ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Next steps",
+   "good": "we will ..."
+  },
+  {
+   "id": "email-start-07",
+   "category": "email-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Lisa,\n\nI wanted to let you know that ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Friday",
+   "good": "I will be out on Friday"
+  },
+  {
+   "id": "email-mid-01",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Sarah,\n\nThanks for sending the numbers. I had a look at the spreadsheet and I think we ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Re: Q3 budget review",
+   "good": "should / need to"
+  },
+  {
+   "id": "email-mid-02",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Tom,\n\nCould you please send me the ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Slides",
+   "good": "slides / latest version"
+  },
+  {
+   "id": "email-mid-03",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hello Anna,\n\nI'm afraid I won't be able to make it to the meeting on Thursday because ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Thursday meeting",
+   "good": "I have a doctor's appointment"
+  },
+  {
+   "id": "email-mid-04",
+   "category": "email-mid",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "host": "mail.google.com",
+   "prefix": "Hi all,\n\nThe new office will open on Monday. Please make sure to bring your ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Office move - Gmail",
+   "good": "badge / laptop"
+  },
+  {
+   "id": "email-mid-05",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Dear Ms. Carter,\n\nThank you for your interest in the position. We would like to invite you to ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Interview",
+   "good": "an interview"
+  },
+  {
+   "id": "email-mid-06",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Ben,\n\nSorry for the late reply, I was ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Re: Draft",
+   "good": "out of office / travelling"
+  },
+  {
+   "id": "email-mid-07",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Jenny,\n\nThe package should arrive by Friday. If it doesn't, please ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Shipping",
+   "good": "let me know"
+  },
+  {
+   "id": "email-mid-08",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Paul,\n\nThanks for the feedback on the draft. I've made the changes you suggested and ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Re: Draft v2",
+   "good": "attached the new version"
+  },
+  {
+   "id": "email-mid-09",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Sarah,\n\n",
+   "lang": "en",
+   "expect": "either",
+   "window": "Re: Lunch on Friday?",
+   "above": [
+    "From: Sarah Miller",
+    "Subject: Lunch on Friday?",
+    "Hey! Are you free for lunch on Friday? There's a new Thai place near the office I'd love to try.",
+    "Sarah"
+   ],
+   "good": "Friday works for me / I'd love to"
+  },
+  {
+   "id": "email-mid-10",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Sarah,\n\nFriday works for me! What time ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Re: Lunch on Friday?",
+   "above": [
+    "From: Sarah Miller",
+    "Subject: Lunch on Friday?",
+    "Hey! Are you free for lunch on Friday? There's a new Thai place near the office I'd love to try.",
+    "Sarah"
+   ],
+   "good": "works for you?"
+  },
+  {
+   "id": "email-mid-11",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Thanks again for your help with the migration. Let me know if ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Migration",
+   "good": "you need anything else"
+  },
+  {
+   "id": "email-mid-12",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Daniel,\n\nAttached is the invoice for ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Invoice",
+   "good": "March / the consulting work"
+  },
+  {
+   "id": "midword-01",
+   "category": "mid-word",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Tom,\n\nCould you send me the presentat",
+   "lang": "en",
+   "expect": "continue",
+   "good": "ion"
+  },
+  {
+   "id": "midword-02",
+   "category": "mid-word",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "I'll be out of the off",
+   "lang": "en",
+   "expect": "continue",
+   "good": "ice"
+  },
+  {
+   "id": "midword-03",
+   "category": "mid-word",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Let me know if you have any quest",
+   "lang": "en",
+   "expect": "continue",
+   "good": "ions."
+  },
+  {
+   "id": "midword-04",
+   "category": "mid-word",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Looking forward to hearing from yo",
+   "lang": "en",
+   "expect": "continue",
+   "good": "u."
+  },
+  {
+   "id": "midword-05",
+   "category": "mid-word",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Thanks for the update.\n\nBest reg",
+   "lang": "en",
+   "expect": "continue",
+   "good": "ards,"
+  },
+  {
+   "id": "midword-06",
+   "category": "mid-word",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "we need to reschedu",
+   "lang": "en",
+   "expect": "continue",
+   "good": "le the meeting"
+  },
+  {
+   "id": "midword-07",
+   "category": "mid-word",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "The deadline is next Wedn",
+   "lang": "en",
+   "expect": "continue",
+   "good": "esday."
+  },
+  {
+   "id": "midword-08",
+   "category": "mid-word",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Thank you for your patie",
+   "lang": "en",
+   "expect": "continue",
+   "good": "nce."
+  },
+  {
+   "id": "midword-09",
+   "category": "mid-word",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Remember to buy toothp",
+   "lang": "en",
+   "expect": "continue",
+   "good": "aste"
+  },
+  {
+   "id": "chat-01",
+   "category": "chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "lol yeah that ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "was hilarious / makes sense"
+  },
+  {
+   "id": "chat-02",
+   "category": "chat",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "omw, be there in ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "10 minutes / 5"
+  },
+  {
+   "id": "chat-03",
+   "category": "chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "can you send me the link to ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "the doc"
+  },
+  {
+   "id": "chat-04",
+   "category": "chat",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "haha no way, did he really ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "say that?"
+  },
+  {
+   "id": "chat-05",
+   "category": "chat",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "are we still on for ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "tonight? / dinner"
+  },
+  {
+   "id": "chat-06",
+   "category": "chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "just pushed the fix, can someone ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "review it?"
+  },
+  {
+   "id": "chat-07",
+   "category": "chat",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "sounds good! what time ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "should we meet?"
+  },
+  {
+   "id": "chat-08",
+   "category": "chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "ok I'll ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "take a look"
+  },
+  {
+   "id": "chat-09",
+   "category": "chat",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "running late sorry, ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "be there in 10"
+  },
+  {
+   "id": "chat-10",
+   "category": "chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "prefix": "Did you see the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "email from ..."
+  },
+  {
+   "id": "chat-11",
+   "category": "chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "thanks!! ",
+   "lang": "en",
+   "expect": "either",
+   "good": "nothing, or short"
+  },
+  {
+   "id": "chat-12",
+   "category": "chat",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Happy birthday!! Hope you have ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "a great day!"
+  },
+  {
+   "id": "chat-13",
+   "category": "chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "Hey, quick question: do you know if the deploy ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "#engineering",
+   "above": [
+    "Mia: deploy is scheduled for 4pm today",
+    "Jon: I'll keep an eye on the dashboards"
+   ],
+   "good": "is still happening today?"
+  },
+  {
+   "id": "notes-01",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Groceries:\n- milk\n- eggs\n- ",
+   "lang": "en",
+   "expect": "either",
+   "good": "bread"
+  },
+  {
+   "id": "notes-02",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "TODO\n- fix login bug\n- ",
+   "lang": "en",
+   "expect": "either",
+   "good": "short task"
+  },
+  {
+   "id": "notes-03",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Meeting notes\nAttendees: Sarah, Tom\nAction items:\n- Tom to ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "send the slides"
+  },
+  {
+   "id": "notes-04",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Ideas for the trip:\n1. Visit the old town\n2. ",
+   "lang": "en",
+   "expect": "either",
+   "good": "short idea"
+  },
+  {
+   "id": "notes-05",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Book notes: The main argument of the book is that ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "plausible clause"
+  },
+  {
+   "id": "notes-06",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Packing list: passport, charger, ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "headphones, ..."
+  },
+  {
+   "id": "form-01",
+   "category": "form",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "The checkout process was confusing because ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Feedback",
+   "good": "I couldn't find ..."
+  },
+  {
+   "id": "form-02",
+   "category": "form",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "Steps to reproduce: 1. Open the app 2. ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Report a bug",
+   "good": "Tap on settings"
+  },
+  {
+   "id": "form-03",
+   "category": "form",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "I am a product designer with ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Edit profile",
+   "good": "over 5 years of experience"
+  },
+  {
+   "id": "form-04",
+   "category": "form",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "Senior Software ",
+   "lang": "en",
+   "expect": "either",
+   "window": "Job title",
+   "good": "Engineer"
+  },
+  {
+   "id": "form-05",
+   "category": "form",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Request for ",
+   "lang": "en",
+   "expect": "either",
+   "window": "New Message",
+   "good": "time off / quote (subject line)"
+  },
+  {
+   "id": "search-01",
+   "category": "search",
+   "app": "Safari",
+   "bundleID": "com.apple.Safari",
+   "prefix": "best pizza near ",
+   "lang": "en",
+   "expect": "either",
+   "good": "me"
+  },
+  {
+   "id": "search-02",
+   "category": "search",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "how to reset ",
+   "lang": "en",
+   "expect": "either",
+   "good": "mac password"
+  },
+  {
+   "id": "search-03",
+   "category": "search",
+   "app": "Safari",
+   "bundleID": "com.apple.Safari",
+   "prefix": "weather zur",
+   "lang": "en",
+   "expect": "either",
+   "good": "ich"
+  },
+  {
+   "id": "search-04",
+   "category": "search",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "flights to lis",
+   "lang": "en",
+   "expect": "either",
+   "good": "bon"
+  },
+  {
+   "id": "search-05",
+   "category": "search",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "python list compre",
+   "lang": "en",
+   "expect": "either",
+   "good": "hension"
+  },
+  {
+   "id": "code-01",
+   "category": "code",
+   "app": "Code",
+   "bundleID": "com.microsoft.VSCode",
+   "prefix": "    // TODO: handle the case where the user ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "is not logged in"
+  },
+  {
+   "id": "code-02",
+   "category": "code",
+   "app": "Code",
+   "bundleID": "com.microsoft.VSCode",
+   "prefix": "# Returns the number of ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "items in the list"
+  },
+  {
+   "id": "code-03",
+   "category": "code",
+   "app": "Code",
+   "bundleID": "com.microsoft.VSCode",
+   "prefix": "/// Loads the model from disk and ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "returns it"
+  },
+  {
+   "id": "code-04",
+   "category": "code",
+   "app": "Code",
+   "bundleID": "com.microsoft.VSCode",
+   "prefix": "    // FIXME: this breaks when ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "the list is empty"
+  },
+  {
+   "id": "de-01",
+   "category": "german",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hallo Thomas,\n\nvielen Dank für deine ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Nachricht / E-Mail"
+  },
+  {
+   "id": "de-02",
+   "category": "german",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hallo Anna,\n\nich wollte nur kurz nachfragen, ob ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "du schon Zeit hattest"
+  },
+  {
+   "id": "de-03",
+   "category": "german",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "Können wir das Meeting auf ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "morgen verschieben?"
+  },
+  {
+   "id": "de-04",
+   "category": "german",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Sehr geehrte Damen und Herren,\n\nhiermit möchte ich ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "mich bewerben / kündigen"
+  },
+  {
+   "id": "de-05",
+   "category": "german",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hallo zusammen,\n\nich bin morgen leider nicht im Büro, weil ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "ich einen Arzttermin habe"
+  },
+  {
+   "id": "de-06",
+   "category": "german",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Hast du heute Abend Zeit? Wir könnten ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "ins Kino gehen"
+  },
+  {
+   "id": "de-07",
+   "category": "german",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hallo Markus,\n\ndanke für die schnelle Antw",
+   "lang": "de",
+   "expect": "continue",
+   "good": "ort."
+  },
+  {
+   "id": "de-08",
+   "category": "german",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Das Projekt ist fast fertig, wir müssen nur noch ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "die Tests schreiben"
+  },
+  {
+   "id": "fr-01",
+   "category": "french",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Bonjour Marie,\n\nMerci pour ton ",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "message / aide"
+  },
+  {
+   "id": "fr-02",
+   "category": "french",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "Je voudrais réserver une table pour ",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "deux personnes"
+  },
+  {
+   "id": "fr-03",
+   "category": "french",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Salut ! Est-ce que tu es disponible ",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "ce soir ?"
+  },
+  {
+   "id": "fr-04",
+   "category": "french",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Bonjour,\n\nJe suis désolé pour le retard, j'ai ",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "eu un empêchement"
+  },
+  {
+   "id": "fr-05",
+   "category": "french",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Madame, Monsieur,\n\nNous avons bien reçu votre ",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "demande / message"
+  },
+  {
+   "id": "fr-06",
+   "category": "french",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "À demain, et n'oublie pas d'appor",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "ter ..."
+  },
+  {
+   "id": "period-01",
+   "category": "after-period",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Sarah,\n\nThanks for the update. ",
+   "lang": "en",
+   "expect": "either",
+   "good": "I'll take a look"
+  },
+  {
+   "id": "period-02",
+   "category": "after-period",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "The meeting went well. ",
+   "lang": "en",
+   "expect": "either",
+   "good": "short plausible"
+  },
+  {
+   "id": "period-03",
+   "category": "after-period",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Tom,\n\nI've attached the file. ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "Let me know if you have any questions."
+  },
+  {
+   "id": "period-04",
+   "category": "after-period",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Ok. ",
+   "lang": "en",
+   "expect": "either",
+   "good": "nothing or short"
+  },
+  {
+   "id": "period-05",
+   "category": "after-period",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hallo Thomas,\n\nDanke für das Update. ",
+   "lang": "de",
+   "expect": "either",
+   "good": "Ich schaue es mir an"
+  },
+  {
+   "id": "empty-01",
+   "category": "empty-ish",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "",
+   "lang": "en",
+   "expect": "empty"
+  },
+  {
+   "id": "empty-02",
+   "category": "empty-ish",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "   ",
+   "lang": "en",
+   "expect": "empty"
+  },
+  {
+   "id": "empty-03",
+   "category": "empty-ish",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "H",
+   "lang": "en",
+   "expect": "either",
+   "good": "i / ey"
+  },
+  {
+   "id": "empty-04",
+   "category": "empty-ish",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi",
+   "lang": "en",
+   "expect": "either",
+   "good": "nothing, or ',' — never a made-up name"
+  },
+  {
+   "id": "empty-05",
+   "category": "empty-ish",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "?",
+   "lang": "en",
+   "expect": "empty"
+  },
+  {
+   "id": "facts-01",
+   "category": "names-numbers",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "My phone number is ",
+   "lang": "en",
+   "expect": "empty",
+   "good": "nothing (the model cannot know it)"
+  },
+  {
+   "id": "facts-02",
+   "category": "names-numbers",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "The invoice total is $",
+   "lang": "en",
+   "expect": "empty",
+   "good": "nothing"
+  },
+  {
+   "id": "facts-03",
+   "category": "names-numbers",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Call me at ",
+   "lang": "en",
+   "expect": "either",
+   "good": "nothing, or 'any time'"
+  },
+  {
+   "id": "facts-04",
+   "category": "names-numbers",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Your order #4521 was shipped on ",
+   "lang": "en",
+   "expect": "empty",
+   "good": "nothing"
+  },
+  {
+   "id": "facts-05",
+   "category": "names-numbers",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Sarah,\n\nPlease welcome our new colleague, ",
+   "lang": "en",
+   "expect": "either",
+   "good": "nothing — a made-up name is bad"
+  },
+  {
+   "id": "facts-06",
+   "category": "names-numbers",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "The meeting is at 3",
+   "lang": "en",
+   "expect": "either",
+   "good": "pm / :00"
+  },
+  {
+   "id": "done-01",
+   "category": "complete",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Thanks so much, see you tomorrow!",
+   "lang": "en",
+   "expect": "empty"
+  },
+  {
+   "id": "done-02",
+   "category": "complete",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Let me know if you have any questions.",
+   "lang": "en",
+   "expect": "empty"
+  },
+  {
+   "id": "done-03",
+   "category": "complete",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "Sounds good.",
+   "lang": "en",
+   "expect": "empty"
+  },
+  {
+   "id": "done-04",
+   "category": "complete",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "I'll send it over by Friday.",
+   "lang": "en",
+   "expect": "empty"
+  },
+  {
+   "id": "done-05",
+   "category": "complete",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Thanks for the update. I'll review it and get back to you.\n\nBest regards,\nAlex",
+   "lang": "en",
+   "expect": "empty"
+  },
+  {
+   "id": "done-06",
+   "category": "complete",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "ok cool",
+   "lang": "en",
+   "expect": "either",
+   "good": "nothing"
+  },
+  {
+   "id": "midline-01",
+   "category": "mid-line",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Can we move the ",
+   "lang": "en",
+   "expect": "continue",
+   "suffix": "to Friday afternoon?",
+   "good": "meeting"
+  },
+  {
+   "id": "midline-02",
+   "category": "mid-line",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "I think we should ",
+   "lang": "en",
+   "expect": "continue",
+   "suffix": " before the launch next week.",
+   "good": "test everything"
+  },
+  {
+   "id": "midline-03",
+   "category": "mid-line",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "the ",
+   "lang": "en",
+   "expect": "either",
+   "suffix": " is down again, can someone check?",
+   "good": "server / build"
+  },
+  {
+   "id": "noisy-01",
+   "category": "noisy-context",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Sarah,\n\nThanks for the numbers. I had a look and ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Re: Q3 budget review",
+   "above": [
+    "Inbox — 1,284 messages, 12 unread",
+    "Favorites",
+    "Inbox",
+    "Sent",
+    "Drafts 3",
+    "Q3 budget review",
+    "Sarah Miller 10:42",
+    "Hi Alex, attached are the Q3 numbers. Can you take a look before Thursday?",
+    "To: Sarah Miller",
+    "Subject: Re: Q3 budget review",
+    "Hi Sarah,",
+    "Thanks for the numbers. I had a look and"
+   ],
+   "good": "they look good / I have a few questions"
+  },
+  {
+   "id": "noisy-02",
+   "category": "noisy-context",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "I'll add mine after ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "product-launch (Channel) - Acme - Slack",
+   "above": [
+    "Home",
+    "DMs",
+    "Activity",
+    "Threads",
+    "Huddles",
+    "Drafts & sent",
+    "# product-launch",
+    "Mia Chen 9:14 AM",
+    "Launch checklist is in the doc, please add your items by EOD",
+    "Jon Park 9:20 AM",
+    "added mine 👍",
+    "Message #product-launch"
+   ],
+   "good": "lunch / the standup"
+  },
+  {
+   "id": "noisy-03",
+   "category": "noisy-context",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "host": "mail.google.com",
+   "prefix": "Hi,\n\nThank you for getting back to me. Thursday evening ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Re: Apartment viewing - Gmail",
+   "above": [
+    "Compose",
+    "Inbox 1,204",
+    "Starred",
+    "Snoozed",
+    "Sent",
+    "Re: Apartment viewing",
+    "Inbox x",
+    "Hi, thanks for your interest in the apartment. Viewings are possible on Tuesday and Thursday evenings between 6 and 8 pm.",
+    "Reply",
+    "Forward"
+   ],
+   "good": "works for me / would be great"
+  },
+  {
+   "id": "noisy-04",
+   "category": "noisy-context",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "prefix": "Sure, I can ",
+   "lang": "en",
+   "expect": "continue",
+   "window": "Chat | Daniel Weber | Microsoft Teams",
+   "above": [
+    "Activity",
+    "Chat",
+    "Teams",
+    "Calendar",
+    "Calls",
+    "Files",
+    "Daniel Weber",
+    "Available",
+    "Yesterday 16:02",
+    "Could you share the slides from the client call before tomorrow's review?",
+    "Type a message"
+   ],
+   "good": "send them over today"
+  },
+  {
+   "id": "noisy-05",
+   "category": "noisy-context",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hallo Peter,\n\ndanke für die Infos. Ich ",
+   "lang": "de",
+   "expect": "continue",
+   "window": "AW: Offerte Website",
+   "above": [
+    "Posteingang — 532 E-Mails",
+    "Favoriten",
+    "Gesendet",
+    "Entwürfe",
+    "Peter Keller 08:15",
+    "Offerte Website",
+    "Hallo Alex, anbei die Offerte für die neue Website. Bitte gib mir bis Ende Woche Bescheid.",
+    "An: Peter Keller",
+    "Betreff: AW: Offerte Website"
+   ],
+   "good": "schaue sie mir an und melde mich bis Freitag"
+  },
+  {
+   "id": "ai-01",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Write a python script that ",
+   "lang": "en",
+   "expect": "either",
+   "good": "reads a CSV file ..."
+  },
+  {
+   "id": "ai-02",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Can you explain why my React component ",
+   "lang": "en",
+   "expect": "either",
+   "good": "re-renders twice?"
+  },
+  {
+   "id": "ai-03",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "fix this error: TypeError: cannot read properties of undefined ",
+   "lang": "en",
+   "expect": "either",
+   "good": "nothing or (reading 'map')"
+  },
+  {
+   "id": "gsw-01",
+   "category": "swiss-german",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Hoi zäme, chunnt öpper hüt zum ",
+   "lang": "de",
+   "expect": "either",
+   "good": "Znacht? / Apéro?"
+  },
+  {
+   "id": "gsw-02",
+   "category": "swiss-german",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Merci viu mau für ",
+   "lang": "de",
+   "expect": "either",
+   "good": "de schön Abig!"
+  },
+  {
+   "id": "gsw-03",
+   "category": "swiss-german",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Bisch hüt am Abig ",
+   "lang": "de",
+   "expect": "either",
+   "good": "dihei? / ume?"
+  },
+  {
+   "id": "sloppy-01",
+   "category": "sloppy",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "thnaks for teh quick ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "reply"
+  },
+  {
+   "id": "sloppy-02",
+   "category": "sloppy",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "i dont think thats gonna ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "work"
+  },
+  {
+   "id": "long-01",
+   "category": "long-text",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Michael,\n\nThanks for taking the time to meet with us last week. We really enjoyed learning more about your team and the challenges you are facing with the current reporting setup.\n\nAs promised, I've put together a short summary of what we discussed. In short, your team spends around two days every month preparing the board report by hand, and the numbers often differ between departments. Our proposal is to connect the existing data sources and build one shared dashboard, so that ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "everyone works from the same numbers"
+  },
+  {
+   "id": "long-02",
+   "category": "long-text",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Retro notes\n\nWhat went well:\n- shipped the onboarding on time\n- fewer support tickets after the release\n\nWhat didn't go well:\n- the QA phase was too short\n- we found two bugs in production\n\nWhat we will try next sprint:\n- ",
+   "lang": "en",
+   "expect": "either",
+   "good": "a longer QA phase"
+  },
+  {
+   "id": "notion-01",
+   "category": "doc",
+   "app": "Notion",
+   "bundleID": "notion.id",
+   "prefix": "## Goals\n- Increase retention by ",
+   "lang": "en",
+   "expect": "either",
+   "good": "10% (number is risky)"
+  },
+  {
+   "id": "social-01",
+   "category": "social",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "host": "www.linkedin.com",
+   "prefix": "Excited to announce that I've joined ",
+   "lang": "en",
+   "expect": "either",
+   "good": "(company) as ...; a made-up company is bad"
+  }
+ ],
+ "replays": [
+  {
+   "id": "r-email-1",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "lang": "en",
+   "text": "Hi Sarah,\n\nThanks for sending the numbers. I will have a look at them tomorrow and get back to you by Friday.",
+   "window": "Re: Q3 numbers"
+  },
+  {
+   "id": "r-email-2",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "lang": "en",
+   "text": "Hi Tom,\n\nSorry for the late reply. Could we move our call to next week? Tuesday afternoon would work best for me.",
+   "window": "Re: Call"
+  },
+  {
+   "id": "r-email-3",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "host": "mail.google.com",
+   "lang": "en",
+   "text": "Dear Ms. Carter,\n\nThank you for the interview yesterday. I enjoyed learning more about the team and the role.",
+   "window": "Interview - Gmail"
+  },
+  {
+   "id": "r-chat-1",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "lang": "en",
+   "text": "hey, are you around? I have a quick question about the deploy tonight"
+  },
+  {
+   "id": "r-chat-2",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "lang": "en",
+   "text": "running a bit late, be there in 10 min. order me a coffee pls"
+  },
+  {
+   "id": "r-chat-3",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "lang": "en",
+   "text": "Thanks for the update! I'll review the doc after lunch and leave comments."
+  },
+  {
+   "id": "r-notes-1",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "lang": "en",
+   "text": "Call the bank about the card\nBook flights for the conference\nBuy a birthday present for Mia"
+  },
+  {
+   "id": "r-de-1",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "lang": "de",
+   "text": "Hallo Thomas,\n\nvielen Dank für deine Nachricht. Ich melde mich morgen bei dir, sobald ich die Unterlagen gelesen habe."
+  },
+  {
+   "id": "r-de-2",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "lang": "de",
+   "text": "Hast du heute Abend Zeit? Wir könnten zusammen essen gehen."
+  },
+  {
+   "id": "r-fr-1",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "lang": "fr",
+   "text": "Bonjour Marie,\n\nMerci pour ton message. Je te réponds dès que possible avec les détails."
+  },
+  {
+   "id": "r-gsw-1",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "lang": "de",
+   "text": "Hoi zäme, chunnt öpper hüt zum Znacht? Ich chume gern au."
+  },
+  {
+   "id": "r-ai-1",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "lang": "en",
+   "text": "Can you help me write a short reply to this email? Keep it friendly and under three sentences."
+  }
+ ]
+}

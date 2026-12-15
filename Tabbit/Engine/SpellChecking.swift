@@ -12,6 +12,28 @@ protocol SpellChecking: AnyObject {
     func language(of text: String) -> String?
     /// The user's spelling languages, most preferred first ("en_GB", "de_CH", …).
     var preferredLanguages: [String] { get }
+    /// Whether the word is in the user's own macOS dictionary (learned with "Learn Spelling").
+    func hasLearnedWord(_ word: String) -> Bool
+    /// Adds the word to the user's own macOS dictionary, for every app.
+    func learnWord(_ word: String)
+}
+
+/// "Tabbit" is a word: macOS learns it once per install, and Tabbit's own word checks never take it for a typo.
+@MainActor
+enum BrandWord {
+    static let name = Brand.name
+
+    static func isBrandName(_ word: String) -> Bool {
+        word.caseInsensitiveCompare(name) == .orderedSame
+    }
+
+    /// Teaches the system spell checker the app's name, once per install (existing users get it once after updating).
+    /// Never from a test host: that would write to the real user dictionary.
+    static func learnIfNeeded(spellChecker: SpellChecking, preferences: Preferences) {
+        guard !preferences.hasLearnedBrandWord else { return }
+        if !spellChecker.hasLearnedWord(name) { spellChecker.learnWord(name) }
+        preferences.hasLearnedBrandWord = true
+    }
 }
 
 enum SpellingLanguage {
@@ -30,6 +52,7 @@ final class SystemSpellChecker: SpellChecking {
     private let documentTag = NSSpellChecker.uniqueSpellDocumentTag()
 
     func isKnownWord(_ word: String, language: String?) -> Bool {
+        if BrandWord.isBrandName(word) { return true }
         let misspelled = checker.checkSpelling(
             of: word, startingAt: 0, language: language, wrap: false,
             inSpellDocumentWithTag: documentTag, wordCount: nil
@@ -52,6 +75,10 @@ final class SystemSpellChecker: SpellChecking {
     }
 
     var preferredLanguages: [String] { checker.userPreferredLanguages }
+
+    func hasLearnedWord(_ word: String) -> Bool { checker.hasLearnedWord(word) }
+
+    func learnWord(_ word: String) { checker.learnWord(word) }
 
     func language(of text: String) -> String? {
         let preferred = checker.userPreferredLanguages

@@ -93,11 +93,10 @@ final class LanguagePromptTests: XCTestCase {
         XCTAssertFalse(lines(request(language: nil, swiss: true)).contains(WritingLanguage.swissSpellingLine))
     }
 
-    func testOrderPhrasesThenLanguageThenSwissThenCurrentLine() {
+    func testOrderLanguageThenSwissThenCurrentLine() {
         let header = lines(request(suffix: "und dann", phrases: ["Liebe Grüsse"], language: .german, swiss: true))
         XCTAssertEqual(header, [
             "A person is writing the text below in Mail.",
-            "Phrases the writer often uses: \"Liebe Grüsse\".",
             "Language: German. Continue in German.",
             "Use Swiss spelling: write ss, never ß.",
             "The current line continues after the cursor with: \"und dann\"",
@@ -139,6 +138,10 @@ private final class LanguageRecordingSpellChecker: SpellChecking {
     }
 
     func language(of text: String) -> String? { guessedLanguage }
+
+    func hasLearnedWord(_ word: String) -> Bool { false }
+
+    func learnWord(_ word: String) {}
 }
 
 @MainActor
@@ -244,6 +247,10 @@ private final class BritishSpellChecker: SpellChecking {
     }
 
     func language(of text: String) -> String? { "en_GB" }
+
+    func hasLearnedWord(_ word: String) -> Bool { false }
+
+    func learnWord(_ word: String) {}
 }
 
 /// Writes the Languages settings section (light and dark, switch on and off) when TABBIT_LANGUAGE_RENDER names a

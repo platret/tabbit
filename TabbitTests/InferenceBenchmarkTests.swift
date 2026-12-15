@@ -32,6 +32,10 @@ final class InferenceBenchmarkTests: XCTestCase {
     private func makeBackend() async throws -> LlamaBackend {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: Self.modelURL.path), "Model file not on this Mac")
         let backend = LlamaBackend(modelURL: Self.modelURL)
+        // Latency of the full six words: nothing is held back for confidence or content here.
+        var thresholds = SuggestionPolicy.Thresholds.permissive
+        thresholds.maxWordsOverride = 6
+        backend.thresholds = thresholds
         let start = Date()
         try await backend.prepare()
         print(String(format: "[bench] model load %.2f s", Date().timeIntervalSince(start)))

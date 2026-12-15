@@ -131,16 +131,17 @@ final class StylePromptTests: XCTestCase {
         XCTAssertFalse(builder.header(for: plain).contains("Tone:"))
     }
 
-    func testTheToneSitsAfterThePhrasesAndBeforeTheRestOfTheLine() {
-        let header = PromptBuilder().header(for: request("Hi", style: .casual, suffix: "see you", phrases: ["Sounds good to me."]))
-        let lines = header.components(separatedBy: "\n")
-        let phrases = lines.firstIndex { $0.hasPrefix("Phrases the writer often uses:") }
+    func testTheToneSitsAfterTheVocabularyAndBeforeTheRestOfTheLine() {
+        var request = request("Hi", style: .casual, suffix: "see you", phrases: ["Sounds good to me."])
+        request.vocabulary = ["Tabbit"]
+        let lines = PromptBuilder().header(for: request).components(separatedBy: "\n")
+        let vocabulary = lines.firstIndex { $0.hasPrefix("Names and terms the writer uses:") }
         let tone = lines.firstIndex { $0 == "Tone: casual and relaxed, like a message to a friend." }
         let rest = lines.firstIndex { $0.hasPrefix("The current line continues") }
-        XCTAssertNotNil(phrases)
+        XCTAssertNotNil(vocabulary)
         XCTAssertNotNil(tone)
         XCTAssertNotNil(rest)
-        XCTAssertEqual(tone, phrases.map { $0 + 1 })
+        XCTAssertEqual(tone, vocabulary.map { $0 + 1 })
         XCTAssertEqual(rest, tone.map { $0 + 1 })
     }
 

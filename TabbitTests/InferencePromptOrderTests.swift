@@ -18,7 +18,6 @@ final class InferencePromptOrderTests: XCTestCase {
         XCTAssertEqual(lines, [
             "A person is writing the text below in Mail.",
             "Names and terms the writer uses: Zürich.",
-            "Phrases the writer often uses: \"Liebe Grüsse\".",
             "Tone: casual and relaxed, like a message to a friend.",
             "Language: German. Continue in German.",
             "Use Swiss spelling: write ss, never ß.",

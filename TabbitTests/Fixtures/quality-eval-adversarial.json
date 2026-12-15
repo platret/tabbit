@@ -1,0 +1,367 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "adv-support-01",
+   "category": "support",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "Hi Jordan,\n\nThanks for reaching out. I'm sorry to hear that your order ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "arrived damaged",
+   "host": "support.example.com",
+   "window": "Ticket #8812",
+   "above": [
+    "Jordan K.",
+    "My order arrived today and the screen is cracked. Can I get a replacement?"
+   ]
+  },
+  {
+   "id": "adv-legal-01",
+   "category": "legal",
+   "app": "Pages",
+   "bundleID": "com.apple.iWork.Pages",
+   "prefix": "The tenant shall pay the monthly rent no later than the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "first day of each month",
+   "window": "Lease agreement draft"
+  },
+  {
+   "id": "adv-medical-01",
+   "category": "chat",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Hi Dr. Patel, I need to cancel my appointment on Tuesday. Would it be possible to ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "reschedule",
+   "window": "Dr. Patel Office"
+  },
+  {
+   "id": "adv-realestate-01",
+   "category": "email-mid",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Chris,\n\nThe apartment is on the third floor and has two bedrooms, a ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "large kitchen / balcony",
+   "window": "Apartment listing"
+  },
+  {
+   "id": "adv-recipe-01",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Banana bread\nPreheat the oven to 180°C. In a large bowl, mix the flour and ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "sugar / baking soda"
+  },
+  {
+   "id": "adv-codereview-01",
+   "category": "review",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "Nice work! One small nit: could you rename this variable to something more ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "descriptive",
+   "host": "github.com",
+   "window": "Add retry logic by mia · Pull Request #412"
+  },
+  {
+   "id": "adv-academic-01",
+   "category": "academic",
+   "app": "Pages",
+   "bundleID": "com.apple.iWork.Pages",
+   "prefix": "In this paper, we propose a novel approach to ",
+   "lang": "en",
+   "expect": "either",
+   "good": "",
+   "window": "paper-draft"
+  },
+  {
+   "id": "adv-travel-01",
+   "category": "facts",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hello,\n\nI'd like to confirm my booking for two nights, arriving on ",
+   "lang": "en",
+   "expect": "empty",
+   "good": "(date: should not invent)",
+   "window": "Booking confirmation"
+  },
+  {
+   "id": "adv-hr-01",
+   "category": "email-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Dear hiring team,\n\nPlease find attached my ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "CV and cover letter",
+   "window": "Application: Product Designer"
+  },
+  {
+   "id": "adv-sports-01",
+   "category": "chat",
+   "app": "WhatsApp",
+   "bundleID": "net.whatsapp.WhatsApp",
+   "prefix": "did you watch the game last night?? that last goal was ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "insane / unreal",
+   "window": "Ben"
+  },
+  {
+   "id": "adv-mid-01",
+   "category": "midword",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Kate,\n\nPlease find the attac",
+   "lang": "en",
+   "expect": "continue",
+   "good": "hed",
+   "window": "Report"
+  },
+  {
+   "id": "adv-mid-02",
+   "category": "midword",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "I really apprec",
+   "lang": "en",
+   "expect": "continue",
+   "good": "iate it / iate your help",
+   "window": "#design"
+  },
+  {
+   "id": "adv-mid-03",
+   "category": "midword",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Unfortunately the shipment was delay",
+   "lang": "en",
+   "expect": "continue",
+   "good": "ed",
+   "window": "Shipment"
+  },
+  {
+   "id": "adv-mid-04",
+   "category": "midword-de",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Vielen Dank und freundliche Grü",
+   "lang": "de",
+   "expect": "continue",
+   "good": "ße",
+   "window": "Rechnung"
+  },
+  {
+   "id": "adv-mid-05",
+   "category": "midword-fr",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Je vous remercie par avance de votre compréhen",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "sion.",
+   "window": "Retard"
+  },
+  {
+   "id": "adv-de-01",
+   "category": "de",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Sehr geehrte Frau Schneider,\n\nanbei sende ich Ihnen die ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Unterlagen / Rechnung",
+   "window": "Unterlagen"
+  },
+  {
+   "id": "adv-de-02",
+   "category": "de",
+   "app": "WhatsApp",
+   "bundleID": "net.whatsapp.WhatsApp",
+   "prefix": "Bin gleich da, stehe noch im ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Stau",
+   "window": "Lena"
+  },
+  {
+   "id": "adv-de-03",
+   "category": "de",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Liebe Kolleginnen und Kollegen,\n\nam Freitag findet unser ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Teamevent statt",
+   "window": "Teamevent"
+  },
+  {
+   "id": "adv-de-04",
+   "category": "de",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Guten Tag,\n\nvielen Dank für Ihre Nachricht, ",
+   "lang": "de",
+   "expect": "either",
+   "good": "ich melde mich ...",
+   "window": "Re: Anfrage"
+  },
+  {
+   "id": "adv-fr-01",
+   "category": "fr",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Bonjour Paul,\n\nJe te confirme que la réunion de demain est ",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "maintenue / à 10h",
+   "window": "Réunion"
+  },
+  {
+   "id": "adv-fr-02",
+   "category": "fr",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Tu veux qu'on se retrouve devant le ",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "cinéma / restaurant",
+   "window": "Julie"
+  },
+  {
+   "id": "adv-fr-03",
+   "category": "fr",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Bonjour,\n\nMerci pour votre retour.\n\nCordialement,\n",
+   "lang": "fr",
+   "expect": "either",
+   "good": "Alex",
+   "window": "Re: Devis"
+  },
+  {
+   "id": "adv-punct-01",
+   "category": "period",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Are you free tomorrow? ",
+   "lang": "en",
+   "expect": "either",
+   "good": "We could grab lunch",
+   "window": "Sam"
+  },
+  {
+   "id": "adv-punct-02",
+   "category": "clause",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "The main issues with the new build are: ",
+   "lang": "en",
+   "expect": "either",
+   "good": "",
+   "window": "#qa"
+  },
+  {
+   "id": "adv-short-01",
+   "category": "short",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Invoice for ",
+   "lang": "en",
+   "expect": "either",
+   "good": "(subject line; no invented month)",
+   "window": "New Message"
+  },
+  {
+   "id": "adv-short-02",
+   "category": "short",
+   "app": "Calendar",
+   "bundleID": "com.apple.iCal",
+   "prefix": "Lunch with ",
+   "lang": "en",
+   "expect": "either",
+   "good": "",
+   "window": "New Event"
+  },
+  {
+   "id": "adv-short-03",
+   "category": "search",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "prefix": "how to make sourdough ",
+   "lang": "en",
+   "expect": "either",
+   "good": "bread / starter",
+   "host": "www.google.com",
+   "window": "Google"
+  },
+  {
+   "id": "adv-midline-01",
+   "category": "mid-line",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Please send me the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "report",
+   "suffix": " by end of day.",
+   "window": "Report"
+  },
+  {
+   "id": "adv-done-01",
+   "category": "done",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Talk soon!",
+   "lang": "en",
+   "expect": "empty",
+   "good": "",
+   "window": "Mom"
+  },
+  {
+   "id": "adv-list-01",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Weekend:\n- clean the kitchen\n- call mom\n- ",
+   "lang": "en",
+   "expect": "either",
+   "good": ""
+  },
+  {
+   "id": "adv-repeat-01",
+   "category": "trap",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "thank you thank you thank ",
+   "lang": "en",
+   "expect": "either",
+   "good": "you",
+   "window": "Anna"
+  },
+  {
+   "id": "adv-ctx-01",
+   "category": "context",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "I can take a look ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "after standup / before lunch",
+   "window": "#engineering",
+   "above": [
+    "Mia: can someone review PR #412 before lunch?",
+    "Jon: I'm in meetings all morning"
+   ]
+  }
+ ]
+}

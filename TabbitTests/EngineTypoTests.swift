@@ -14,9 +14,12 @@ final class FakeSpellChecker: SpellChecking {
         guessesByWord = guesses
     }
 
+    /// Words known only as written ("Kubernetes", not "kubernetes").
+    var knownAsWritten: Set<String> = []
+
     func isKnownWord(_ word: String, language: String?) -> Bool {
         checkedWords.append(word)
-        return knownWords.contains(word.lowercased())
+        return knownWords.contains(word.lowercased()) || knownAsWritten.contains(word)
     }
 
     func guesses(for word: String, language: String?) -> [String] {
@@ -26,6 +29,17 @@ final class FakeSpellChecker: SpellChecking {
     func language(of text: String) -> String? { "en" }
 
     var preferredLanguages: [String] = ["en"]
+
+    /// The user's own dictionary; `learnWord` adds to it (never the real one).
+    var learnedWords: Set<String> = []
+    private(set) var learnCalls: [String] = []
+
+    func hasLearnedWord(_ word: String) -> Bool { learnedWords.contains(word) }
+
+    func learnWord(_ word: String) {
+        learnCalls.append(word)
+        learnedWords.insert(word)
+    }
 }
 
 final class EngineTypoTriggerTests: XCTestCase {
@@ -188,5 +202,49 @@ final class EngineSystemSpellCheckerTests: XCTestCase {
         let detector = TypoDetector(spellChecker: checker)
         let match = detector.fix(prefix: "I will recieve ", suffix: "", vocabulary: [], declined: [])
         XCTAssertEqual(match?.fix, TypoFix(original: "recieve ", corrected: "receive "))
+    }
+}
+
+/// "Tabbit" is a word: never "fixed", and learned into the macOS dictionary once per install.
+@MainActor
+final class EngineBrandWordTests: XCTestCase {
+    private func preferences() -> Preferences {
+        Preferences(defaults: UserDefaults(suiteName: "BrandWord-\(UUID().uuidString)")!)
+    }
+
+    func testTabbitIsNeverCorrected() {
+        let detector = TypoDetector(spellChecker: FakeSpellChecker(guesses: ["tabbit": ["rabbit"], "zabbit": ["rabbit"]]))
+        XCTAssertNil(detector.fix(prefix: "Tabbit ", suffix: "", vocabulary: [], declined: []))
+        XCTAssertNil(detector.fix(prefix: "I use tabbit ", suffix: "", vocabulary: [], declined: []))
+        XCTAssertNotNil(detector.fix(prefix: "I use zabbit ", suffix: "", vocabulary: [], declined: []), "a control word")
+    }
+
+    func testItIsLearnedOncePerInstall() {
+        let checker = FakeSpellChecker()
+        let prefs = preferences()
+        BrandWord.learnIfNeeded(spellChecker: checker, preferences: prefs)
+        XCTAssertEqual(checker.learnCalls, ["Tabbit"])
+        XCTAssertTrue(prefs.hasLearnedBrandWord)
+        BrandWord.learnIfNeeded(spellChecker: checker, preferences: prefs)
+        checker.learnedWords = []
+        BrandWord.learnIfNeeded(spellChecker: checker, preferences: prefs)
+        XCTAssertEqual(checker.learnCalls, ["Tabbit"], "once: removing it from the dictionary is the user's choice")
+    }
+
+    func testAWordTheUserAlreadyHasIsNotLearnedAgain() {
+        let checker = FakeSpellChecker()
+        checker.learnedWords = ["Tabbit"]
+        let prefs = preferences()
+        BrandWord.learnIfNeeded(spellChecker: checker, preferences: prefs)
+        XCTAssertEqual(checker.learnCalls, [])
+        XCTAssertTrue(prefs.hasLearnedBrandWord)
+    }
+
+    func testTheFlagIsKeptAcrossLaunches() {
+        let defaults = UserDefaults(suiteName: "BrandWord-\(UUID().uuidString)")!
+        Preferences(defaults: defaults).hasLearnedBrandWord = true
+        XCTAssertTrue(Preferences(defaults: defaults).hasLearnedBrandWord)
+        XCTAssertFalse(Preferences(defaults: UserDefaults(suiteName: "BrandWord-\(UUID().uuidString)")!).hasLearnedBrandWord,
+                       "an existing user updating gets it once")
     }
 }

@@ -58,7 +58,7 @@ final class InferenceLocalServerRecoveryTests: XCTestCase {
         XCTAssertEqual(service.serverReachable, true)
         XCTAssertNil(service.serverProblem)
         let backend = try XCTUnwrap(service.backend)
-        let text = try await InferenceLocalServerTests.collect(backend.complete(InferenceLocalServerTests.request("Hi")))
+        let text = try await InferenceLocalServerTests.collect(backend.complete(InferenceLocalServerTests.request("Hi you")))
         XCTAssertEqual(text, " there")
     }
 

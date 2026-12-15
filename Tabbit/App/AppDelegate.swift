@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // The open-application event is current here too; either reading counts.
             launchedAsLoginItem = launchedAsLoginItem || LaunchContext.launchedAsLoginItem()
             AppServices.shared.start()
+            BrandWord.learnIfNeeded(spellChecker: SystemSpellChecker.shared, preferences: Preferences.shared)
             // A restart from a Settings page (Settings › Permissions) comes back on that page; read once.
             let page = Preferences.shared.takeSettingsPageForRelaunch().flatMap(SettingsPage.init(rawValue:))
             let decision = LaunchWindowDecision.decide(

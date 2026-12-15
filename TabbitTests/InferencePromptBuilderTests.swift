@@ -31,61 +31,54 @@ final class InferencePromptBuilderTests: XCTestCase {
         XCTAssertTrue(header.contains("Names and terms the writer uses: Alex, NASA."))
     }
 
-    // MARK: Phrases
+    // MARK: Phrases and vocabulary
 
-    func testPhrasesComeAfterTheVocabulary() {
-        let header = PromptBuilder().header(for: request(
-            "x", suffix: "y", vocabulary: ["Tabbit"], phrases: ["Thanks for the quick reply.", "Sounds good to me"]
-        ))
-        let lines = header.components(separatedBy: "\n")
-        let vocabulary = lines.firstIndex { $0.hasPrefix("Names and terms") }
-        let phrases = lines.firstIndex { $0.hasPrefix("Phrases the writer often uses") }
-        XCTAssertEqual(lines[phrases ?? 0], "Phrases the writer often uses: \"Thanks for the quick reply.\"; \"Sounds good to me\".")
-        XCTAssertEqual(phrases, vocabulary.map { $0 + 1 }, "right after the vocabulary line")
-        XCTAssertTrue(lines[(phrases ?? 0) + 1].hasPrefix("The current line continues"))
-    }
-
-    func testNoPhraseLineWithoutPhrases() {
-        let header = PromptBuilder().header(for: request("Hello", phrases: ["  ", "\n"]))
+    func testPhrasesAreNotNamedInThePrompt() {
+        let header = PromptBuilder().header(for: request("Hello", phrases: ["Thanks for the quick reply.", "Sounds good to me"]))
         XCTAssertFalse(header.contains("Phrases"))
-        XCTAssertEqual(header, PromptBuilder().header(for: request("Hello")))
+        XCTAssertFalse(header.contains("quick reply"))
+        XCTAssertEqual(header, PromptBuilder().header(for: request("Hello")), "phrases are matched without the model")
     }
 
-    func testOnlyTheNewestPhrasesAreNamedInStoredOrder() {
-        let phrases = (0..<12).map { "Phrase number \($0) here" }
-        let header = PromptBuilder().header(for: request("x", phrases: phrases))
-        let expected = phrases.suffix(8).map { "\"\($0)\"" }.joined(separator: "; ")
-        XCTAssertTrue(header.contains("Phrases the writer often uses: \(expected)."))
-        XCTAssertFalse(header.contains("Phrase number 3 here"))
+    func testVocabularyIsTheNewestTermsPlusThoseInTheContext() {
+        let learned = (0..<50).map { "Term\($0)" }
+        let header = PromptBuilder().header(for: request("x", context: "Window: Notes about term3 and TERM5", vocabulary: learned))
+        let expected = ["Term3", "Term5"] + (26..<50).map { "Term\($0)" }
+        XCTAssertTrue(header.contains("Names and terms the writer uses: " + expected.joined(separator: ", ") + "."), header)
+        XCTAssertFalse(header.contains("Term0,"), "not the oldest ones")
     }
 
-    @MainActor
-    func testPhraseLineStaysTheSameWhileTyping() {
-        let preferences = Preferences(defaults: UserDefaults(suiteName: "InferencePromptBuilderTests-\(UUID().uuidString)")!)
-        preferences.learnPhrases = true
-        let learned = ["Thanks for the quick reply.", "Let me know if that works."]
-        preferences.learnedPhrases = learned
-        let store = PhraseStore(preferences: preferences)
+    func testVocabularyStaysTheSameWhileTyping() {
+        let learned = (0..<30).map { "Term\($0)" }
         let builder = PromptBuilder()
-        let before = builder.header(for: request("Hi Sam, thanks", phrases: store.phrases))
-
-        // What finishing sentences does while the user writes on.
-        store.observe(sentence: "Thanks for the quick reply.")
-        store.observe(sentence: "See you at the meeting today.")
-        store.observe(sentence: "ok")
-        XCTAssertEqual(preferences.learnedPhrases, learned, "the same spelling again stores nothing new")
-        let after = builder.header(for: request("Hi Sam, thanks for the qu", phrases: store.phrases))
-        XCTAssertEqual(before, after, "the KV-cache-friendly header does not move")
-
-        store.observe(sentence: "thanks for the quick reply!")
-        XCTAssertEqual(store.phrases, ["thanks for the quick reply!", "Let me know if that works."],
-                       "a new spelling changes the phrase in place; the order stays")
+        XCTAssertEqual(builder.header(for: request("Hi Sam", context: "Window: term4", vocabulary: learned)),
+                       builder.header(for: request("Hi Sam, about Term4 and", context: "Window: term4", vocabulary: learned)))
     }
 
-    func testPhrasesAreMadeSafeForTheQuotes() {
-        let header = PromptBuilder().header(for: request("x", phrases: ["She said \"hi\"\nthen   left", "sounds good to me", "Sounds good to me"]))
-        XCTAssertTrue(header.contains("Phrases the writer often uses: \"She said 'hi' then left\"; \"sounds good to me\"."),
-                      "one line, no straight double quotes inside, duplicates named once")
+    // MARK: Context
+
+    func testContextKeepsLineBreaksAndDropsTheAppLine() {
+        let context = "App: Mail\nWindow: Re: Launch plan\nVisible text:\nSam wrote:\nCan we ship on the 12th?"
+        let header = PromptBuilder().header(for: request("Hi Sam", context: context))
+        XCTAssertTrue(header.contains("Context: Window: Re: Launch plan\nVisible text:\nSam wrote:\nCan we ship on the 12th?\n"), header)
+        XCTAssertFalse(header.contains("App: Mail"), "the first line already names the app")
+    }
+
+    func testContextKeepsTheLinesNearestTheField() {
+        var builder = PromptBuilder()
+        builder.maxContextCharacters = 60
+        builder.maxContextLines = 4
+        let visible = (1...8).map { "line number \($0)" }.joined(separator: "\n")
+        let lines = builder.contextLines("Window: Inbox\nVisible text:\n" + visible, appName: "Mail", typed: "")
+        XCTAssertEqual(lines, ["Window: Inbox", "Visible text:", "line number 7", "line number 8"])
+    }
+
+    func testAContextLineThatRepeatsTheTypedTextIsDropped() {
+        let typed = "Hi Anna, thanks for sending the numbers over so quickly. I had a look and"
+        let context = "Window: Re: numbers\nVisible text:\nHi Anna, thanks for sending the numbers over so quickly.\nAnna wrote: here they are"
+        let lines = PromptBuilder().contextLines(context, appName: "Mail", typed: typed[...])
+        XCTAssertEqual(lines, ["Window: Re: numbers", "Visible text:", "Anna wrote: here they are"],
+                       "the draft on screen is not context: the model would copy it")
     }
 
     func testSuffixUsesOnlyTheCurrentLine() {
@@ -98,7 +91,7 @@ final class InferencePromptBuilderTests: XCTestCase {
         var builder = PromptBuilder()
         builder.maxContextCharacters = 20
         let header = builder.header(for: request("x", context: "alpha beta gamma delta epsilon"))
-        XCTAssertTrue(header.contains("Context: alpha beta gamma…\n"))
+        XCTAssertTrue(header.contains("Context: alpha beta gamma…\n"), header)
     }
 
     // MARK: Token healing

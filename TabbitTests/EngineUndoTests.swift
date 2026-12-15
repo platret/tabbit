@@ -160,19 +160,20 @@ final class EngineUndoTests: XCTestCase {
     }
 
     func testUndoAfterAcceptingEverythingEvenOnceANewSuggestionShows() async {
-        let h = await harnessShowingSuggestion(replies: [["me", " is", " Alex."], [" Bye."]])
+        // No sentence end, so the next suggestion follows at once.
+        let h = await harnessShowingSuggestion(replies: [["me", " is", " Alex"], [" and"]])
         XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
-        await h.waitUntil("the next suggestion shows") { h.presenter.events.last == .show(" Bye.") }
-        XCTAssertEqual(h.focus.before, "My name is Alex.")
+        await h.waitUntil("the next suggestion shows") { h.presenter.events.last == .show(" and") }
+        XCTAssertEqual(h.focus.before, "My name is Alex")
 
         XCTAssertEqual(h.press(EngineHarness.escape), .swallow, "the last thing that happened was the accept")
-        await h.waitUntil("the accepted text is back as ghost text") { h.presenter.events.last == .show("me is Alex.") }
+        await h.waitUntil("the accepted text is back as ghost text") { h.presenter.events.last == .show("me is Alex") }
         XCTAssertEqual(h.focus.before, "My na")
-        XCTAssertEqual(h.inserter.deletedCounts, [11])
-        XCTAssertEqual(h.stats.undone, [.init(words: 3, keystrokesSaved: 10)])
+        XCTAssertEqual(h.inserter.deletedCounts, [10])
+        XCTAssertEqual(h.stats.undone, [.init(words: 3, keystrokesSaved: 9)])
 
         XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
-        await h.waitUntil("re-accepted") { h.focus.before == "My name is Alex." }
+        await h.waitUntil("re-accepted") { h.focus.before == "My name is Alex" }
     }
 
     func testUndoingAPartialAcceptOfTheWholeLineShowsTheRest() async {

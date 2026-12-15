@@ -35,8 +35,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.tabbit.Tabbit
         PRODUCT_NAME: Tabbit
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "0.3.1"
+        CURRENT_PROJECT_VERSION: "5"
         # Sparkle's public EdDSA key. Empty here, so local builds never offer updates; release.sh sets it.
         SPARKLE_PUBLIC_KEY: ""
         INFOPLIST_FILE: Tabbit/Resources/Info.plist

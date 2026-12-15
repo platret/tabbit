@@ -80,7 +80,7 @@ final class EngineSuggestionProgressTests: XCTestCase {
 }
 
 final class EngineCompletionCleanerTests: XCTestCase {
-    private func clean(_ raw: String, prefix: String = "My na", suffix: String = "", maxWords: Int = 6) -> CompletionCleaner.Cleaned? {
+    private func clean(_ raw: String, prefix: String = "My na", suffix: String = "", maxWords: Int? = nil) -> CompletionCleaner.Cleaned? {
         CompletionCleaner.clean(raw, prefix: prefix, suffix: suffix, maxWords: maxWords)
     }
 
@@ -94,22 +94,24 @@ final class EngineCompletionCleanerTests: XCTestCase {
         XCTAssertEqual(clean("a  b\t\tc", prefix: "")?.text, "a b c")
     }
 
-    func testTrimsToTheWordLimitAndMarksItFinal() {
+    /// Learned phrases do not come through a `ContinuationFilter`, so the cleaner caps them.
+    func testTrimsPhrasesToTheWordLimitAndMarksItFinal() {
         XCTAssertEqual(clean(" one two three four", prefix: "x", maxWords: 2), .init(text: " one two", isFinal: true))
         XCTAssertEqual(clean(" one two", prefix: "x", maxWords: 2), .init(text: " one two", isFinal: false),
                        "the last word may still be growing")
         XCTAssertEqual(clean(" one two ", prefix: "x", maxWords: 2), .init(text: " one two", isFinal: false))
     }
 
-    func testStopsAtTheEndOfTheLine() {
-        XCTAssertEqual(clean(" see you\nBest,", prefix: "x"), .init(text: " see you", isFinal: true))
-        XCTAssertEqual(clean(" ok\r\n", prefix: "x"), .init(text: " ok", isFinal: true))
+    func testModelOutputIsNotCutAgain() {
+        // Line breaks and word limits are the backend filter's job; the cleaner leaves model output whole.
+        XCTAssertEqual(clean(" one two three four five six seven", prefix: "x"),
+                       .init(text: " one two three four five six seven", isFinal: false))
+        XCTAssertEqual(clean(" ok ", prefix: "x"), .init(text: " ok", isFinal: false))
     }
 
     func testDropsEmptyAndWhitespaceOnlyResults() {
         XCTAssertNil(clean(""))
         XCTAssertNil(clean("   "))
-        XCTAssertNil(clean("\nNext line"))
     }
 
     func testDropsTextThatOnlyRepeatsWhatFollowsTheCaret() {

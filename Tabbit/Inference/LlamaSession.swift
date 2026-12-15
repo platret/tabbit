@@ -36,6 +36,8 @@ final class LlamaSession {
     private let batch: OpaquePointer
     private let pieces: TokenPieceTable
     let vocabularySize: Int32
+    /// One float per vocabulary entry, reused for the softmax behind every `nextToken` score.
+    private let probabilityScratch: UnsafeMutablePointer<Float>
 
     /// Tokens whose keys and values are in the cache, in position order.
     private var cachedTokens: [llama_token] = []
@@ -77,9 +79,11 @@ final class LlamaSession {
         vocab = llama_model_get_vocab(model)
         vocabularySize = llama_vocab_n_tokens(vocab)
         pieces = TokenPieceTable(vocab: vocab, count: vocabularySize)
+        probabilityScratch = .allocate(capacity: Int(max(vocabularySize, 1)))
     }
 
     deinit {
+        probabilityScratch.deallocate()
         llama_batch_ext_free(batch)
         llama_free(context)
         llama_model_free(model)
@@ -205,31 +209,101 @@ final class LlamaSession {
 
     // MARK: - Sampling
 
-    /// The most likely next token. With a healing constraint, the most likely token that agrees with it.
-    func greedyToken(constraint: HealingConstraint?) -> llama_token? {
+    /// The most likely next token and how sure the model is of it. With a healing constraint, the most likely token
+    /// that agrees with it, scored against the other allowed tokens only. The choice is plain argmax either way; the
+    /// score only decides how much of the continuation is shown.
+    func nextToken(constraint: HealingConstraint?) -> (token: llama_token, score: TokenScore)? {
         guard let logits = llama_get_logits_ith(context, -1) else { return nil }
-        let count = Int(vocabularySize)
+        let all = UnsafeBufferPointer(start: logits, count: Int(vocabularySize))
+        let scratch = UnsafeMutableBufferPointer(start: probabilityScratch, count: Int(vocabularySize))
         guard let constraint, !constraint.isSatisfied else {
-            var best: Float = 0
-            var bestIndex: vDSP_Length = 0
-            vDSP_maxvi(logits, 1, &best, &bestIndex, vDSP_Length(count))
-            return llama_token(bestIndex)
+            let top = LogitStats.top(logits: all, scratch: scratch)
+            return (llama_token(top.index), TokenScore(p: top.p1, margin: top.p1 - top.p2))
         }
-        var best = -Float.infinity
-        var bestToken: llama_token?
-        for index in 0..<count where logits[index] > best {
-            let token = llama_token(index)
-            if constraint.allows(pieces.bytes(of: token)) {
-                best = logits[index]
-                bestToken = token
-            }
+        guard let best = LogitStats.topAllowed(logits: all, scratch: scratch, allows: { constraint.allows(pieces.bytes(of: llama_token($0))) }) else {
+            return nil
         }
-        return bestToken
+        return (llama_token(best.index), TokenScore(p: best.p1, margin: best.p1 - best.p2, allowedMass: best.allowedMass))
     }
 
     /// Samples from the last logits with a sampler chain (used for chat-style generation).
     func sample(with sampler: UnsafeMutablePointer<llama_sampler>) -> llama_token {
         llama_sampler_sample(sampler, context, -1)
+    }
+}
+
+/// Probabilities from raw logits, without a model (pure, so it can be tested).
+enum LogitStats {
+    /// Allowed tokens whose logit is further than this below the best logit are left out of the allowed mass
+    /// (e^-15 ≈ 3e-7 of the best token each).
+    static let healingWindow: Float = 15
+
+    /// The index of the largest logit (the first one on ties), its probability and the runner-up's.
+    /// `scratch` must hold as many floats as `logits`; it is overwritten.
+    static func top(logits: UnsafeBufferPointer<Float>, scratch: UnsafeMutableBufferPointer<Float>) -> (index: Int, p1: Float, p2: Float) {
+        let count = vDSP_Length(logits.count)
+        guard let base = logits.baseAddress, let out = scratch.baseAddress, count > 0 else { return (0, 0, 0) }
+        var maximum: Float = 0
+        var index: vDSP_Length = 0
+        vDSP_maxvi(base, 1, &maximum, &index, count)
+        var shift = -maximum
+        vDSP_vsadd(base, 1, &shift, out, 1, count)
+        var n = Int32(count)
+        vvexpf(out, out, &n)
+        var sum: Float = 0
+        vDSP_sve(out, 1, &sum, count)
+        guard sum > 0, sum.isFinite else { return (Int(index), 0, 0) }
+        let p1 = out[Int(index)] / sum
+        out[Int(index)] = 0
+        var second: Float = 0
+        vDSP_maxv(out, 1, &second, count)
+        return (Int(index), p1, second / sum)
+    }
+
+    /// The best index among those `allows` accepts (the first one on ties), with probabilities renormalised over the
+    /// allowed tokens near the top, and the share of the whole distribution those allowed tokens hold. Nil when no
+    /// token is allowed. Only indices that beat the current runner-up, or lie within `healingWindow` of the overall
+    /// best logit, are passed to `allows`.
+    static func topAllowed(
+        logits: UnsafeBufferPointer<Float>, scratch: UnsafeMutableBufferPointer<Float>, allows: (Int) -> Bool
+    ) -> (index: Int, p1: Float, p2: Float, allowedMass: Float)? {
+        let count = vDSP_Length(logits.count)
+        guard let base = logits.baseAddress, let out = scratch.baseAddress, count > 0 else { return nil }
+        var maximum: Float = 0
+        var maxIndex: vDSP_Length = 0
+        vDSP_maxvi(base, 1, &maximum, &maxIndex, count)
+        var shift = -maximum
+        vDSP_vsadd(base, 1, &shift, out, 1, count)
+        var n = Int32(count)
+        vvexpf(out, out, &n)
+        var total: Float = 0
+        vDSP_sve(out, 1, &total, count)
+
+        let cutoff = maximum - healingWindow
+        var best = -Float.infinity, second = -Float.infinity
+        var bestIndex: Int?
+        var allowedMass: Float = 0
+        for index in 0..<logits.count {
+            let logit = base[index]
+            guard logit > second || logit >= cutoff, allows(index) else { continue }
+            if logit >= cutoff { allowedMass += out[index] }
+            if logit > best {
+                second = best
+                best = logit
+                bestIndex = index
+            } else if logit > second {
+                second = logit
+            }
+        }
+        guard let bestIndex else { return nil }
+        if allowedMass <= 0 {
+            // Every allowed token is far below the best one: score the best two allowed against each other.
+            let gap = second.isFinite ? exp(second - best) : 0
+            return (bestIndex, 1 / (1 + gap), gap / (1 + gap), 0)
+        }
+        let p1 = out[bestIndex] / allowedMass
+        let p2 = second >= cutoff ? exp(second - maximum) / allowedMass : 0
+        return (bestIndex, p1, p2, total > 0 ? allowedMass / total : 0)
     }
 }
 

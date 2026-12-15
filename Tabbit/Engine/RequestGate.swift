@@ -11,6 +11,13 @@ enum GateRejection: String {
     case blankPrefix
     case midWord
     case linkOrAddress
+    /// The caret is at the start of a line: the model has nothing to go on and guesses.
+    case lineStart
+    /// The text ends in ".", "!", "?", "…" or an emoji with no space after it: the writer has finished.
+    case finishedText
+    /// Fewer than two words around the caret, and the caret is not inside the first word: too little to tell what
+    /// comes next, or even the language. (Inside the first word, the model may still finish that word.)
+    case tooShort
 }
 
 /// Decides whether the focused field may get a suggestion.
@@ -34,6 +41,26 @@ enum RequestGate {
         if TextRules.isMidWord(prefix: field.textBeforeCaret, suffix: field.textAfterCaret) { return .midWord }
         if TextRules.endsInLinkOrAddress(field.textBeforeCaret) { return .linkOrAddress }
         return nil
+    }
+
+    /// Spots where the model mostly guesses, so it is not asked at all. Checked after text shortcuts, typo fixes and
+    /// learned phrases, which are known for sure and still work there.
+    static func modelRejection(for field: FieldSnapshot) -> GateRejection? {
+        modelRejection(prefix: field.textBeforeCaret, suffix: field.textAfterCaret)
+    }
+
+    /// `suffix`: words after the caret on the same line count towards the two words ("the | is down again").
+    nonisolated static func modelRejection(prefix: String, suffix: String = "") -> GateRejection? {
+        let trimmed = prefix.reversed().drop { CaretPosition.isHorizontalSpace($0) }
+        if let last = trimmed.first, last.isNewline { return .lineStart }
+        if let last = prefix.last {
+            if CaretPosition.sentenceEnders.contains(last) { return .finishedText }
+            if last.unicodeScalars.contains(where: SuggestionGuard.isEmoji) { return .finishedText }
+        }
+        if CaretPosition.wordCount(prefix: prefix, suffix: suffix, upTo: 2) >= 2 { return nil }
+        // Inside the first word: the filter lets the model finish that word, and nothing more.
+        if let last = prefix.last, PromptBuilder.isWordCharacter(last) { return nil }
+        return .tooShort
     }
 }
 

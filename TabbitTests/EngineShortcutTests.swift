@@ -188,7 +188,7 @@ final class EngineShortcutTests: XCTestCase {
         XCTAssertFalse(h.presenter.isVisible)
 
         // The next key the user types asks as usual: the expanded text is now part of the field.
-        h.type(".")
+        h.type(" ")
         await h.waitUntil("the model is asked") { h.backend.requests.count == 1 }
     }
 

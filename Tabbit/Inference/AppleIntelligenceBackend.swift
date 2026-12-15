@@ -73,10 +73,12 @@ final class AppleIntelligenceBackend: CompletionBackend, @unchecked Sendable {
     func complete(_ request: CompletionRequest) -> AsyncThrowingStream<String, Error> {
         let prompt = promptBuilder.completionPrompt(for: request)
         var processor = ChatCompletionAdapter(request: request, typedText: prompt.typedText)
+        if processor.showsNothing { return AsyncThrowingStream { $0.finish() } }
+        let words = processor.wordLimit
         return stream(
-            instructions: ChatCompletionAdapter.instructions(maxWords: request.maxWords, writerName: request.writerName),
+            instructions: ChatCompletionAdapter.instructions(maxWords: words, writerName: request.writerName),
             prompt: prompt.header + prompt.typedText,
-            options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: request.maxWords * 3 + 8),
+            options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: words * 3 + 8),
             process: { processor.process(cumulative: $0) },
             finish: { processor.finish() }
         )

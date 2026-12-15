@@ -407,8 +407,11 @@ final class EnginePhraseEngineTests: XCTestCase {
         XCTAssertEqual(h.stats.accepted, [.init(words: 1, keystrokesSaved: 3), .init(words: 2, keystrokesSaved: 12)])
         XCTAssertEqual(h.stats.shownWords, [3], "shown once")
 
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty, "the phrase ended a sentence: the model waits for the next key")
+        h.type(" ")
         await h.waitUntil("the model is asked about what comes next") { h.backend.requests.count == 1 }
-        XCTAssertEqual(h.backend.requests[0].prefix, "Thanks for the quick reply.")
+        XCTAssertEqual(h.backend.requests[0].prefix, "Thanks for the quick reply. ")
     }
 
     func testWorksWithNoModelLoaded() async {
@@ -439,18 +442,27 @@ final class EnginePhraseEngineTests: XCTestCase {
         XCTAssertEqual(h.backend.requests.count, 1)
     }
 
-    func testLongPhrasesFollowTheSuggestionLengthAndContinueAfterAnAccept() async {
+    func testLongPhrasesShowAtLeastSixWordsAndContinueAfterAnAccept() async {
         let h = EngineHarness(replies: [])
         h.preferences.suggestionLength = 2
-        h.preferences.learnedPhrases = ["Let me know if that works for you."]
+        h.preferences.learnedPhrases = ["Let me know if that works for you and the team."]
         h.type("Let me know")
         await h.waitUntil("shown") { h.presenter.isVisible }
-        XCTAssertEqual(h.presenter.events, [.show(" if that")])
+        XCTAssertEqual(h.presenter.events, [.show(" if that works for you and")], "six words, though suggestions are 2")
 
         h.press(EngineHarness.grave)
-        await h.waitUntil("the rest of the phrase follows") { h.presenter.events.last == .show(" works for") }
-        XCTAssertEqual(h.focus.before, "Let me know if that")
+        await h.waitUntil("the rest of the phrase follows") { h.presenter.events.last == .show(" the team.") }
+        XCTAssertEqual(h.focus.before, "Let me know if that works for you and")
         XCTAssertTrue(h.backend.requests.isEmpty)
+    }
+
+    func testLongPhrasesFollowALongerSuggestionLength() async {
+        let h = EngineHarness(replies: [])
+        h.preferences.suggestionLength = 8
+        h.preferences.learnedPhrases = ["Let me know if that works for you and the whole team."]
+        h.type("Let me know")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.presenter.events, [.show(" if that works for you and the whole")])
     }
 
     func testUndoingAPhraseStopsOfferingItThisSession() async {
@@ -477,14 +489,14 @@ final class EnginePhraseEngineTests: XCTestCase {
     }
 
     func testTypoFixesComeFirstAndLeaveWordsInPhrasesAlone() async {
-        let h = EngineHarness(replies: [[]], guesses: ["tabbit": ["rabbit"]])
-        h.preferences.learnedPhrases = ["Made with tabbit by us."]
-        h.type("I saw tabbit ")
+        let h = EngineHarness(replies: [[]], guesses: ["zabbit": ["rabbit"]])
+        h.preferences.learnedPhrases = ["Made with zabbit by us."]
+        h.type("I saw zabbit ")
         await h.waitUntil("the model was asked") { h.backend.requests.count == 1 }
         XCTAssertEqual(h.stats.typosOffered, 0, "a word from a learned phrase is not a typo")
 
-        let control = EngineHarness(replies: [[]], guesses: ["tabbit": ["rabbit"]])
-        control.type("I saw tabbit ")
+        let control = EngineHarness(replies: [[]], guesses: ["zabbit": ["rabbit"]])
+        control.type("I saw zabbit ")
         await control.waitUntil("typo shown") { control.presenter.isVisible }
         XCTAssertEqual(control.stats.typosOffered, 1)
     }

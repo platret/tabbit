@@ -25,6 +25,12 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
     /// Only touched on `queue`.
     private var session: LlamaSession?
 
+    /// How sure the model has to be before a suggestion is shown. Tests and the evaluation set it before requesting;
+    /// the app keeps the default.
+    var thresholds: SuggestionPolicy.Thresholds = .default
+    /// Test-only: receives every finished completion's tokens and scores. Nil in the app, and never logged.
+    var traceSink: ((CompletionTrace) -> Void)?
+
     private struct SharedState {
         var isLoaded = false
         var currentJob: Job?
@@ -118,7 +124,9 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
         guard let session else { throw LlamaError.notLoaded }
         let started = DispatchTime.now()
         let prompt = promptBuilder.completionPrompt(for: request)
-        let maxTokens = request.maxWords * 3 + 4 + prompt.healing.utf8.count
+        var filter = ContinuationFilter(request: request, healing: prompt.healing, thresholds: thresholds, scored: true)
+        if filter.isFinished { return }
+        let maxTokens = filter.wordLimit * 3 + 4 + prompt.healing.utf8.count
         let budget = session.contextLength - maxTokens - 1
         let tokens = TokenWindow.fit(
             try session.tokenize(prompt.text, addSpecial: true, parseSpecial: false),
@@ -129,13 +137,18 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
         var healing = HealingConstraint(prompt.healing)
         var healingScalarsToDrop = prompt.healing.unicodeScalars.count
         var decoder = UTF8StreamDecoder()
-        var filter = ContinuationFilter(maxWords: request.maxWords, suffix: request.suffix)
         var generated = 0
+        var endOfText = false
+        let sink = traceSink
+        var trace = sink.map { _ in CompletionTrace(prefix: request.prefix, healing: prompt.healing) }
 
         for _ in 0..<maxTokens {
             if job.isCancelled { throw CancellationError() }
-            guard let token = session.greedyToken(constraint: healing.isSatisfied ? nil : healing),
-                  !session.isEndOfGeneration(token) else { break }
+            guard let (token, score) = session.nextToken(constraint: healing.isSatisfied ? nil : healing) else { break }
+            if session.isEndOfGeneration(token) {
+                endOfText = true
+                break
+            }
             let bytes = session.piece(token)
             healing.consume(bytes)
             generated += 1
@@ -146,15 +159,23 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
                 text = String(text.unicodeScalars.dropFirst(dropped))
                 healingScalarsToDrop -= dropped
             }
-            let output = filter.feed(text)
+            // Healing-only pieces are fed as "" with their score: the forced part counts towards the first word.
+            trace?.steps.append(CompletionTrace.Step(text: text, score: score))
+            let output = filter.feed(text, score: score)
             if !output.text.isEmpty { yield(output.text) }
             if output.isFinished { break }
             if session.cachedTokenCount >= session.contextLength { break }
             try session.append(token)
         }
         if !filter.isFinished {
-            let rest = filter.finish()
+            let rest = filter.finish(endOfText: endOfText)
             if !rest.text.isEmpty { yield(rest.text) }
+        }
+        if var trace, let sink {
+            trace.endOfText = endOfText
+            trace.shown = filter.emittedText
+            trace.stopReason = filter.stopReason?.rawValue
+            sink(trace)
         }
         let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started.uptimeNanoseconds) / 1_000_000
         logger.debug("Completion: \(tokens.count) prompt tokens, \(generated) generated, \(elapsed, format: .fixed(precision: 0)) ms")
@@ -199,4 +220,21 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
         llama_sampler_chain_add(chain, llama_sampler_init_dist(UInt32(LLAMA_DEFAULT_SEED)))
         return chain
     }
+}
+
+/// What one completion generated, token by token, for offline tuning of `SuggestionPolicy` (tests only).
+struct CompletionTrace: Codable {
+    struct Step: Codable {
+        /// The token's text as fed to `ContinuationFilter` (healing text removed).
+        var text: String
+        var score: TokenScore
+    }
+
+    var prefix: String
+    var healing: String
+    var steps: [Step] = []
+    /// The model ended on its own rather than running out of tokens or being cut.
+    var endOfText = false
+    var shown = ""
+    var stopReason: String?
 }

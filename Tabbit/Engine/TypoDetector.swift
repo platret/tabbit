@@ -81,7 +81,8 @@ struct TypoMatch: Equatable {
 /// Finds a misspelled word right before the caret and proposes the spell checker's best guess.
 @MainActor
 final class TypoDetector {
-    private let spellChecker: SpellChecking
+    /// Also checks that a suggestion finishes the typed word into a real one (`CompletionEngine`).
+    let spellChecker: SpellChecking
     /// How much text before the word is used to tell the language.
     private let languageSampleLength = 300
 
@@ -100,7 +101,7 @@ final class TypoDetector {
         guard let candidate = TypoTrigger.candidate(prefix: prefix, suffix: suffix),
               TypoTrigger.shouldCheck(candidate) else { return nil }
         let word = candidate.word
-        guard !declined.contains(word.lowercased()),
+        guard !BrandWord.isBrandName(word), !declined.contains(word.lowercased()),
               !vocabulary.contains(where: { $0.caseInsensitiveCompare(word) == .orderedSame }) else { return nil }
 
         let language = Self.spellingLanguage(for: detected, preferred: spellChecker.preferredLanguages)

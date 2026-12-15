@@ -10,11 +10,15 @@ struct PromptBuilder {
     var maxPrefixCharacters = 1500
     /// The visible window moves in steps of this many characters, so it stays put while the user types.
     var windowStride = 256
-    var maxContextCharacters = 1200
+    /// Screen context is kept short: a small model copies what it reads, and every line it does not need is one
+    /// more thing to drift towards. The lines nearest the field are kept.
+    var maxContextCharacters = 600
+    var maxContextLines = 12
     var maxSuffixCharacters = 160
-    var maxVocabularyTerms = 40
-    /// The newest phrases named in the header. Few, because each is a whole sentence.
-    var maxPhrases = 8
+    /// The newest learned terms always named; terms that appear in the context are named as well, up to
+    /// `maxVocabularyTerms` in all.
+    var newestVocabularyTerms = 24
+    var maxVocabularyTerms = 32
     /// A trailing partial word longer than this is left alone instead of being healed.
     var maxHealingCharacters = 24
 
@@ -35,11 +39,15 @@ struct PromptBuilder {
     func completionPrompt(for request: CompletionRequest) -> CompletionPrompt {
         let window = Self.visibleWindow(of: request.prefix, maxCharacters: maxPrefixCharacters, stride: windowStride)
         let (body, healing) = Self.splitHealingTail(window, maxCharacters: maxHealingCharacters)
-        return CompletionPrompt(header: header(for: request), body: String(body), healing: String(healing))
+        return CompletionPrompt(header: header(for: request, typedWindow: window), body: String(body), healing: String(healing))
     }
 
     /// The stable part of the prompt: where the user is writing and what the model should know.
     func header(for request: CompletionRequest) -> String {
+        header(for: request, typedWindow: Self.visibleWindow(of: request.prefix, maxCharacters: maxPrefixCharacters, stride: windowStride))
+    }
+
+    private func header(for request: CompletionRequest, typedWindow: Substring) -> String {
         var lines: [String] = []
         let app = request.appName.trimmingCharacters(in: .whitespacesAndNewlines)
         // The name is said once, as the subject. A base model continues text rather than following rules, so
@@ -49,21 +57,18 @@ struct PromptBuilder {
         let writer = name.isEmpty ? "A person" : name
         lines.append(app.isEmpty ? "\(writer) is writing the text below." : "\(writer) is writing the text below in \(app).")
 
-        if let context = request.context.map(Self.collapsingWhitespace), !context.isEmpty {
-            lines.append("Context: " + Self.truncated(context, to: maxContextCharacters))
+        let context = contextLines(request.context, appName: app, typed: typedWindow)
+        if !context.isEmpty {
+            lines.append("Context: " + context.joined(separator: "\n"))
         }
 
-        let terms = Self.uniqueTerms(request.vocabulary).prefix(maxVocabularyTerms)
+        let terms = vocabulary(request.vocabulary, context: request.context)
         if !terms.isEmpty {
             lines.append("Names and terms the writer uses: " + terms.joined(separator: ", ") + ".")
         }
 
-        // Stored order, newest last: the list only changes when a phrase is learned or removed, so the header
-        // (and the KV cache behind it) stays the same while the user types.
-        let phrases = Self.uniqueTerms(request.phrases.map(Self.promptSafePhrase)).suffix(maxPhrases)
-        if !phrases.isEmpty {
-            lines.append("Phrases the writer often uses: " + phrases.map { "\"\($0)\"" }.joined(separator: "; ") + ".")
-        }
+        // Learned phrases are not named here: the model would steer every text towards them. An exact phrase
+        // match is offered without the model (`PhraseMatcher`).
 
         // The tone the user picked for this app; the same on every keystroke, so the cached header stays put.
         if let tone = request.writingStyle.promptLine { lines.append(tone) }
@@ -81,6 +86,54 @@ struct PromptBuilder {
     }
 
     // MARK: - Pieces (internal for tests)
+
+    /// The context as lines: the "App:" line goes (the first header line names the app), line breaks stay, lines
+    /// that repeat the writer's own text go (a mail draft is on screen too, and the model would copy it), and the
+    /// lines furthest from the field go first until it fits. Only changes when the context does, or when the typed
+    /// text comes to repeat another line, so the header stays put while the user types.
+    func contextLines(_ context: String?, appName: String, typed: Substring) -> [String] {
+        guard let context else { return [] }
+        let typedGrams = Self.wordGrams(String(typed), length: 6)
+        var lines = context.split(whereSeparator: \.isNewline).map { Self.collapsingWhitespace(String($0)) }.filter { !$0.isEmpty }
+        if !appName.isEmpty { lines.removeAll { $0 == "App: \(appName)" } }
+        if !typedGrams.isEmpty {
+            lines.removeAll { !Self.wordGrams($0, length: 6).isDisjoint(with: typedGrams) }
+        }
+        if lines.last == ContextAssembler.visibleTextLabel { lines.removeLast() }
+        // The labelled lines at the top (window, page) stay; visible text is dropped from its far end.
+        let labelled = lines.prefix { !$0.hasPrefix(ContextAssembler.visibleTextLabel) }.count
+        func size() -> Int { lines.reduce(0) { $0 + $1.count } + max(0, lines.count - 1) }
+        while lines.count > labelled + 1, size() > maxContextCharacters || lines.count > maxContextLines {
+            lines.remove(at: labelled + 1)
+        }
+        if lines.count == labelled + 1, lines.last == ContextAssembler.visibleTextLabel { lines.removeLast() }
+        // One line too long on its own (a page title, or context from elsewhere): cut it at a word.
+        while size() > maxContextCharacters, let last = lines.last {
+            let room = maxContextCharacters - (size() - last.count)
+            if room < 20 { lines.removeLast() } else { lines[lines.count - 1] = Self.truncated(last, to: room - 1) }
+        }
+        return lines
+    }
+
+    /// The newest `newestVocabularyTerms` terms plus any that appear in the context, in stored order (oldest
+    /// first), at most `maxVocabularyTerms`.
+    func vocabulary(_ terms: [String], context: String?) -> [String] {
+        let unique = Self.uniqueTerms(terms)
+        let newest = Set(unique.suffix(newestVocabularyTerms).map { $0.lowercased() })
+        let contextWords = Set(Self.wordGrams(context ?? "", length: 1))
+        let chosen = unique.filter { term in
+            let words = Self.wordGrams(term, length: 1)
+            return newest.contains(term.lowercased()) || (!words.isEmpty && words.allSatisfy(contextWords.contains))
+        }
+        return Array(chosen.suffix(maxVocabularyTerms))
+    }
+
+    /// Lower-cased runs of `length` words (letters and digits only), joined by spaces.
+    static func wordGrams(_ text: String, length: Int) -> Set<String> {
+        let words = text.lowercased().split { !isWordCharacter($0) }.map(String.init)
+        guard words.count >= length else { return [] }
+        return Set((0...(words.count - length)).map { words[$0..<($0 + length)].joined(separator: " ") })
+    }
 
     /// The last part of `text`, about `maxCharacters` long. The start only moves in `stride` steps and is
     /// snapped to a word boundary, so typing more characters at the end keeps the window start fixed.
@@ -145,12 +198,6 @@ struct PromptBuilder {
     private static func sameLineSuffix(_ suffix: String, maxCharacters: Int) -> String {
         let line = suffix.prefix { !$0.isNewline }.trimmingCharacters(in: .whitespaces)
         return truncated(line, to: maxCharacters)
-    }
-
-    /// One line, no straight double quotes (they would end the quoting early), at most a phrase's length.
-    static func promptSafePhrase(_ phrase: String) -> String {
-        let line = collapsingWhitespace(phrase).replacingOccurrences(of: "\"", with: "'")
-        return String(line.prefix(PhraseRules.maximumLength))
     }
 
     private static func uniqueTerms(_ terms: [String]) -> [String] {

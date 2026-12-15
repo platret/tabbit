@@ -100,7 +100,8 @@ final class FakePresenter: SuggestionPresenting {
 
 /// Streams scripted replies, one per request; later requests get an empty reply.
 final class FakeBackend: CompletionBackend {
-    let kind = ProviderKind.llama
+    /// `.apple` stands for a chat backend whose reply is fitted onto the typed text (`ReplyJoiner`).
+    var kind = ProviderKind.llama
     var isReady = true
     var replies: [[String]]
     var delayBeforeEachPiece: Duration = .zero
@@ -273,7 +274,7 @@ final class EngineCompletionTests: XCTestCase {
         let request = h.backend.requests[0]
         XCTAssertEqual(request.prefix, "My na")
         XCTAssertEqual(request.suffix, "")
-        XCTAssertEqual(request.maxWords, 6)
+        XCTAssertEqual(request.maxWords, 4)
         XCTAssertEqual(request.appName, "TextEdit")
         XCTAssertEqual(h.presenter.events, [.show("me"), .update("me is"), .update("me is Alex.")])
         XCTAssertEqual(h.stats.typedWords, [1], "\"My\" was typed by the user")
@@ -297,9 +298,12 @@ final class EngineCompletionTests: XCTestCase {
         XCTAssertEqual(h.stats.shownWords, [3], "shown once")
         XCTAssertEqual(h.stats.apps, ["TextEdit"])
 
-        await h.waitUntil("a fresh request follows") { h.backend.requests.count == 2 }
-        XCTAssertEqual(h.backend.requests[1].prefix, "My name is Alex.")
+        await h.settle()
+        XCTAssertEqual(h.backend.requests.count, 1, "the suggestion ended a sentence: the next one waits for a key")
         XCTAssertEqual(h.press(EngineHarness.tab), .passThrough, "nothing left to accept")
+        h.type(" ")
+        await h.waitUntil("the next key asks again") { h.backend.requests.count == 2 }
+        XCTAssertEqual(h.backend.requests[1].prefix, "My name is Alex. ")
     }
 
     func testTypingTheSuggestedCharactersShortensItWithoutANewRequest() async {

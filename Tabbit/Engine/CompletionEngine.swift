@@ -264,7 +264,7 @@ final class CompletionEngine {
         if active.progress.remaining.isEmpty {
             endSession()
             expectedTail = typed
-            scheduleRequest()
+            scheduleChainedRequest(after: active.progress.text)
         } else {
             scheduleRefresh()
         }
@@ -339,7 +339,7 @@ final class CompletionEngine {
         if active.progress.remaining.isEmpty {
             endSession()
             expectedTail = chunk
-            scheduleRequest()
+            scheduleChainedRequest(after: active.progress.text)
         } else {
             scheduleRefresh()
         }
@@ -508,6 +508,13 @@ final class CompletionEngine {
 
     // MARK: Requests
 
+    /// Asks for the next suggestion once the last one is used up, unless it ended a sentence: what follows ". " is a
+    /// guess, so the next suggestion waits for the next key.
+    private func scheduleChainedRequest(after completion: String) {
+        guard let last = completion.last, !CaretPosition.sentenceEnders.contains(last) else { return }
+        scheduleRequest()
+    }
+
     private func scheduleRequest() {
         cancelPendingWork()
         guard preferences.isActive else {
@@ -572,6 +579,11 @@ final class CompletionEngine {
         flushSentences()
         // A learned phrase is known for sure: offer it at once, even with no model loaded.
         if showPhrase(for: field) { return }
+        // Where the model mostly guesses (a line start, finished text, a single word), it is not asked.
+        if let rejection = RequestGate.modelRejection(for: field) {
+            logger.debug("No model suggestion: \(rejection.rawValue, privacy: .public)")
+            return
+        }
         await streamCompletion(for: field, generation: generation)
     }
 
@@ -580,7 +592,7 @@ final class CompletionEngine {
     private func showPhrase(for field: FieldSnapshot) -> Bool {
         guard let match = phrases.continuation(forPrefix: field.textBeforeCaret),
               let cleaned = CompletionCleaner.clean(match.rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
-                                                    maxWords: maxSuggestionWords),
+                                                    maxWords: max(maxSuggestionWords, Self.minimumPhraseWords)),
               showCompletion(cleaned.text, requestedFor: field, phrase: match.phrase) != nil else { return false }
         // Nothing streams after this, so it counts as shown right away.
         recordShownIfNeeded()
@@ -588,6 +600,8 @@ final class CompletionEngine {
     }
 
     private var maxSuggestionWords: Int { min(max(preferences.suggestionLength, 1), 10) }
+    /// A learned phrase is the writer's own text, not a guess: it may run longer than a model suggestion.
+    static let minimumPhraseWords = 6
 
     /// A snapshot that already contains the last keystroke, or nil if the field never caught up.
     private func settledSnapshot(generation: Int) async -> FieldSnapshot? {
@@ -663,18 +677,37 @@ final class CompletionEngine {
         request.swissSpelling = preferences.swissSpelling
         var raw = ""
         var suggestionID: UUID?
+        /// A chat model's reply that finishes the typed word but came with a space ("invo" + " ice.") loses it.
+        var joinsTypedWord = false
         do {
             for try await piece in backend.complete(request) {
                 guard isCurrent(generation) else { return }
                 raw += piece
-                guard let cleaned = CompletionCleaner.clean(raw, prefix: request.prefix, suffix: request.suffix, maxWords: maxWords) else {
+                guard let cleaned = CompletionCleaner.clean(raw, prefix: request.prefix, suffix: request.suffix) else {
                     continue
                 }
+                var text = cleaned.text
+                // Only Apple Intelligence answers as a chat (`ReplyJoiner`); the other backends continue the text and
+                // finish the typed word themselves.
+                if suggestionID == nil, backend.kind == .apple {
+                    switch chatWordJoin(text, request: request) {
+                    case .keep: break
+                    case .join: joinsTypedWord = true
+                    case .drop:
+                        logger.debug("No suggestion: the reply splits the typed word")
+                        return
+                    }
+                }
+                if joinsTypedWord { text = String(text.drop(while: \.isWhitespace)) }
                 if let suggestionID {
                     guard active?.id == suggestionID else { return }
-                    extendActiveSuggestion(to: cleaned.text)
+                    extendActiveSuggestion(to: text)
                 } else {
-                    guard let shownID = showCompletion(cleaned.text, requestedFor: field) else { return }
+                    guard finishesARealWord(text, request: request) else {
+                        logger.debug("No suggestion: it would not finish the typed word into a known one")
+                        return
+                    }
+                    guard let shownID = showCompletion(text, requestedFor: field) else { return }
                     suggestionID = shownID
                 }
                 if cleaned.isFinal { break }
@@ -686,6 +719,87 @@ final class CompletionEngine {
         }
         guard isCurrent(generation), let suggestionID, active?.id == suggestionID else { return }
         recordShownIfNeeded()
+    }
+
+    /// When the caret is inside a word, the suggestion has to finish it into a word the spell checker, the vocabulary,
+    /// the typed text or the context knows ("zur" + "b" is not one). While the language is unknown, any of the user's
+    /// spelling languages will do. Not checked for Swiss German, where dialect words ("Znacht") are not in any
+    /// dictionary (nor, with Swiss spelling on, while the language is unknown: it may be dialect).
+    private func finishesARealWord(_ suggestion: String, request: CompletionRequest) -> Bool {
+        guard !writesSwissGerman(request) else { return true }
+        let partial = Self.typedWord(before: request.prefix)
+        let ending = String(suggestion.prefix(while: PromptBuilder.isWordCharacter))
+        guard partial.contains(where: \.isLetter), !ending.isEmpty else { return true }
+        return isKnownWord(partial + ending, request: request, typedPartial: partial)
+    }
+
+    private func writesSwissGerman(_ request: CompletionRequest) -> Bool {
+        request.swissSpelling && (request.language == .german || request.language == nil)
+    }
+
+    /// The letters and digits right before the caret.
+    private static func typedWord(before prefix: String) -> String {
+        String(prefix.reversed().prefix(while: PromptBuilder.isWordCharacter).reversed())
+    }
+
+    /// Known to the spell checker (in the detected language, or any of the user's spelling languages), capitalised or
+    /// not ("Kubernetes"), or in the vocabulary, the typed text before `typedPartial`, or the context.
+    private func isKnownWord(_ raw: String, request: CompletionRequest, typedPartial: String) -> Bool {
+        let word = raw.trimmingCharacters(in: CharacterSet(charactersIn: "'’"))
+        guard !word.isEmpty else { return false }
+        if BrandWord.isBrandName(word) { return true }
+        let spellChecker = typoDetector.spellChecker
+        let languages: [String?]
+        if let language = request.language {
+            languages = [TypoDetector.spellingLanguage(for: language, preferred: spellChecker.preferredLanguages)
+                ?? language.spellCheckerLanguage]
+        } else {
+            languages = spellChecker.preferredLanguages.isEmpty ? [nil] : spellChecker.preferredLanguages
+        }
+        let capitalised = word.prefix(1).uppercased() + word.dropFirst()
+        for language in languages {
+            if spellChecker.isKnownWord(word, language: language) { return true }
+            if capitalised != word, spellChecker.isKnownWord(capitalised, language: language) { return true }
+        }
+        let lower = word.lowercased()
+        if request.vocabulary.contains(where: { $0.lowercased() == lower }) { return true }
+        let elsewhere = (request.prefix.dropLast(typedPartial.count) + "\n" + (request.context ?? "")).lowercased()
+        return elsewhere.split { !PromptBuilder.isWordCharacter($0) }.contains { $0 == lower }
+    }
+
+    private enum WordJoin { case keep, join, drop }
+
+    /// A chat model cannot tell a half-typed word from a finished one, so its reply may finish "invo" as " ice.".
+    /// With the caret inside a word and a reply that starts a new word: when the typed letters and the reply's first
+    /// letters make a known word ("birth" + "day"), they are joined; otherwise, when the typed word is no known word
+    /// on its own ("deci" + " sion"), nothing is shown. Short function words ("for" + "getting") are never joined.
+    private func chatWordJoin(_ suggestion: String, request: CompletionRequest) -> WordJoin {
+        guard suggestion.first?.isWhitespace == true else { return .keep }
+        let partial = Self.typedWord(before: request.prefix)
+        guard partial.contains(where: \.isLetter) else { return .keep }
+        let next = suggestion.drop(while: \.isWhitespace).prefix(while: PromptBuilder.isWordCharacter)
+        guard next.contains(where: \.isLetter) else { return .keep }
+        let isFunctionWord = SuggestionPolicy.danglingWords(for: nil).contains(partial.lowercased())
+        let partialIsAWord = isKnownWord(partial, request: request, typedPartial: partial)
+        // "num" + " Is correct" is no "numIs": a capital starts a new word.
+        if !isFunctionWord, next.first?.isLowercase == true,
+           isKnownWord(partial + next, request: request, typedPartial: partial) {
+            // "may" + " be" could be "maybe" or "may be", "birth" + " day" "birthday" or "birth day": when both halves
+            // are words on their own, either reading may be wrong, so nothing is shown rather than a guess.
+            if partialIsAWord, isKnownWord(String(next), request: request, typedPartial: partial) { return .drop }
+            return .join
+        }
+        if partialIsAWord { return .keep }
+        // Dialect words are in no dictionary, and a capitalised word mid-sentence is most likely a name.
+        if writesSwissGerman(request) || Self.isCapitalisedMidSentence(partial, prefix: request.prefix) { return .keep }
+        return .drop
+    }
+
+    private static func isCapitalisedMidSentence(_ word: String, prefix: String) -> Bool {
+        guard word.first?.isUppercase == true else { return false }
+        let before = prefix.dropLast(word.count).reversed().drop { CaretPosition.isHorizontalSpace($0) }
+        guard let mark = before.first, !mark.isNewline else { return false }
+        return !CaretPosition.sentenceEnders.contains(mark)
     }
 
     private func contextIfEnabled(for field: FieldSnapshot) async -> String? {
