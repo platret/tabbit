@@ -1,6 +1,6 @@
 cask "tabbit" do
-  version "0.3.1"
-  sha256 "2633096a966974b92b1f90cb5c4d6d5e121a67e9b33f253cf81483b7a39b61f0"
+  version "0.4.0"
+  sha256 "f23429769f906b0fba6d08a0d2adc429a1c8af98647c8d58cd182f14e2fd9c39"
 
   url "https://github.com/platret/tabbit/releases/download/v#{version}/Tabbit.dmg"
   name "Tabbit"
