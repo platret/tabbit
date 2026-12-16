@@ -1,7 +1,7 @@
 # Tabbit website
 
-The homepage for [Tabbit](https://github.com/platret/tabbit), autocomplete for your whole Mac.
-It is one static page built with Vite, React and TypeScript, styled with plain CSS. It uses no UI kit and loads no
+The website for [Tabbit](https://github.com/platret/tabbit), the free AI autocomplete for Mac.
+It is a small static site built with Vite, React and TypeScript, styled with plain CSS. It uses no UI kit and loads no
 fonts from a CDN: Figtree and JetBrains Mono ship from `@fontsource`.
 
 ## Develop
@@ -16,13 +16,17 @@ Where things live:
 
 | Path | What |
 | --- | --- |
-| `src/App.tsx` | Section order |
-| `src/sections/` | One component and one stylesheet per section (Hero, AppWall, Features, RewriteBelt, Privacy, Faq, Download, Footer) |
-| `src/components/` | Shared pieces (Nav, GhostDemo, Keycap, MacWindow, brand marks, icons) |
+| `src/site/pages.ts` | Every page: path, title, description, head tags (`headFor`), sitemap |
+| `src/site/facts.ts` | The "At a glance" facts and the version, shared with `llms.txt` (`src/site/llms.ts`) |
+| `src/site/structuredData.ts` | The home page's JSON-LD (WebSite, SoftwareApplication, Person; never a rating) |
+| `src/App.tsx` | Picks the page from the URL path |
+| `src/pages/` | One component per page: `Home.tsx` (section order), the text pages on `DocPage.tsx`, and the 404 |
+| `src/sections/` | One component and one stylesheet per home section (Hero, AppWall, Features, Film, RewriteBelt, Languages, Privacy, Faq, Glance, Download, Footer) |
+| `src/components/` | Shared pieces (Shell, Nav, GhostDemo, Keycap, MacWindow, brand marks, icons) |
 | `components/design/` | Three licensed third-party blocks (WetPaint footer paint, FileHatch download button, ActivityHeatmap). Not in the public repo, see below |
 | `src/styles/tokens.css` | Colours, type scale, spacing, radii, shadows, motion. Use these variables and never add a new hex in a section |
 | `src/lib/links.ts` | Every outbound URL (download, GitHub, issues and so on) |
-| `public/` | Favicons, app icons, `og.png`, `site.webmanifest` |
+| `public/` | Favicons, app icons, `og.png`, `site.webmanifest`, `robots.txt`, `_headers` (Cloudflare caching and security headers) |
 
 `components/design/` is git-ignored: its three files come from a design library whose terms allow using them in this
 site but not republishing their source. In a fresh clone, run `../.github/scripts/design-components.sh` once before
@@ -36,12 +40,14 @@ simple-icons does not carry, or carries in one colour only, are drawn as inline 
 ## Build
 
 ```sh
-npm run build      # type-check, client build, server render, prerender into dist/index.html
+npm run build      # type-check, client build, server render, prerender every page, sitemap.xml and llms.txt
 npm run preview    # serve dist/ locally on http://localhost:4173
 ```
 
-`dist/` is the whole site: plain HTML, CSS, JS, fonts and images. The page is prerendered, so its content shows
-before JavaScript loads and without it.
+`dist/` is the whole site: plain HTML, CSS, JS, fonts and images. Every page is prerendered into its own
+`dist/<path>/index.html` (the 404 into `dist/404.html`), so its content shows before JavaScript loads and without it.
+The version shown on the site is read from `../packaging/homebrew-tap/Casks/tabbit.rb`, and "What's new" is built from
+`../scripts/release/notes/`, so build from a full checkout of the repository.
 
 ### Site address
 
@@ -53,7 +59,8 @@ SITE_URL=https://your-domain.example npm run build
 ```
 
 Without `SITE_URL` the build uses the production domain, `https://tabbit.alexplatret.com`. If you deploy somewhere
-else, set it to that address. `public/robots.txt` and `public/sitemap.xml` name the production domain too.
+else, set it to that address. `public/robots.txt` names the production domain too; `dist/sitemap.xml` is generated
+from `SITE_URL`.
 
 ## Deploy
 
@@ -67,6 +74,13 @@ secrets it needs and the one-time setup are in `docs/DEPLOY.md` at the repositor
 
 ```sh
 npm run build && npx wrangler deploy
+```
+
+To try the Worker, the 404 and `_headers` on your Mac, use the Wrangler version CI pins. Its runtime only knows
+compatibility dates up to 2026-10-26, older than the one in `wrangler.jsonc`, so pass that date:
+
+```sh
+npm run build && npx wrangler@4.151.3 dev --compatibility-date 2026-10-26
 ```
 
 ### Vercel

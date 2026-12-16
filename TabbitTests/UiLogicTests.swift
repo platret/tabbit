@@ -77,6 +77,11 @@ final class UiSearchIndexTests: XCTestCase {
         let pages = Set(SettingsSearchIndex.entries.map(\.page))
         XCTAssertEqual(pages, Set(SettingsPage.allCases))
     }
+
+    func testFindsTranslateAndTheArrowKeys() {
+        XCTAssertTrue(SettingsSearchIndex.search("translate").contains { $0.title == "Rewrite selected text" })
+        XCTAssertTrue(SettingsSearchIndex.search("arrow").contains { $0.title == "Accept with arrow keys" && $0.page == .keyboard })
+    }
 }
 
 final class UiActivityStatusTests: XCTestCase {

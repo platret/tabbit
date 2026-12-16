@@ -11,11 +11,17 @@ on:
     paths:
       - "website/**"
       - ".github/workflows/website.yml"
+      # The site reads the published version from the cask and builds "What's new" from the release notes, so a
+      # release (the cask bump pushed with main, docs/RELEASING.md) rebuilds it.
+      - "packaging/homebrew-tap/Casks/tabbit.rb"
+      - "scripts/release/notes/**"
   pull_request:
     types: [opened, synchronize, reopened, closed]
     paths:
       - "website/**"
       - ".github/workflows/website.yml"
+      - "packaging/homebrew-tap/Casks/tabbit.rb"
+      - "scripts/release/notes/**"
   workflow_dispatch:
 
 permissions:
@@ -42,7 +48,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Full history: release dates on /changelog/ and sitemap lastmod come from git log (shallow → left out).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -64,19 +73,20 @@ jobs:
           fi
       - name: Build (tsc, Vite, SSR prerender)
         run: npm run build
-      - name: Check the prerendered page
+      - name: Check the prerendered pages
         run: |
-          test -s dist/index.html
-          if grep -q "<!--app-->" dist/index.html; then
-            echo "::error file=website/scripts/prerender.mjs::dist/index.html still has the <!--app--> marker"
+          for f in dist/index.html dist/privacy/index.html dist/models/index.html dist/shortcuts/index.html \
+                   dist/changelog/index.html dist/404.html dist/llms.txt dist/_headers dist/robots.txt dist/sitemap.xml; do
+            test -s "$f" || { echo "::error file=website/scripts/prerender.mjs::$f is missing"; exit 1; }
+          done
+          if grep -l -e "<!--app-->" -e "<!--head:start-->" -e "__SITE_URL__" dist/*.html dist/*/index.html; then
+            echo "::error file=website/scripts/prerender.mjs::a page still has an unfilled marker"
             exit 1
           fi
-          if grep -q "__SITE_URL__" dist/index.html; then
-            echo "::error file=website/index.html::__SITE_URL__ was not replaced"
-            exit 1
-          fi
-          test -s dist/robots.txt
-          test -s dist/sitemap.xml
+          grep -q '"@type":"WebSite"' dist/index.html || { echo "::error::no WebSite structured data on the home page"; exit 1; }
+          grep -q 'name="robots" content="noindex"' dist/404.html || { echo "::error::dist/404.html is not noindex"; exit 1; }
+          test "$(grep -c '<loc>' dist/sitemap.xml)" -eq 5 || { echo "::error::dist/sitemap.xml should list 5 pages"; exit 1; }
+          test "$(grep -c 'rel="canonical"' dist/privacy/index.html)" -eq 1 || { echo "::error::/privacy/ needs one canonical"; exit 1; }
       # Validates wrangler.jsonc and the assets without credentials; same Wrangler version as the deploy.
       - name: Wrangler dry run
         run: npx --yes wrangler@4.151.3 deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
@@ -120,6 +130,8 @@ jobs:
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
       - if: steps.cf.outputs.ready == 'true'
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - if: steps.cf.outputs.ready == 'true'
         uses: actions/setup-node@v7
         with:

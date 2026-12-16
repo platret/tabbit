@@ -58,10 +58,12 @@ final class InferenceCaretPositionTests: XCTestCase {
 final class InferenceSuggestionGuardTests: XCTestCase {
     private func stop(_ words: [String], prefix: String = "I think we should ", context: String? = nil,
                       language: WritingLanguage? = .english, vocabulary: [String] = [],
-                      continuesTypedWord: Bool = false, startsSentence: Bool = false) -> SuggestionGuard.Stop? {
+                      continuesTypedWord: Bool = false, startsSentence: Bool = false,
+                      ownFacts: [String] = []) -> SuggestionGuard.Stop? {
         var request = CompletionRequest(prefix: prefix, suffix: "", context: context, vocabulary: vocabulary, maxWords: 4,
                                         appName: "Mail", writerName: "Alex")
         request.language = language
+        request.ownFacts = ownFacts
         let check = SuggestionGuard(request: request, rules: .all)
         for index in words.indices {
             if let stop = check.check(words, index: index, continuesTypedWord: continuesTypedWord, startsSentence: startsSentence) {
@@ -303,6 +305,78 @@ extension InferenceSuggestionGuardTests {
         XCTAssertNil(stop(["Alex", "and"], prefix: "Hello, I am "))
         XCTAssertNil(stop(["Alex"], prefix: "Thanks for the help. Best, "))
         XCTAssertNil(stop(["ex"], prefix: "I just talked to Al", continuesTypedWord: true), "the writer started it")
+    }
+
+    /// About me details (never the name), as `CompletionEngine` puts them on every request.
+    private var facts: [String] {
+        ["alex.muster@example.com", "+41 79 123 45 67", "www.alexmuster.ch", "Bahnhofstrasse 12", "8001", "Łódź",
+         "ACME AG", "alex_m@example.com"]
+    }
+
+    func testTheUsersOwnDetailsAreNotJunk() {
+        let email = ["alex.muster@example.com"]
+        XCTAssertEqual(stop(email, prefix: "You can write to ")?.rule, .markup, "without the fact: an address")
+        XCTAssertNil(stop(email, prefix: "You can write to ", ownFacts: facts))
+        XCTAssertNil(stop(["alex.muster@example.com."], prefix: "You can write to ", ownFacts: facts),
+                     "with the full stop after it")
+
+        let phone = ["+41", "79", "123", "45", "67"]
+        XCTAssertEqual(stop(phone, prefix: "Call me on ")?.rule, .specifics, "without the fact: a made-up number")
+        XCTAssertNil(stop(phone, prefix: "Call me on ", ownFacts: facts))
+
+        XCTAssertNil(stop(["ACME", "AG"], prefix: "I work at ", ownFacts: facts))
+        XCTAssertNil(stop(["www.alexmuster.ch"], prefix: "See ", ownFacts: facts))
+        XCTAssertNil(stop(["alex_m@example.com"], prefix: "Or write to ", ownFacts: facts))
+        XCTAssertNil(stop(["Bahnhofstrasse", "12,", "8001"], prefix: "I live at ", ownFacts: facts))
+
+        XCTAssertEqual(stop(["Łódź"], prefix: "I live in ")?.rule, .foreignLetters, "without the fact")
+        XCTAssertNil(stop(["Łódź"], prefix: "I live in ", ownFacts: facts))
+    }
+
+    func testOtherAddressesAndNumbersAreStillStopped() {
+        XCTAssertEqual(stop(["bob@example.org"], prefix: "You can write to ", ownFacts: facts)?.rule, .markup)
+        XCTAssertEqual(stop(["https://example.org"], prefix: "See ", ownFacts: facts)?.rule, .markup)
+        XCTAssertEqual(stop(["+41", "79", "999", "99", "99"], prefix: "Call me on ", ownFacts: facts)?.rule, .specifics)
+        XCTAssertEqual(stop(["at", "10:45"], prefix: "We said 10 tomorrow, so let's meet ", ownFacts: facts),
+                       .init(rule: .specifics, beforeWord: 1))
+        XCTAssertEqual(stop(["[Date]"], ownFacts: facts), .init(rule: .markup, beforeWord: 0))
+        XCTAssertEqual(stop(["ok", "谢谢"], prefix: "Sounds ", ownFacts: facts), .init(rule: .foreignLetters, beforeWord: 1))
+    }
+
+    func testDigitsInsideTheDetailsAreNoEvidenceForOtherNumbers() {
+        XCTAssertEqual(stop(["at", "12"], prefix: "Let's meet tomorrow ", ownFacts: facts),
+                       .init(rule: .specifics, beforeWord: 1), "12 is only in the street")
+        XCTAssertEqual(stop(["in", "45", "minutes"], prefix: "I'll be there ", ownFacts: facts),
+                       .init(rule: .specifics, beforeWord: 1), "45 is only in the phone number")
+        XCTAssertEqual(stop(["about", "45", "people"], prefix: "We expect ", ownFacts: facts),
+                       .init(rule: .specifics, beforeWord: 1))
+        for number in ["12", "41", "45", "67", "79", "123"] {
+            XCTAssertEqual(stop(["at", number], prefix: "See you ", ownFacts: facts),
+                           .init(rule: .specifics, beforeWord: 1), number)
+        }
+        XCTAssertEqual(stop(["79", "123"], prefix: "Call me on ", ownFacts: facts)?.rule, .specifics,
+                       "the middle of the number is no start of it")
+        let elm = ["12 Elm Street"]
+        XCTAssertEqual(stop(["at", "12"], prefix: "See you ", ownFacts: elm), .init(rule: .specifics, beforeWord: 1),
+                       "a detail that starts with a plain number lends it to nothing")
+    }
+
+    func testADetailTheWriterStartedIsFinished() {
+        XCTAssertNil(stop(["23", "45", "67"], prefix: "Call me on +41 79 1", continuesTypedWord: true, ownFacts: facts))
+        XCTAssertEqual(stop(["23", "45", "67"], prefix: "Call me on +41 79 1", continuesTypedWord: true)?.rule,
+                       .specifics, "without the fact")
+        XCTAssertNil(stop(["12"], prefix: "I live at Bahnhofstrasse ", ownFacts: facts))
+        XCTAssertNil(stop(["Elm", "Street"], prefix: "I live at 12 ", ownFacts: ["12 Elm Street"]))
+        XCTAssertNil(stop(["asse", "12"], prefix: "I live at Bahnhofstr", continuesTypedWord: true, ownFacts: facts))
+    }
+
+    func testTheNameRuleIsUnchangedByOwnFacts() {
+        XCTAssertEqual(stop(["Alex."], prefix: "I just talked to ", ownFacts: facts), .init(rule: .writerName, beforeWord: 0))
+        XCTAssertEqual(stop(["to", "Alex"], prefix: "I just talked ", ownFacts: facts), .init(rule: .writerName, beforeWord: 1))
+        XCTAssertNil(stop(["Alex."], prefix: "Hi, this is ", ownFacts: facts))
+        XCTAssertNil(stop(["Alex", "and"], prefix: "Hello, I am ", ownFacts: facts))
+        XCTAssertNil(stop(["Alex"], prefix: "Thanks for the help. Best, ", ownFacts: facts))
+        XCTAssertNil(stop(["ex"], prefix: "I just talked to Al", continuesTypedWord: true, ownFacts: facts))
     }
 
     func testLettersNoSupportedLanguageWritesAreStopped() {

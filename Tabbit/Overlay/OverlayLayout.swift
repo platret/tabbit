@@ -67,13 +67,16 @@ enum OverlayLayout {
     /// - Parameter previousStyle: The style already on screen in the same field, if any. It is kept: a pill
     ///   stays a pill, and inline text stays inline at a last-known estimate (one keystroke whose exact caret
     ///   the app missed), so the overlay does not flicker between the two.
+    /// - Parameter fieldIsEmpty: Nothing before or after the caret (an About me offer in an empty form field).
+    ///   Always the pill: the field draws its own placeholder exactly where inline grey text would go.
     static func allowsInline(
         source: CaretSource,
         bundleID: String,
         style: SuggestionStyle,
-        previousStyle: OverlayPlacement.Style? = nil
+        previousStyle: OverlayPlacement.Style? = nil,
+        fieldIsEmpty: Bool = false
     ) -> Bool {
-        guard style == .automatic, !AppCatalog.prefersFloatingSuggestions(bundleID) else { return false }
+        guard style == .automatic, !fieldIsEmpty, !AppCatalog.prefersFloatingSuggestions(bundleID) else { return false }
         switch previousStyle {
         case .bubble?: return false
         case .inline?: return source.isPrecise || source == .lastKnown

@@ -277,13 +277,16 @@ echo "    Size     $(du -h "$DMG" | cut -f1 | tr -d ' ')"
 echo "    sha256   $SHA"
 echo "    DMG      $DMG"
 echo "    Feed     $APPCAST"
+# The GitHub release body: the version's notes (when there are any), then a short footer on what Tabbit is.
+# The update window inside the app keeps the notes alone (appcast above).
+{ [ -f "$NOTES" ] && cat "$NOTES"; cat "$ROOT/scripts/release/github-release-footer.html"; } > "$OUT/github-notes.html"
 echo
 echo "Next, in this order (the website links to the latest release, so it goes live last):"
 echo "  1. Commit, then push only the tag (pushing main would deploy the website now):"
 echo "       git tag $TAG && git push origin $TAG"
 echo "  2. Publish the release with both files (not as a draft or prerelease):"
 echo "       gh release create $TAG \"$DMG\" \"$APPCAST\" --verify-tag --title \"Tabbit $VERSION\" \\"
-echo "         --notes-file scripts/release/notes/$VERSION.html"
+echo "         --notes-file build/release/github-notes.html"
 echo "  3. Point the cask in your platret/homebrew-tap clone at this release, then commit and push the tap:"
 echo "       scripts/release/update-cask.sh $VERSION $SHA <homebrew-tap-clone>/Casks/tabbit.rb"
 echo "  4. Push main: git push origin main"

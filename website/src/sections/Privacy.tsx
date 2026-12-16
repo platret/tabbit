@@ -17,8 +17,8 @@ import "./Privacy.css";
 
 const FACTS: { k: string; v: string }[] = [
   { k: "Runs on the chip", v: "Apple silicon does the thinking. There is no GPU server somewhere else." },
-  { k: "Held in memory", v: "Your sentence lives in memory while you write. Only learned words and phrases, and the shortcuts you set up, are saved, on this Mac." },
-  { k: "Online twice", v: "Once to fetch the model you pick, and when it starts, to check for updates." },
+  { k: "Held in memory", v: "Your sentence lives in memory while you write. What it saves is what you give it: your name, learned words and phrases, shortcuts and settings, on this Mac." },
+  { k: "Online only for two things", v: "To fetch the model you pick, and to check for updates: when it starts and once a day." },
   { k: "Open source", v: "Every line is on GitHub, so you can read exactly what it does." },
 ];
 
@@ -127,6 +127,11 @@ export function Privacy() {
             </li>
           ))}
         </ul>
+        <p className="privacy__more" data-reveal>
+          <a className="privacy__link" href="/privacy/">
+            Everything Tabbit reads, keeps and sends
+          </a>
+        </p>
 
         <div className="privacy__pair">
           {/* ---------- what runs it ---------- */}
@@ -135,6 +140,11 @@ export function Privacy() {
               <h3 className="h3 privacy__h3">Pick the model. It runs right here.</h3>
               <p>Gemma 4 E2B is where we'd start. Larger models think a little harder and ask more of your Mac. Apple Intelligence works too on macOS 26.</p>
               <p>Works with Ollama and LM Studio. Tabbit only talks to them on this Mac.</p>
+              <p>
+                <a className="privacy__link" href="/models/">
+                  Every model, its size, and how to set up Ollama or LM Studio
+                </a>
+              </p>
             </div>
             <p className="sr-only">
               Illustration of Tabbit's model settings. Models offered: Gemma 4 E2B (recommended and selected), Gemma 4 E4B, Gemma 3, Qwen 3 and Llama 3.1 8B, all running
@@ -212,7 +222,7 @@ export function Privacy() {
               <p>Switch Tabbit off for any app or site from the menu bar. A few places it never touches at all.</p>
             </div>
             <p className="sr-only">
-              Illustration of Tabbit's blocklist. Password, one-time-code and card fields are always off. Terminals such as Terminal, iTerm and Warp are off by default.
+              Illustration of Tabbit's blocklist. Password fields are always off, and so are fields Tabbit recognises as one-time-code or card fields. Terminals such as Terminal, iTerm and Warp are off by default.
               You can add your own apps and websites, for example a banking site.
             </p>
             <div className="privacy__shot" aria-hidden="true" data-reveal style={{ "--d": 2 } as CSSProperties}>
@@ -225,7 +235,7 @@ export function Privacy() {
                       </span>
                       <span className="pv-row__text">
                         <b>Password, one-time-code and card fields</b>
-                        <small>Tabbit never reads or suggests in them</small>
+                        <small>Tabbit skips every one it recognises</small>
                       </span>
                       <span className="pv-pill">Always off</span>
                     </div>

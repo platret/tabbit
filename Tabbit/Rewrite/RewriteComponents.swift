@@ -17,9 +17,11 @@ struct RewriteKeycap: View {
     }
 }
 
-/// A tone button with its number key.
-struct RewriteToneChip: View {
-    let tone: RewriteTone
+/// A chip with an optional icon, a title and its number key: a tone, Translate or a language.
+struct RewriteChip: View {
+    let title: String
+    var symbolName: String?
+    let number: Int
     let isActive: Bool
     let action: () -> Void
 
@@ -28,13 +30,15 @@ struct RewriteToneChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: tone.symbolName)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(isActive ? Color.accentColor : .secondary)
-                    .frame(width: 14)
-                Text(tone.title)
+                if let symbolName {
+                    Image(systemName: symbolName)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(isActive ? Color.accentColor : .secondary)
+                        .frame(width: 14)
+                }
+                Text(title)
                     .font(.system(size: 12, weight: .medium))
-                RewriteKeycap(label: "\(tone.shortcutNumber)")
+                RewriteKeycap(label: "\(number)")
             }
             .padding(.leading, 8)
             .padding(.trailing, 5)
@@ -44,8 +48,8 @@ struct RewriteToneChip: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .accessibilityLabel(tone.title)
-        .accessibilityHint("Number key \(tone.shortcutNumber)")
+        .accessibilityLabel(title)
+        .accessibilityHint("Number key \(number)")
     }
 
     private var background: some View {

@@ -356,6 +356,8 @@ private final class EngineRun {
         preferences.userName = writerName
         // Typo fixes are their own suggestion kind; this evaluation is about the model's continuations.
         preferences.fixTypos = false
+        // So are About me offers: the evaluation keeps measuring only the model.
+        preferences.aboutMeEnabled = false
         if let wordCap { preferences.suggestionLength = wordCap }
         focus = EvalFocus(evalCase: evalCase)
         let visible = VisibleText(above: evalCase.above ?? [], below: evalCase.below ?? [])

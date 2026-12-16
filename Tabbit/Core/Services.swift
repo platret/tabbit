@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 
 // Interfaces between modules. Keep these stable: every module codes against them,
 // and App/AppServices.swift wires the concrete implementations together.
@@ -9,6 +10,8 @@ protocol KeyMonitoring: AnyObject {
     var onKey: ((KeyStroke) -> KeyDecision)? { get set }
     /// Mouse clicks, app switches and scrolls: the caret may have moved, so the engine hides suggestions.
     var onCaretMayHaveMoved: (() -> Void)? { get set }
+    /// A left click, delivered right after `onCaretMayHaveMoved` for the same click: focus may have moved to another field.
+    var onClick: (() -> Void)? { get set }
     var isRunning: Bool { get }
     /// Returns false if the tap could not be created (missing permission).
     @discardableResult func start() -> Bool
@@ -25,10 +28,23 @@ protocol FocusReading: AnyObject {
     func frontmostBrowserHost() -> String?
     /// The caret may have moved without typing (click, scroll, app switch): drop any caret estimate.
     func forgetCaretEstimate()
+    /// The text of a field's visible label, read only when asked; nil when it has none. Never logged or stored.
+    func fieldLabel(of element: AXUIElement) -> String?
+    /// A cheap look at the focused field (one batched read: its hints and how many characters it holds), for a
+    /// click that may have put the caret in an empty form field. nil when no editable text element is focused.
+    func glance() -> FieldGlance?
 }
 
 extension FocusReading {
     func forgetCaretEstimate() {}
+    func fieldLabel(of element: AXUIElement) -> String? { nil }
+    func glance() -> FieldGlance? {
+        snapshot().map { field in
+            FieldGlance(element: field.element, hints: field.hints,
+                        characterCount: (field.textBeforeCaret + field.selectedText + field.textAfterCaret).count,
+                        isSecure: field.isSecure)
+        }
+    }
 }
 
 /// Puts text into the focused field.

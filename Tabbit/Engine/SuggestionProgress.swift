@@ -30,6 +30,13 @@ struct SuggestionProgress {
         return rest
     }
 
+    /// Up to and including the next sentence end (`WordChunker.throughSentenceEnd`), or the rest when there is none.
+    mutating func takeThroughSentenceEnd() -> String {
+        let chunk = WordChunker.throughSentenceEnd(of: remaining)
+        consumedCount += chunk.count
+        return String(chunk)
+    }
+
     /// Un-consumes `chunk` after the user undid accepting it, so it shows as ghost text again.
     /// Returns false (and changes nothing) unless the consumed text ends with exactly that chunk.
     mutating func giveBack(_ chunk: String) -> Bool {

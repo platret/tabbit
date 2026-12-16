@@ -81,6 +81,24 @@
   color: var(--ink-2-on-night);
 }
 
+/* links to the privacy and models pages: quiet text links on night */
+.privacy__more {
+  margin-top: var(--s-5);
+  text-align: center;
+  font-size: var(--fs-small);
+}
+.privacy__link {
+  color: var(--ink-2-on-night);
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, var(--orange-hi) 70%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: color var(--t-fast) ease;
+}
+.privacy__link:hover {
+  color: var(--ink-on-night);
+}
+
 /* mockup internals (aria-hidden; an sr-only description sits beside each) */
 .pv-win {
   font-size: 13px;

@@ -9,8 +9,9 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "run_worker_first": ["/video/*"],
-    // The site is a single page: unknown URLs get dist/index.html. Switch to "404-page" once public/404.html exists.
-    "not_found_handling": "single-page-application"
+    // Real 404s: unknown URLs get dist/404.html (prerendered, noindex) with status 404. Every page is its own
+    // prerendered file (scripts/prerender.mjs), so no client-side route needs a fallback.
+    "not_found_handling": "404-page"
   },
   // The alexplatret.com zone lives in the same Cloudflare account. On the first deploy Cloudflare creates the DNS
   // record and the certificate for this host.

@@ -31,11 +31,58 @@ struct FieldSnapshot {
     /// Host of the page when the field is inside a browser (e.g. "mail.google.com").
     var browserHost: String?
     var windowTitle: String?
+    /// What the field says about itself (placeholder, label, ids). See `FieldHints`.
+    var hints = FieldHints()
+    /// False when the app gave no text at all: the text above is then empty, not the field's. An About me offer
+    /// needs to know the field is really empty (or holds the start of the value).
+    var isTextReadable = true
 
+    /// Nothing at all between the caret and the end of its line: the overlay draws the suggestion as ghost text there,
+    /// and the floating pill anywhere else (a space after the caret counts as mid-line).
     var isCaretAtLineEnd: Bool {
         guard let next = textAfterCaret.first else { return true }
         return next.isNewline
     }
+
+    /// Where → and ⌥→ accept: `isCaretAtLineEnd`, the overlay's own rule, so they accept exactly where the end-of-line
+    /// ghost text can show and never under the mid-line pill. False when the app gave no text, since what follows the
+    /// caret is unknown then.
+    var isKnownToBeAtLineEnd: Bool {
+        isTextReadable && isCaretAtLineEnd
+    }
+}
+
+/// Everything a field says about its purpose. Read in the same batched Accessibility call as the field (the label
+/// only when asked, `FocusReading.fieldLabel(of:)`), used to spot secure fields and what a form field asks for.
+/// Never logged, stored or put in a report.
+struct FieldHints: Equatable, Sendable {
+    var subrole: String?
+    var roleDescription: String?
+    var identifier: String?
+    var placeholder: String?
+    var title: String?
+    var description: String?
+    var domIdentifier: String?
+    var domClasses: [String] = []
+    /// The text of the field's visible label (`AXTitleUIElement`). Not part of `texts`: the secure check never uses it.
+    var label: String?
+    /// A multi-line text area or a rich-text editor: free text, never a form detail.
+    var isTextArea = false
+
+    /// The texts the secure-field check looks at.
+    var texts: [String] {
+        [roleDescription, identifier, placeholder, title, description, domIdentifier].compactMap { $0 } + domClasses
+    }
+}
+
+/// A quick look at the focused field for a click: what it says about itself and how much text it holds. One
+/// batched Accessibility read, no text and no caret (`FocusReading.glance()`).
+struct FieldGlance {
+    var element: AXUIElement
+    var hints: FieldHints
+    /// Characters in the field; nil when the app does not say.
+    var characterCount: Int?
+    var isSecure: Bool
 }
 
 /// How the caret anchor was found, from most to least exact. Decides whether grey text can be drawn
@@ -189,6 +236,10 @@ struct CompletionRequest {
     var writerName: String
     /// The tone the user picked for this app or site (`WritingStyle`). Automatic adds nothing to the prompt.
     var writingStyle: WritingStyle = .automatic
+    /// The user's own details from About me (never the name), only so the content rules (`SuggestionGuard`) and the
+    /// word checks do not cut them. Never put into a prompt or sent anywhere: `PromptBuilder` and
+    /// `ChatCompletionAdapter` must not read it.
+    var ownFacts: [String] = []
 }
 
 // MARK: - Blocklist

@@ -4,21 +4,8 @@ import Foundation
 /// Decides whether a field holds a password, one-time code or card data.
 /// Tabbit must never read or suggest in such fields, so this errs on the side of "secure".
 enum SecureFieldDetector {
-    /// Everything about a field that can hint at its purpose.
-    struct Signals {
-        var subrole: String?
-        var roleDescription: String?
-        var identifier: String?
-        var placeholder: String?
-        var title: String?
-        var description: String?
-        var domIdentifier: String?
-        var domClasses: [String] = []
-
-        var texts: [String] {
-            [roleDescription, identifier, placeholder, title, description, domIdentifier].compactMap { $0 } + domClasses
-        }
-    }
+    /// Everything about a field that can hint at its purpose (`FieldHints`). The label is not looked at here.
+    typealias Signals = FieldHints
 
     static func isSecure(_ signals: Signals) -> Bool {
         if signals.subrole == kAXSecureTextFieldSubrole { return true }

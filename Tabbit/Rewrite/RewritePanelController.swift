@@ -126,10 +126,13 @@ final class RewritePanelController: NSObject, NSWindowDelegate {
             modifiers: event.modifierFlags,
             isEditingText: panel.firstResponder is NSText,
             hasResult: session.result != nil,
-            canRetry: session.lastInstruction != nil && !session.isStreaming
+            canRetry: session.lastInstruction != nil && !session.isStreaming,
+            languages: session.isPickingLanguage ? session.offeredLanguages : nil
         )
         switch command {
         case .chooseTone(let tone): session.choose(tone)
+        case .toggleLanguages: session.toggleLanguages()
+        case .chooseLanguage(let language): session.translate(into: language)
         case .replace: actions.replace()
         case .copy: actions.copy()
         case .retry: session.retry()

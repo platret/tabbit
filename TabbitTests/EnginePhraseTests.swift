@@ -414,6 +414,23 @@ final class EnginePhraseEngineTests: XCTestCase {
         XCTAssertEqual(h.backend.requests[0].prefix, "Thanks for the quick reply. ")
     }
 
+    func testArrowsAcceptALearnedPhrase() async {
+        let h = EngineHarness(replies: [])
+        h.preferences.learnedPhrases = [reply]
+        h.type("Thanks for")
+        await h.waitUntil("the phrase shows") { h.presenter.isVisible }
+
+        XCTAssertEqual(h.press(EngineHarness.optionRightArrow), .swallow)
+        await h.waitUntil("one word in") { h.presenter.events.last == .update(" quick reply.") }
+        XCTAssertEqual(h.focus.before, "Thanks for the")
+        XCTAssertEqual(h.press(EngineHarness.rightArrow), .swallow)
+        await h.waitUntil("all in") { h.focus.before == "Thanks for the quick reply." }
+        XCTAssertEqual(h.inserter.inserted, [" the", " quick reply."])
+        XCTAssertEqual(h.stats.accepted, [.init(words: 1, keystrokesSaved: 3), .init(words: 2, keystrokesSaved: 12)])
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty)
+    }
+
     func testWorksWithNoModelLoaded() async {
         let h = EngineHarness(replies: [])
         h.backend.isReady = false
@@ -543,6 +560,19 @@ final class EnginePhraseEngineTests: XCTestCase {
         h.type("Thanks for the quick reply. Thanks for the quick reply. Thanks for the")
         await h.waitUntil("the model's suggestion shows") { h.presenter.isVisible }
         h.press(EngineHarness.grave)
+        await h.waitUntil("accepted") { h.focus.before.hasSuffix("the quick reply.") }
+        XCTAssertEqual(h.phrases.phrases, [], "not finished yet")
+
+        h.type(" ")
+        await h.waitUntil("learned") { h.phrases.phrases == ["Thanks for the quick reply."] }
+    }
+
+    func testAnArrowAcceptCountsAsASighting() async {
+        let h = EngineHarness(replies: [[" quick reply."]])
+        h.preferences.learnPhrases = true
+        h.type("Thanks for the quick reply. Thanks for the quick reply. Thanks for the")
+        await h.waitUntil("the model's suggestion shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.rightArrow), .swallow)
         await h.waitUntil("accepted") { h.focus.before.hasSuffix("the quick reply.") }
         XCTAssertEqual(h.phrases.phrases, [], "not finished yet")
 

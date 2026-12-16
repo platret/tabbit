@@ -8,12 +8,13 @@ enum TabbitIntentError: Error, Equatable, LocalizedError, CustomLocalizedStringR
     case noModel(String?)
     /// The model is still loading after waiting for it.
     case modelStillLoading
-    case emptyText
-    case textTooLong(limit: Int)
+    /// `translating`: the Translate action, so the message talks about translating rather than rewriting.
+    case emptyText(translating: Bool)
+    case textTooLong(limit: Int, translating: Bool)
     /// "Custom instruction" was picked as the tone but no instruction was given.
     case emptyInstruction
     /// The model answered with nothing usable.
-    case emptyResult
+    case emptyResult(translating: Bool)
     case appNotFound(String)
     case ambiguousApp(query: String, matches: [String])
     /// Tabbit never suggests inside itself, so it cannot be switched on or off there.
@@ -28,14 +29,15 @@ enum TabbitIntentError: Error, Equatable, LocalizedError, CustomLocalizedStringR
             return "\(Brand.name) has no model ready. Pick one in Settings › Models."
         case .modelStillLoading:
             return "\(Brand.name)’s model is still loading. Try again in a moment."
-        case .emptyText:
-            return "There is no text to rewrite."
-        case .textTooLong(let limit):
-            return "That text is too long to rewrite. Keep it under \(StatsFormat.number(limit)) characters."
+        case .emptyText(let translating):
+            return "There is no text to \(RewriteInstruction.verb(translating: translating))."
+        case .textTooLong(let limit, let translating):
+            return "That text is too long to \(RewriteInstruction.verb(translating: translating)). "
+                + "Keep it under \(StatsFormat.number(limit)) characters."
         case .emptyInstruction:
             return "Add an instruction, or pick a tone other than Custom instruction."
-        case .emptyResult:
-            return "The model came back empty. Try again or pick another tone."
+        case .emptyResult(let translating):
+            return RewriteInstruction.emptyResultMessage(translating: translating)
         case .appNotFound(let query):
             return "No app called “\(query)” is open. Open it first, or use its bundle ID (like com.apple.mail)."
         case .ambiguousApp(let query, let matches):

@@ -1,7 +1,7 @@
 {
   "name": "Tabbit",
   "short_name": "Tabbit",
-  "description": "Autocomplete for your whole Mac.",
+  "description": "Free AI autocomplete for your whole Mac.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#F3EFE2",

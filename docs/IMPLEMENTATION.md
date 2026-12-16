@@ -4,8 +4,9 @@ Tabbit is a menu bar app (LSUIElement) for macOS 14+ on Apple silicon. It watche
 reads the focused field through the Accessibility API, asks a local model (llama.cpp or Apple Intelligence)
 for the next words and draws them as grey ghost text in a transparent overlay panel at the caret.
 Tab accepts one word, the whole-line key (keycode 50: ` on US keyboards, < on Swiss German) accepts everything,
-the undo key (Esc) takes the last accept back, ⌥` rewrites the selection. Never hard-code key glyphs in UI:
-draw them with `KeyComboFormatter.capLabels`.
+→ and ⌥→ accept the rest of the sentence or one word at the end of a line, the undo key (Esc) takes the last accept
+back, ⌥` rewrites or translates the selection. Never hard-code key glyphs in UI: draw them with
+`KeyComboFormatter.capLabels`.
 
 ## Build
 
@@ -29,9 +30,9 @@ The Xcode project is generated from `project.yml`. Sources are picked up by fold
 | `Inference/` | llama.cpp + Apple Intelligence backends, prompts, model catalog and downloads | `LlamaBackend`, `AppleIntelligenceBackend`, `InferenceService`, `ModelStore` |
 | `Engine/` | The suggestion loop: debounce, gating, streaming, accept/reject, typos, vocabulary, phrases, toggles | `CompletionEngine` |
 | `Context/` | Window title, web page text (AX), on-screen text (ScreenCaptureKit + Vision) | `ContextService` |
-| `Rewrite/` | ⌥` rewrite panel with tones | `RewriteController` |
+| `Rewrite/` | ⌥` rewrite panel: tones, Translate (the four languages the selection is not in, by `LanguageDetection.detect(selection:)`; the last one used first), a custom instruction; `RewriteOutputCleaner` strips preambles, notes and quotes (a stricter mode for translations) | `RewriteController`, `RewriteSession`, `RewritePrompts`, `RewriteTranslation` |
 | `Stats/` | Counts-only statistics and the Statistics page | `StatsStore` (also `StatsUndoRecording`), `StatisticsPage`, `TodayStatsCard` |
-| `Intents/` | Shortcuts actions (App Intents, run in-process): pause/resume/toggle, pause for N minutes, per-app on/off, rewrite text, today's stats, open settings | `TabbitShortcuts` (`AppShortcutsProvider`), `IntentServices` (the one adapter to app state). Every intent runs on the main actor and changes state only through `Preferences` + `AppServices.settingsChanged()` |
+| `Intents/` | Shortcuts actions (App Intents, run in-process): pause/resume/toggle, pause for N minutes, per-app on/off, rewrite text, translate text (`TranslateTextIntent`), today's stats, open settings | `TabbitShortcuts` (`AppShortcutsProvider`), `IntentServices` (the one adapter to app state). Every intent runs on the main actor and changes state only through `Preferences` + `AppServices.settingsChanged()` |
 | `UI/Mascot/` | The living bunny: logo rig, moods, gestures, eye styles, menu bar frames; live bunnies stop drawing off screen | `TabbitMarkRig`, `BunnyView`, `BunnyMood`, `BunnyAnimator`, `BunnyRenderer`, `BunnyStyle`, `WindowVisibilityReader`, `MascotClap`, `MenuBarClapAnimator` |
 | `UI/Onboarding/` | First-run flow with the talking bunny and the key playground | `OnboardingView`, `OnboardingModel`, `PlaygroundScript`, `OnboardingKeyBridge`, `DownloadEstimate` |
 | `UI/` (rest) | Settings window, menu bar menu, shared components | `SettingsRootView`, `MenuBarMenu` |
@@ -44,8 +45,12 @@ The Xcode project is generated from `project.yml`. Sources are picked up by fold
 | Accept all | keycode 50 | `Preferences.acceptAllKey`, event tap | ` (US) / < (Swiss German) |
 | Undo | Esc | `Preferences.undoKey`, event tap, `Engine/UndoHistory` | Only while an undo is pending: the history is non-empty and under 5 s old; any other key, click, scroll, app switch or settings/hotkey change clears it. Otherwise Esc passes through untouched. Before deleting, the field is re-read (same pid, not secure, text before the caret still ends with the accepted text); synthetic Deletes use a private event source so held modifiers never leak in; quick repeats are chained and cancelled when the user types. Each press reverts one accepted chunk and shows it again as ghost text; undone words are subtracted from stats (`StatsUndoRecording`). `CompletionEngine.onUndo` → `MascotClap.oops()` makes every bunny, the menu bar icon included, wince |
 | Rewrite | ⌥` | KeyboardShortcuts `.rewriteSelection` | `RewriteController.interceptTrigger` lets the onboarding playground take it while its window is key |
+| Accept sentence | → | `Preferences.acceptWithArrowKeys`, event tap (`KeyIntent.acceptSentence`) | Fixed key. Swallowed only while a suggestion shows and the caret is at the end of its line (`FieldSnapshot.isKnownToBeAtLineEnd`, the overlay's own rule, and the field re-read since the user last typed); takes through the next sentence end (`WordChunker.throughSentenceEnd`) or the rest. An About me detail goes whole, a typo fix or text shortcut as with Tab. Mid-line, with nothing shown, or with ⇧/⌘/⌃ held it passes through |
+| Accept word at line end | ⌥→ | `Preferences.acceptWithArrowKeys`, event tap (`KeyIntent.acceptWordAtLineEnd`) | Fixed key. Same as Tab, under the same conditions as → |
 
-All four are configurable in Settings › Keyboard (reset restores these defaults).
+The first four are configurable in Settings › Keyboard (reset restores these defaults). The arrows have one switch
+there, Accept with arrow keys (on by default). An accept or undo key remapped to an arrow keeps that meaning: the arrow
+accepts are matched after them. Arrow accepts go through the same path as Tab and backtick (undo, stats, learning).
 
 ## Mascot
 

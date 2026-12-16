@@ -23,6 +23,10 @@ struct KeyboardPage: View {
                         KeyComboRecorder(combo: acceptKeyBinding(.undo), defaultCombo: .escape,
                                          accessibilityName: "Undo last accept")
                     }
+                    CardDivider()
+                    SettingsToggleRow(title: "Accept with arrow keys",
+                                      subtitle: "→ takes the rest of the sentence, ⌥→ takes one word, when the suggestion is at the end of a line.",
+                                      isOn: $preferences.acceptWithArrowKeys)
                 }
             }
 
@@ -43,7 +47,7 @@ struct KeyboardPage: View {
             SettingsSection(title: "Rewriting") {
                 SettingsCard {
                     SettingsRow(title: "Rewrite selected text",
-                                subtitle: "Opens rewrites of the selection in other tones, right from the keyboard.") {
+                                subtitle: "Opens rewrites of the selection in other tones or languages, right from the keyboard.") {
                         ShortcutRecorder(name: .rewriteSelection)
                     }
                 }

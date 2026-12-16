@@ -1,0 +1,22 @@
+# Cloudflare static-asset headers (https://developers.cloudflare.com/workers/static-assets/headers/). Vite copies this
+# file into dist/; Cloudflare applies it and never serves it. It does not reach responses made by the Worker
+# (/video/*, see worker/video-ranges.js), and it holds at most 100 rules.
+
+# Vite's hashed bundles never change under the same name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/app-icons/*
+  Cache-Control: public, max-age=604800
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000
+
+# Pull request previews (pr-<n>-tabbit.<subdomain>.workers.dev) stay out of search results; production lives only on
+# tabbit.alexplatret.com.
+https://:version.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex

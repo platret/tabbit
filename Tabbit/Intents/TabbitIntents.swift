@@ -166,6 +166,32 @@ struct RewriteTextIntent: AppIntent {
     }
 }
 
+/// Translates text with the local model.
+struct TranslateTextIntent: AppIntent {
+    static let title: LocalizedStringResource = "Translate Text with Tabbit"
+    static let description = IntentDescription(
+        "Translates text into English, German, French, Italian or Spanish with Tabbit’s local model. Nothing leaves your Mac."
+    )
+    static let openAppWhenRun = false
+
+    @Parameter(title: "Text", inputOptions: String.IntentInputOptions(multiline: true))
+    var text: String
+
+    @Parameter(title: "Language", default: .english)
+    var language: IntentWritingLanguage
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Translate \(\.$text) into \(\.$language)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let result = try await IntentServices.shared.rewrite(
+            text, instruction: RewriteInstruction(translation: language.writingLanguage, custom: nil))
+        return .result(value: result, dialog: "\(result)")
+    }
+}
+
 // MARK: - Stats
 
 /// Today's numbers as a Shortcuts value: each property can be used on its own, and as text it reads as a sentence.

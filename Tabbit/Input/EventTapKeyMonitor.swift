@@ -11,6 +11,7 @@ import os
 final class EventTapKeyMonitor: KeyMonitoring {
     var onKey: ((KeyStroke) -> KeyDecision)?
     var onCaretMayHaveMoved: (() -> Void)?
+    var onClick: (() -> Void)?
     private(set) var isRunning = false
 
     private let isSecureInputEnabled: () -> Bool
@@ -18,6 +19,8 @@ final class EventTapKeyMonitor: KeyMonitoring {
     private var runLoopSource: CFRunLoopSource?
     private var activationObserver: NSObjectProtocol?
     private var caretNotificationPending = false
+    /// A left click came in since the pending caret notification was scheduled.
+    private var clickPending = false
     private let logger = Logger(subsystem: "app.tabbit.Tabbit", category: "Input")
 
     init(isSecureInputEnabled: @escaping () -> Bool = { IsSecureEventInputEnabled() }) {
@@ -87,22 +90,36 @@ final class EventTapKeyMonitor: KeyMonitoring {
         case .caretMayHaveMoved:
             scheduleCaretNotification()
             return true
+        case .click:
+            scheduleCaretNotification(click: true)
+            return true
         case .ignore:
             return true
         }
     }
 
     /// Delivered on the next main-queue turn so the tap returns at once; bursts (scrolling) coalesce into one call.
-    private func scheduleCaretNotification() {
+    /// A left click is also delivered to `onClick`, in the same turn and right after: the caret handler drops
+    /// pending work, so the click handler has to come second.
+    private func scheduleCaretNotification(click: Bool = false) {
+        if click { clickPending = true }
         guard !caretNotificationPending else { return }
         caretNotificationPending = true
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.caretNotificationPending = false
-                self.onCaretMayHaveMoved?()
+                let clicked = self.clickPending
+                self.clickPending = false
+                Self.deliver(clicked: clicked, caretMayHaveMoved: self.onCaretMayHaveMoved, click: self.onClick)
             }
         }
+    }
+
+    /// The caret notification first, then (for a left click) the click.
+    static func deliver(clicked: Bool, caretMayHaveMoved: (() -> Void)?, click: (() -> Void)?) {
+        caretMayHaveMoved?()
+        if clicked { click?() }
     }
 }
 
@@ -123,6 +140,8 @@ enum EventRoute: Equatable {
     case key
     /// Notify that the caret may have moved; always pass the event through.
     case caretMayHaveMoved
+    /// A left click: notify that the caret may have moved, then that focus may have moved to another field.
+    case click
     /// Pass through without telling anyone.
     case ignore
 
@@ -139,7 +158,9 @@ enum EventRoute: Equatable {
         case .keyDown:
             // Our own typing must not trigger suggestions, and secure input (password prompts) is off-limits.
             self = isSynthetic || isSecureInputEnabled ? .ignore : .key
-        case .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel:
+        case .leftMouseDown:
+            self = .click
+        case .rightMouseDown, .otherMouseDown, .scrollWheel:
             self = .caretMayHaveMoved
         default:
             self = .ignore

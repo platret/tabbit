@@ -50,12 +50,14 @@ final class IntentsTests: XCTestCase {
         backend: CompletionBackend? = nil,
         stats: StatsStore? = nil,
         userName: String = "",
+        swissSpelling: Bool = false,
         now: Date = Date(timeIntervalSince1970: 1_800_000_000)
     ) -> IntentServices {
         let defaults = UserDefaults(suiteName: "IntentsTests-\(UUID().uuidString)")!
         let running = running ?? [mail, messages, notes, slack, cafe]
         let preferences = Preferences(defaults: defaults)
         preferences.userName = userName
+        preferences.swissSpelling = swissSpelling
         return IntentServices(
             preferences: preferences,
             stats: stats ?? StatsStore(fileURL: nil, now: { now }),
@@ -264,6 +266,36 @@ final class IntentsTests: XCTestCase {
         )])
     }
 
+    func testEveryWritingLanguageHasAShortcutsLanguageWithItsOwnName() {
+        for language in WritingLanguage.allCases {
+            let option = IntentWritingLanguage(language)
+            XCTAssertEqual(option.writingLanguage, language)
+            let title = IntentWritingLanguage.caseDisplayRepresentations[option].map { String(localized: $0.title) }
+            XCTAssertEqual(title, language.nativeName, "Shortcuts title of \(language) is out of step with WritingLanguage")
+        }
+        XCTAssertEqual(IntentWritingLanguage.allCases.count, 5)
+        XCTAssertEqual(IntentWritingLanguage.allCases.map(\.writingLanguage), WritingLanguage.allCases)
+        XCTAssertEqual(Set(IntentWritingLanguage.caseDisplayRepresentations.keys), Set(IntentWritingLanguage.allCases))
+    }
+
+    func testTranslateUsesThePanelPromptsAndSwissSpelling() async throws {
+        let backend = IntentScriptedBackend()
+        backend.pieces = ["Hier ist die Übersetzung:\n", "Grüße aus Zürich."]
+        let services = makeServices(backend: backend, swissSpelling: true)
+        let instruction = RewriteInstruction(translation: .german, custom: nil)
+
+        let result = try await services.rewrite("Greetings from Zurich.", instruction: instruction)
+
+        XCTAssertEqual(result, "Grüsse aus Zürich.")
+        XCTAssertEqual(backend.calls, [IntentScriptedBackend.Call(
+            system: RewritePrompts.system(for: instruction, writerName: "", swissSpelling: true),
+            user: RewritePrompts.user(text: "Greetings from Zurich.", instruction: instruction),
+            maxTokens: RewritePrompts.maxTokens(forOriginal: "Greetings from Zurich.", instruction: instruction)
+        )])
+        XCTAssertTrue(backend.calls[0].system.contains(WritingLanguage.swissSpellingLine))
+        XCTAssertTrue(backend.calls[0].user.hasPrefix("Translate this text into German:"))
+    }
+
     func testRewriteFromShortcutsKnowsTheWritersName() async throws {
         let backend = IntentScriptedBackend()
         backend.pieces = ["Hello, thank you."]
@@ -281,12 +313,38 @@ final class IntentsTests: XCTestCase {
         empty.pieces = ["   "]
 
         await assertRewriteThrows(makeServices(backend: nil), "Some text", instruction, .noModel(nil))
-        await assertRewriteThrows(makeServices(backend: empty), "  \n ", instruction, .emptyText)
+        await assertRewriteThrows(makeServices(backend: empty), "  \n ", instruction, .emptyText(translating: false))
         let long = String(repeating: "a", count: RewritePrompts.maxSelectionLength + 1)
         await assertRewriteThrows(makeServices(backend: empty), long, instruction,
-                                  .textTooLong(limit: RewritePrompts.maxSelectionLength))
-        await assertRewriteThrows(makeServices(backend: empty), "Some text", instruction, .emptyResult)
+                                  .textTooLong(limit: RewritePrompts.maxSelectionLength, translating: false))
+        await assertRewriteThrows(makeServices(backend: empty), "Some text", instruction, .emptyResult(translating: false))
         XCTAssertTrue(TabbitIntentError.noModel(nil).message.contains("Settings › Models"))
+        XCTAssertEqual(TabbitIntentError.emptyText(translating: false).message, "There is no text to rewrite.")
+        XCTAssertTrue(TabbitIntentError.emptyResult(translating: false).message.hasSuffix("pick another tone."))
+    }
+
+    /// The Translate action talks about translating and languages, never about rewriting or tones.
+    func testTranslateFailsInItsOwnWords() async {
+        let instruction = RewriteInstruction(translation: .french, custom: nil)
+        let empty = IntentScriptedBackend()
+        empty.pieces = ["Voici la traduction :\n"]
+
+        await assertRewriteThrows(makeServices(backend: empty), "  \n ", instruction, .emptyText(translating: true))
+        let long = String(repeating: "a", count: RewritePrompts.maxSelectionLength + 1)
+        await assertRewriteThrows(makeServices(backend: empty), long, instruction,
+                                  .textTooLong(limit: RewritePrompts.maxSelectionLength, translating: true))
+        await assertRewriteThrows(makeServices(backend: empty), "Some text", instruction, .emptyResult(translating: true))
+
+        XCTAssertEqual(TabbitIntentError.emptyText(translating: true).message, "There is no text to translate.")
+        XCTAssertTrue(TabbitIntentError.textTooLong(limit: 6_000, translating: true).message
+            .hasPrefix("That text is too long to translate. Keep it under"))
+        XCTAssertEqual(TabbitIntentError.emptyResult(translating: true).message,
+                       "The model came back empty. Try again or pick another language.")
+        for error in [TabbitIntentError.emptyText(translating: true), .textTooLong(limit: 6_000, translating: true),
+                      .emptyResult(translating: true)] {
+            XCTAssertFalse(error.message.contains("rewrite"), error.message)
+            XCTAssertFalse(error.message.contains("tone"), error.message)
+        }
     }
 
     private func assertRewriteThrows(

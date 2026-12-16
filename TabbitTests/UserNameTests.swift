@@ -10,6 +10,19 @@ final class UserNameTests: XCTestCase {
         XCTAssertEqual(UserName.normalized(String(repeating: "a", count: 39) + " b"), String(repeating: "a", count: 39))
     }
 
+    func testTheOneArgumentNormalizationIsUnchanged() {
+        // About me added an overload with other limits; the name's own limits stay 40 characters and 120 code points.
+        XCTAssertEqual(UserName.maxLength, 40)
+        XCTAssertEqual(UserName.maxScalars, 120)
+        let long = String(repeating: "Maya ", count: 20)
+        XCTAssertEqual(UserName.normalized(long), UserName.normalized(long, maxLength: 40, maxScalars: 120))
+        XCTAssertEqual(UserName.normalized(long).count, 39, "the cut lands on a space, which is dropped")
+        let accents = String(repeating: "e\u{0301}\u{0301}\u{0301}\u{0301}", count: 40)
+        XCTAssertEqual(UserName.normalized(accents).unicodeScalars.count, 120)
+        XCTAssertEqual(UserName.normalized(accents), UserName.normalized(accents, maxLength: 40, maxScalars: 120))
+        XCTAssertEqual(UserName.normalized(String(repeating: "x", count: 100), maxLength: 12, maxScalars: 36).count, 12)
+    }
+
     func testNormalizedCapsAccentsPerLetter() {
         // One letter with thousands of combining accents is still one character; it must not reach a prompt whole.
         let huge = "M" + String(repeating: "\u{0301}", count: 5_000) + "aya"

@@ -16,6 +16,17 @@ enum WritingLanguage: String, CaseIterable {
         }
     }
 
+    /// The language's own name, as the Translate chips and the Shortcuts picker show it.
+    var nativeName: String {
+        switch self {
+        case .english: return "English"
+        case .german: return "Deutsch"
+        case .french: return "Français"
+        case .italian: return "Italiano"
+        case .spanish: return "Español"
+        }
+    }
+
     /// The prompt header line that keeps the model in this language; nil for English.
     var promptLine: String? {
         self == .english ? nil : "Language: \(name). Continue in \(name)."

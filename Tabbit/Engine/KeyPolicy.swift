@@ -4,13 +4,17 @@ import AppKit
 enum KeyIntent: Equatable {
     case acceptWord
     case acceptAll
+    /// → with no modifiers while arrow accepts are on: the rest of the sentence, but only at the end of a line.
+    case acceptSentence
+    /// ⌥→ while arrow accepts are on: one word like Tab, but only at the end of a line.
+    case acceptWordAtLineEnd
     case escape
     /// Any key with ⌘ or ⌃ held: a shortcut, not text.
     case shortcut
     case deleteBackward
     /// Printable text the key types (respecting the keyboard layout).
     case text(String)
-    /// Arrows, Return, function keys and anything else that is not plain text.
+    /// Arrows (unless an arrow accept), Return, function keys and anything else that is not plain text.
     case other
 
     var typedText: String? {
@@ -24,13 +28,26 @@ enum KeyClassifier {
     static let deleteKeyCode: UInt16 = 51
     static let returnKeyCode: UInt16 = 36
     static let keypadEnterKeyCode: UInt16 = 76
+    /// Tab (`KeyCombo.tab`). Shift-Tab arrives as `.other` with this key code; plain Tab as `.acceptWord` (or `.other`
+    /// when another key accepts a word). Either moves focus while nothing is shown.
+    static let tabKeyCode: UInt16 = 48
+    /// → (`kVK_RightArrow`).
+    static let rightArrowKeyCode: UInt16 = 124
     private static let relevantModifiers: NSEvent.ModifierFlags = [.command, .control, .option, .shift]
 
-    static func intent(of key: KeyStroke, acceptWord: KeyCombo, acceptAll: KeyCombo) -> KeyIntent {
+    /// - Parameter arrowAccepts: Settings › Keyboard › Accept with arrow keys is on, and this key is not the undo key.
+    ///   The accept keys are matched first, so an arrow the user gave to one of them keeps that meaning.
+    static func intent(of key: KeyStroke, acceptWord: KeyCombo, acceptAll: KeyCombo, arrowAccepts: Bool = false) -> KeyIntent {
         let modifiers = key.modifiers.intersection(relevantModifiers)
         if matches(key.keyCode, modifiers, acceptWord) { return .acceptWord }
         if matches(key.keyCode, modifiers, acceptAll) { return .acceptAll }
         if !modifiers.isDisjoint(with: [.command, .control]) { return .shortcut }
+        // Real arrow events also carry Fn and the numeric pad flag; they are not in `modifiers`. ⇧→ and ⌥⇧→ select
+        // text, so they fall through to `.other` like any arrow.
+        if arrowAccepts, key.keyCode == rightArrowKeyCode {
+            if modifiers.isEmpty { return .acceptSentence }
+            if modifiers == .option { return .acceptWordAtLineEnd }
+        }
         switch key.keyCode {
         case escapeKeyCode: return .escape
         case deleteKeyCode: return .deleteBackward
@@ -71,11 +88,16 @@ enum KeyClassifier {
 struct ShownSuggestion {
     var remaining: Substring
     var isTypo: Bool
+    /// The caret is known to be at the end of its line (`FieldSnapshot.isKnownToBeAtLineEnd`) and the field was read
+    /// since the user last typed: where → and ⌥→ accept.
+    var isAtLineEnd = false
 }
 
 /// What the engine does with a key. Decided synchronously inside the event tap.
 enum KeyPlan: Equatable {
     case acceptNextWord
+    /// The suggestion up to and including its next sentence end (→ at the end of a line).
+    case acceptSentence
     case acceptAll
     /// The typed text matches the start of the suggestion: shorten it, no new model call.
     case advance(String)
@@ -88,7 +110,7 @@ enum KeyPlan: Equatable {
 
     var decision: KeyDecision {
         switch self {
-        case .acceptNextWord, .acceptAll, .undo: return .swallow
+        case .acceptNextWord, .acceptSentence, .acceptAll, .undo: return .swallow
         case .advance, .dismiss, .restart: return .passThrough
         }
     }
@@ -103,12 +125,16 @@ enum KeyPolicy {
             // Nothing to accept: every key reaches the app untouched.
             switch intent {
             case .escape, .shortcut: return .dismiss
-            case .acceptWord, .acceptAll, .deleteBackward, .text, .other: return .restart
+            case .acceptWord, .acceptAll, .acceptSentence, .acceptWordAtLineEnd, .deleteBackward, .text, .other:
+                return .restart
             }
         }
         switch intent {
         case .acceptWord: return .acceptNextWord
         case .acceptAll: return .acceptAll
+        // Mid-line the arrows move the caret as always: `.restart` is what any arrow (`.other`) gets.
+        case .acceptSentence: return shown.isAtLineEnd ? .acceptSentence : .restart
+        case .acceptWordAtLineEnd: return shown.isAtLineEnd ? .acceptNextWord : .restart
         case .escape, .shortcut: return .dismiss
         case .text(let typed):
             return !shown.isTypo && shown.remaining.hasPrefix(typed) ? .advance(typed) : .restart

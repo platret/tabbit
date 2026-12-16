@@ -1,6 +1,6 @@
 import Foundation
 
-/// The name the user gave Tabbit (onboarding, Settings › General). Pure helpers, so they are easy to test.
+/// The name the user gave Tabbit (onboarding, Settings › About me). Pure helpers, so they are easy to test.
 /// The name stays in UserDefaults on this Mac; it is only ever put into prompts for the local model.
 enum UserName {
     /// Longest name we store, in characters.
@@ -13,6 +13,12 @@ enum UserName {
     /// What gets stored: surrounding whitespace trimmed, inner runs of whitespace (newlines too) collapsed to
     /// one space, at most `maxLength` characters and `maxScalars` code points.
     static func normalized(_ raw: String) -> String {
+        normalized(raw, maxLength: maxLength, maxScalars: maxScalars)
+    }
+
+    /// The same rules with other limits (`AboutMe.normalized`): at most `maxLength` characters and `maxScalars`
+    /// code points, each character cut to `maxScalarsPerCharacter`.
+    static func normalized(_ raw: String, maxLength: Int, maxScalars: Int) -> String {
         let collapsed = raw.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         var scalars = String.UnicodeScalarView()
         for character in collapsed.prefix(maxLength) {

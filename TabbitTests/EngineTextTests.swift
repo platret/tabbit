@@ -46,6 +46,65 @@ final class EngineWordChunkerTests: XCTestCase {
         XCTAssertEqual(WordChunker.wordCount(""), 0)
         XCTAssertEqual(WordChunker.wordCount("  \n "), 0)
     }
+
+    // MARK: Through the sentence end (→)
+
+    private func sentence(_ text: String) -> Substring {
+        WordChunker.throughSentenceEnd(of: text)
+    }
+
+    func testThroughSentenceEndStopsAfterTheFirstSentence() {
+        XCTAssertEqual(sentence(" Thanks for your help. See you soon."), " Thanks for your help.")
+        XCTAssertEqual(sentence(" See you soon."), " See you soon.", "the second → takes the next sentence")
+        XCTAssertEqual(sentence(" Is it ready? Let me know."), " Is it ready?")
+        XCTAssertEqual(sentence(" Wow!! That's great."), " Wow!!", "a run of enders")
+        XCTAssertEqual(sentence(" Really?! No way."), " Really?!")
+        XCTAssertEqual(sentence(" Thanks for your help.\nBest, Alex"), " Thanks for your help.")
+        XCTAssertEqual(sentence(". Next one."), ".")
+    }
+
+    func testThroughSentenceEndKeepsClosingMarks() {
+        XCTAssertEqual(sentence(" He said \"yes.\" Then he left."), " He said \"yes.\"")
+        XCTAssertEqual(sentence(" (see above.) Next"), " (see above.)")
+        XCTAssertEqual(sentence(" Er sagte „Ja.“ Dann"), " Er sagte „Ja.“")
+        XCTAssertEqual(sentence(" Il a dit « Oui.\u{00A0}» Puis"), " Il a dit « Oui.\u{00A0}»", "a no-break space before »")
+        XCTAssertEqual(sentence(" Il a dit « Oui.\u{202F}» Puis"), " Il a dit « Oui.\u{202F}»")
+        XCTAssertEqual(sentence(" Oui.\u{00A0}Puis"), " Oui.", "a no-break space alone ends the sentence like a space")
+        XCTAssertEqual(sentence(" Er sagte ‹Ja.› Dann ging er. Ende"), " Er sagte ‹Ja.›", "Swiss single guillemets")
+        XCTAssertEqual(sentence(" Er sagte ›Ja.‹ Dann ging er. Ende"), " Er sagte ›Ja.‹")
+        XCTAssertEqual(sentence(" Er sagte ‚Ja.‘ Dann ging er. Ende"), " Er sagte ‚Ja.‘", "German single quotes")
+        XCTAssertEqual(sentence(" He said ‘yes.’ Then"), " He said ‘yes.’")
+    }
+
+    func testThroughSentenceEndNeverSplitsDecimalsOrLinks() {
+        XCTAssertEqual(sentence(" the price is 3.5 francs. Thanks"), " the price is 3.5 francs.")
+        XCTAssertEqual(sentence(" see tabbit.app/help for details. Bye"), " see tabbit.app/help for details.")
+        XCTAssertEqual(sentence(" Version 2.0 is out. Next"), " Version 2.0 is out.")
+    }
+
+    func testThroughSentenceEndStopsAtAbbreviations() {
+        // No abbreviation list (they already end model suggestions): one more → takes the rest.
+        XCTAssertEqual(sentence(" Dr. Meier will call."), " Dr.")
+        XCTAssertEqual(sentence(" Meier will call."), " Meier will call.")
+        XCTAssertEqual(sentence(" e.g. the blue one."), " e.g.")
+        XCTAssertEqual(sentence(" z. B. morgen."), " z.")
+    }
+
+    func testThroughSentenceEndTreatsEllipsesAsAnEnd() {
+        XCTAssertEqual(sentence(" Well… maybe later."), " Well…")
+        XCTAssertEqual(sentence(" I see... That works."), " I see...")
+    }
+
+    func testThroughSentenceEndWithoutAnEndTakesEverything() {
+        XCTAssertEqual(sentence(" Thanks for your help"), " Thanks for your help")
+        XCTAssertEqual(sentence("   "), "   ")
+        XCTAssertEqual(sentence(""), "")
+    }
+
+    func testThroughSentenceEndInScriptsWithoutSpaces() {
+        XCTAssertEqual(sentence("今日は良い天気です。明日も"), "今日は良い天気です。")
+        XCTAssertEqual(sentence("本当？うん"), "本当？")
+    }
 }
 
 final class EngineSuggestionProgressTests: XCTestCase {
@@ -67,6 +126,18 @@ final class EngineSuggestionProgressTests: XCTestCase {
         XCTAssertEqual(progress.takeRest(), " Alex.")
         XCTAssertTrue(progress.remaining.isEmpty)
         XCTAssertEqual(progress.takeNextChunk(), "")
+    }
+
+    func testTakingThroughTheSentenceEnd() {
+        var progress = SuggestionProgress(text: "me is Alex. Nice to meet you.")
+        XCTAssertEqual(progress.takeThroughSentenceEnd(), "me is Alex.")
+        XCTAssertEqual(progress.remaining, " Nice to meet you.")
+        XCTAssertEqual(progress.takeThroughSentenceEnd(), " Nice to meet you.")
+        XCTAssertTrue(progress.remaining.isEmpty)
+        XCTAssertEqual(progress.takeThroughSentenceEnd(), "")
+        XCTAssertTrue(progress.giveBack(" Nice to meet you."), "undo works for a sentence like for a word")
+        XCTAssertEqual(progress.remaining, " Nice to meet you.")
+        XCTAssertEqual(progress.consumed, "me is Alex.")
     }
 
     func testStreamingExtendsOnlyConsistentText() {
@@ -173,13 +244,65 @@ final class EngineKeyPolicyTests: XCTestCase {
     }
 
     func testNothingIsSwallowedWithoutASuggestion() {
-        let intents: [KeyIntent] = [.acceptWord, .acceptAll, .escape, .shortcut, .deleteBackward, .text("a"), .other]
+        let intents: [KeyIntent] = [.acceptWord, .acceptAll, .escape, .shortcut, .deleteBackward, .text("a"), .other,
+                                    .acceptSentence, .acceptWordAtLineEnd]
         for intent in intents {
             XCTAssertEqual(KeyPolicy.plan(for: intent, showing: nil).decision, .passThrough)
             XCTAssertEqual(KeyPolicy.plan(for: intent, showing: ShownSuggestion(remaining: "", isTypo: false)).decision, .passThrough)
         }
         XCTAssertEqual(KeyPolicy.plan(for: .text("a"), showing: nil), .restart)
         XCTAssertEqual(KeyPolicy.plan(for: .shortcut, showing: nil), .dismiss, "⌘ keys never trigger a request")
+    }
+
+    // MARK: Arrows
+
+    private let arrowCode: UInt16 = 124
+    /// A real → key-down carries the numeric pad and Fn flags.
+    private let arrowFlags: NSEvent.ModifierFlags = [.numericPad, .function]
+
+    private func arrowIntent(_ modifiers: NSEvent.ModifierFlags, arrowAccepts: Bool = true, code: UInt16 = 124,
+                             acceptWord: KeyCombo = .tab, acceptAll: KeyCombo = .grave) -> KeyIntent {
+        KeyClassifier.intent(of: key(code == 123 ? "\u{F702}" : "\u{F703}", code: code, modifiers),
+                             acceptWord: acceptWord, acceptAll: acceptAll, arrowAccepts: arrowAccepts)
+    }
+
+    func testArrowClassification() {
+        XCTAssertEqual(arrowIntent([]), .acceptSentence)
+        XCTAssertEqual(arrowIntent(arrowFlags), .acceptSentence)
+        XCTAssertEqual(arrowIntent([.option]), .acceptWordAtLineEnd)
+        XCTAssertEqual(arrowIntent(arrowFlags.union(.option)), .acceptWordAtLineEnd)
+        XCTAssertEqual(arrowIntent([.shift]), .other, "⇧→ selects")
+        XCTAssertEqual(arrowIntent(arrowFlags.union([.option, .shift])), .other, "⌥⇧→ selects a word")
+        XCTAssertEqual(arrowIntent([.command]), .shortcut)
+        XCTAssertEqual(arrowIntent(arrowFlags.union(.control)), .shortcut)
+        XCTAssertEqual(arrowIntent(arrowFlags, code: 123), .other, "← is never an accept")
+        XCTAssertEqual(arrowIntent(arrowFlags.union(.option), code: 123), .other)
+        XCTAssertEqual(arrowIntent(arrowFlags, arrowAccepts: false), .other)
+        XCTAssertEqual(arrowIntent(arrowFlags.union(.option), arrowAccepts: false), .other)
+        XCTAssertEqual(intent(key("\u{F703}", code: 124)), .other, "off unless asked for")
+    }
+
+    func testRemappedAcceptKeysWinOverTheArrows() {
+        let rightArrow = KeyCombo(keyCode: 124, modifiers: 0)
+        let optionRightArrow = KeyCombo(keyCode: 124, modifiers: NSEvent.ModifierFlags.option.rawValue)
+        XCTAssertEqual(arrowIntent(arrowFlags, acceptWord: rightArrow), .acceptWord)
+        XCTAssertEqual(arrowIntent(arrowFlags.union(.option), acceptAll: optionRightArrow), .acceptAll)
+        XCTAssertEqual(arrowIntent(arrowFlags.union(.option), acceptWord: rightArrow), .acceptWordAtLineEnd,
+                       "only the remapped combo changes meaning")
+    }
+
+    func testArrowsAcceptOnlyAtTheEndOfALine() {
+        let atEnd = ShownSuggestion(remaining: "me is", isTypo: false, isAtLineEnd: true)
+        XCTAssertEqual(KeyPolicy.plan(for: .acceptSentence, showing: atEnd), .acceptSentence)
+        XCTAssertEqual(KeyPolicy.plan(for: .acceptWordAtLineEnd, showing: atEnd), .acceptNextWord)
+        let midLine = ShownSuggestion(remaining: "me is", isTypo: false, isAtLineEnd: false)
+        XCTAssertEqual(KeyPolicy.plan(for: .acceptSentence, showing: midLine), .restart, "mid-line → moves the caret as always")
+        XCTAssertEqual(KeyPolicy.plan(for: .acceptWordAtLineEnd, showing: midLine), .restart)
+        XCTAssertEqual(KeyPolicy.plan(for: .acceptSentence, showing: ShownSuggestion(remaining: "the ", isTypo: true, isAtLineEnd: true)),
+                       .acceptSentence, "a typo fix or a shortcut is taken whole")
+        XCTAssertEqual(KeyPlan.acceptSentence.decision, .swallow)
+        XCTAssertEqual(KeyPolicy.plan(for: .acceptSentence, showing: atEnd, undoRequested: true), .undo)
+        XCTAssertFalse(ShownSuggestion(remaining: "x", isTypo: false).isAtLineEnd, "not at a line end unless known")
     }
 }
 
@@ -246,6 +369,21 @@ final class EngineRequestGateTests: XCTestCase {
         XCTAssertEqual(RequestGate.suggestionRejection(for: field("in ~/Documents/rep.")), .linkOrAddress)
         XCTAssertNil(RequestGate.suggestionRejection(for: field("ping @alex")), "a mention is not an address")
         XCTAssertNil(RequestGate.suggestionRejection(for: field("and/or")))
+    }
+
+    func testArrowsUseTheOverlaysLineEndRule() {
+        XCTAssertTrue(field("Hi", "").isKnownToBeAtLineEnd)
+        XCTAssertTrue(field("Hi", "\nNext").isKnownToBeAtLineEnd)
+        XCTAssertFalse(field("Hi", " world").isKnownToBeAtLineEnd)
+        XCTAssertFalse(field("Hi", "x").isKnownToBeAtLineEnd)
+        // Spaces after the caret make the overlay draw the mid-line pill, so → moves the caret there as always.
+        for after in ["   ", "\t ", "  \nNext line"] {
+            XCTAssertFalse(field("Hi", after).isCaretAtLineEnd, "the overlay draws the pill")
+            XCTAssertFalse(field("Hi", after).isKnownToBeAtLineEnd, "the arrows follow the overlay")
+        }
+        var unreadable = field("", "")
+        unreadable.isTextReadable = false
+        XCTAssertFalse(unreadable.isKnownToBeAtLineEnd, "what follows the caret is unknown")
     }
 
     func testTextComparisonsTolerateSubstitutedCharacters() {

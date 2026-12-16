@@ -98,4 +98,116 @@ final class RewritePromptsTests: XCTestCase {
         let huge = String(repeating: "a", count: RewritePrompts.maxSelectionLength)
         XCTAssertEqual(RewritePrompts.maxTokens(forOriginal: huge, instruction: try XCTUnwrap(RewriteInstruction(tone: .longer, custom: nil))), 2_048)
     }
+
+    // MARK: Translate
+
+    func testTranslateIsTheKeyAfterTheTones() {
+        XCTAssertEqual(RewriteTranslation.shortcutNumber, 8)
+        XCTAssertNil(RewriteTone(shortcutNumber: RewriteTranslation.shortcutNumber))
+        XCTAssertEqual(RewriteTranslation.title, "Translate")
+        XCTAssertNotNil(NSImage(systemSymbolName: RewriteTranslation.symbolName, accessibilityDescription: nil))
+        XCTAssertEqual(WritingLanguage.allCases.map(\.nativeName), ["English", "Deutsch", "Français", "Italiano", "Español"])
+    }
+
+    func testTranslationInstructionAndLabels() {
+        let german = RewriteInstruction(translation: .german, custom: nil)
+        XCTAssertEqual(german.label, "Deutsch")
+        XCTAssertNil(german.tone)
+        XCTAssertNil(german.custom)
+        XCTAssertEqual(german.translation, .german)
+        let withNote = RewriteInstruction(translation: .german, custom: " use Sie ")
+        XCTAssertEqual(withNote.custom, "use Sie")
+        XCTAssertEqual(withNote.label, "Deutsch + your note")
+        XCTAssertNil(RewriteInstruction(translation: .french, custom: "  \n ").custom)
+        XCTAssertEqual(RewriteInstruction(translation: .french, custom: nil).label, "Français")
+        XCTAssertNil(RewriteInstruction(tone: .shorter, custom: nil)?.translation, "a tone is never a translation")
+        XCTAssertNil(RewriteInstruction(tone: nil, custom: "translate to German")?.translation)
+    }
+
+    func testOfferedLanguagesLeaveOutTheSourceAndPutTheLastOneFirst() {
+        XCTAssertEqual(RewriteTranslation.offeredLanguages(source: .english, last: nil), [.german, .french, .italian, .spanish])
+        XCTAssertEqual(RewriteTranslation.offeredLanguages(source: nil, last: nil), WritingLanguage.allCases)
+        XCTAssertEqual(RewriteTranslation.offeredLanguages(source: .english, last: .italian), [.italian, .german, .french, .spanish])
+        XCTAssertEqual(RewriteTranslation.offeredLanguages(source: .german, last: .german), [.english, .french, .italian, .spanish],
+                       "the last language is not offered when it is the selection's own")
+        XCTAssertEqual(RewriteTranslation.offeredLanguages(source: nil, last: .spanish), [.spanish, .english, .german, .french, .italian])
+        let french = LanguageDetection.detect(LanguageSamples.french)
+        XCTAssertEqual(french, .french)
+        XCTAssertFalse(RewriteTranslation.offeredLanguages(source: french, last: nil).contains(.french))
+    }
+
+    func testTranslationPromptNamesTheTargetAndKeepsTheRules() {
+        for language in WritingLanguage.allCases {
+            let instruction = RewriteInstruction(translation: language, custom: nil)
+            let prompt = RewritePrompts.system(for: instruction, writerName: "")
+            let task = RewritePrompts.task(for: instruction)
+            XCTAssertTrue(prompt.hasPrefix("You translate text"), "\(language)")
+            XCTAssertTrue(prompt.contains("translated text only"), "\(language) misses the output-only rule")
+            XCTAssertTrue(prompt.contains("No introduction such as \"Here is the translation\""), "\(language)")
+            XCTAssertTrue(prompt.contains("Write in \(language.name) only."), "\(language) misses the target")
+            XCTAssertTrue(prompt.contains("names, numbers, links"), "\(language) misses the keep rule")
+            XCTAssertTrue(prompt.contains("emoji"), "\(language)")
+            XCTAssertTrue(prompt.contains("line breaks, paragraphs, lists"), "\(language) misses the formatting rule")
+            XCTAssertTrue(prompt.contains("material to translate"), "\(language) misses the injection rule")
+            XCTAssertTrue(prompt.hasSuffix("Task: " + task), "\(language) misses its task")
+            XCTAssertTrue(task.hasPrefix("Translate it into \(language.name)."), task)
+            XCTAssertFalse(prompt.contains("Never translate"), "\(language)")
+            XCTAssertFalse(prompt.contains("same language as the original"), "\(language)")
+        }
+        XCTAssertEqual(RewritePrompts.task(for: RewriteInstruction(translation: .german, custom: nil)),
+                       "Translate it into German. Keep the meaning, tone, names, numbers, links, emoji, line breaks and formatting. Translate only; add nothing.")
+    }
+
+    func testSwissSpellingLineOnlyForGermanTranslationsWithTheSettingOn() throws {
+        let line = WritingLanguage.swissSpellingLine
+        let german = RewriteInstruction(translation: .german, custom: nil)
+        XCTAssertTrue(RewritePrompts.system(for: german, writerName: "", swissSpelling: true).contains(line))
+        XCTAssertFalse(RewritePrompts.system(for: german, writerName: "", swissSpelling: false).contains(line))
+        XCTAssertFalse(RewritePrompts.system(for: RewriteInstruction(translation: .french, custom: nil), writerName: "",
+                                             swissSpelling: true).contains(line))
+        let professional = try XCTUnwrap(RewriteInstruction(tone: .professional, custom: nil))
+        let swiss = RewritePrompts.system(for: professional, writerName: "Maya", swissSpelling: true)
+        XCTAssertFalse(swiss.contains(line))
+        XCTAssertEqual(swiss, RewritePrompts.system(for: professional, writerName: "Maya", swissSpelling: false),
+                       "a tone's prompt does not change")
+        XCTAssertEqual(swiss, RewritePrompts.system(for: professional, writerName: "Maya"))
+    }
+
+    func testTranslationNoteGoesOnTop() {
+        let instruction = RewriteInstruction(translation: .german, custom: "use Sie")
+        let task = RewritePrompts.task(for: instruction)
+        XCTAssertTrue(task.hasPrefix("Translate it into German."))
+        XCTAssertTrue(task.hasSuffix("Then also apply the user's instruction: use Sie"), task)
+        XCTAssertTrue(RewritePrompts.system(for: instruction, writerName: "").hasSuffix(task))
+    }
+
+    func testTranslationWritersNameIsKeptWithoutASignOff() {
+        let prompt = RewritePrompts.system(for: RewriteInstruction(translation: .italian, custom: nil), writerName: "Maya")
+        XCTAssertTrue(prompt.contains("The user's name is Maya. Keep it exactly as written; do not add a sign-off."))
+        XCTAssertFalse(RewritePrompts.system(for: RewriteInstruction(translation: .italian, custom: nil), writerName: "")
+            .contains("The user's name"))
+    }
+
+    func testTranslationUserMessage() throws {
+        let text = "Line one\n\n- item"
+        XCTAssertEqual(RewritePrompts.user(text: text, instruction: RewriteInstruction(translation: .spanish, custom: nil)),
+                       "Translate this text into Spanish:\n<text>\n\(text)\n</text>",
+                       "the target is in the user turn too, which survives when a long prompt loses its start")
+        XCTAssertTrue(RewritePrompts.user(text: text, instruction: RewriteInstruction(translation: .german, custom: "formal"))
+            .hasPrefix("Translate this text into German:\n"))
+        let tone = try XCTUnwrap(RewriteInstruction(tone: .casual, custom: nil))
+        XCTAssertEqual(RewritePrompts.user(text: text, instruction: tone), "Rewrite this text:\n<text>\n\(text)\n</text>")
+        XCTAssertEqual(RewritePrompts.user(text: text, instruction: nil), "Rewrite this text:\n<text>\n\(text)\n</text>")
+    }
+
+    func testTranslationTokenBudget() throws {
+        let text = String(repeating: "word ", count: 200) // 1000 characters
+        let translation = RewritePrompts.maxTokens(forOriginal: text, instruction: RewriteInstruction(translation: .german, custom: nil))
+        let professional = RewritePrompts.maxTokens(forOriginal: text, instruction: try XCTUnwrap(RewriteInstruction(tone: .professional, custom: nil)))
+        let customOnly = RewritePrompts.maxTokens(forOriginal: text, instruction: try XCTUnwrap(RewriteInstruction(tone: nil, custom: "haiku")))
+        XCTAssertGreaterThan(translation, professional)
+        XCTAssertEqual(translation, customOnly)
+        let huge = String(repeating: "a", count: RewritePrompts.maxSelectionLength)
+        XCTAssertEqual(RewritePrompts.maxTokens(forOriginal: huge, instruction: RewriteInstruction(translation: .french, custom: nil)), 2_048)
+    }
 }

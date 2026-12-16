@@ -36,6 +36,18 @@ final class OverlayPillTests: XCTestCase {
         XCTAssertFalse(OverlayLayout.allowsInline(source: .exact, bundleID: oneNote, style: .automatic, previousStyle: .inline))
     }
 
+    func testEmptyFieldsAlwaysGetThePill() {
+        // Grey text in an empty field reads as the field's own placeholder; an About me detail there gets the pill.
+        for source in CaretSource.allCases {
+            XCTAssertFalse(OverlayLayout.allowsInline(source: source, bundleID: "com.apple.TextEdit", style: .automatic,
+                                                      fieldIsEmpty: true), source.rawValue)
+            XCTAssertFalse(OverlayLayout.allowsInline(source: source, bundleID: "com.apple.TextEdit", style: .automatic,
+                                                      previousStyle: .inline, fieldIsEmpty: true), source.rawValue)
+        }
+        XCTAssertTrue(OverlayLayout.allowsInline(source: .exact, bundleID: "com.apple.TextEdit", style: .automatic,
+                                                 fieldIsEmpty: false))
+    }
+
     func testAlwaysBubbleNeverAllowsInline() {
         for source in CaretSource.allCases {
             XCTAssertFalse(OverlayLayout.allowsInline(source: source, bundleID: "com.apple.TextEdit", style: .alwaysBubble))

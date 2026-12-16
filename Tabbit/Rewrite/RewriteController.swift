@@ -149,7 +149,12 @@ final class RewriteController {
             originalText: text,
             sourceAppName: field?.appName ?? frontmost?.localizedName,
             backend: backend,
-            writerName: preferences.userName
+            writerName: preferences.userName,
+            // Read here, on this Mac: the selection's own language is left out of the Translate row.
+            sourceLanguage: LanguageDetection.detect(selection: text),
+            lastLanguage: preferences.translateLanguage,
+            swissSpelling: preferences.swissSpelling,
+            rememberLanguage: { [preferences] in preferences.translateLanguage = $0 }
         )
         self.session = session
         let anchor = field.flatMap(RewriteSelectionGeometry.selectionRect(in:)) ?? RewriteSelectionGeometry.mouseRect

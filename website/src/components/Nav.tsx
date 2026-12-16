@@ -4,18 +4,20 @@ import { Wordmark } from "./Brand";
 import { AppleGlyph, GitHubGlyph } from "./icons";
 import "./Nav.css";
 
+/** Sections of the home page. On the home page they are #anchors; on every other page, links back to them. */
 const LINKS = [
-  { label: "Features", href: "#features" },
-  { label: "Privacy", href: "#privacy" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Features", id: "features" },
+  { label: "Privacy", id: "privacy" },
+  { label: "FAQ", id: "faq" },
 ];
 
 /**
  * Fixed top bar: brand left, section links centred, GitHub + Download right. Gains a cream pill once you scroll,
  * and marks the link of the section that sits under the middle of the viewport (aria-current="location").
  * Below 820px the section links move into a small disclosure menu (a button with aria-expanded).
+ * `home` is false on the other pages (privacy, models, …): the links then lead to /#section and nothing is marked.
  */
-export function Nav() {
+export function Nav({ home }: { home: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -46,7 +48,8 @@ export function Nav() {
     };
   }, [open]);
   useEffect(() => {
-    const targets = LINKS.map((l) => document.querySelector<HTMLElement>(l.href)).filter((el): el is HTMLElement => !!el);
+    // by id, not by href: on other pages the hrefs are "/#…", which is not a selector (and those sections are not there)
+    const targets = LINKS.map((l) => document.getElementById(l.id)).filter((el): el is HTMLElement => !!el);
     let frame = 0;
     const measure = () => {
       frame = 0;
@@ -56,7 +59,7 @@ export function Nav() {
         const r = el.getBoundingClientRect();
         return r.top <= mid && r.bottom > mid;
       });
-      setActive(hit ? `#${hit.id}` : null);
+      setActive(hit ? hit.id : null);
     };
     const on = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -73,12 +76,12 @@ export function Nav() {
   return (
     <header className={`nav${scrolled || open ? " is-scrolled" : ""}`}>
       <div className="nav__bar" ref={bar}>
-        <a className="nav__brand" href="#top" aria-label="Tabbit, back to top">
+        <a className="nav__brand" href={home ? "#top" : "/"} aria-label={home ? "Tabbit, back to top" : "Tabbit home"}>
           <Wordmark size={30} />
         </a>
         <nav className="nav__links" aria-label="Sections">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} aria-current={active === l.href ? "location" : undefined}>
+            <a key={l.id} href={home ? `#${l.id}` : `/#${l.id}`} aria-current={active === l.id ? "location" : undefined}>
               {l.label}
             </a>
           ))}
@@ -106,7 +109,12 @@ export function Nav() {
         </div>
         <nav id="nav-menu" className="nav__sheet" aria-label="Sections" hidden={!open}>
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} aria-current={active === l.href ? "location" : undefined} onClick={() => setOpen(false)}>
+            <a
+              key={l.id}
+              href={home ? `#${l.id}` : `/#${l.id}`}
+              aria-current={active === l.id ? "location" : undefined}
+              onClick={() => setOpen(false)}
+            >
               {l.label}
             </a>
           ))}

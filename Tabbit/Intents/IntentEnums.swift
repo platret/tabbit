@@ -47,9 +47,34 @@ enum IntentRewriteTone: String, AppEnum {
     }
 }
 
+/// The languages Tabbit translates into, as Shortcuts sees them. Literal names (App Intents needs them); a test
+/// keeps them in step with `WritingLanguage.nativeName`.
+enum IntentWritingLanguage: String, AppEnum {
+    case english = "en", german = "de", french = "fr", italian = "it", spanish = "es"
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Language"
+
+    static let caseDisplayRepresentations: [IntentWritingLanguage: DisplayRepresentation] = [
+        .english: "English",
+        .german: "Deutsch",
+        .french: "Français",
+        .italian: "Italiano",
+        .spanish: "Español",
+    ]
+
+    var writingLanguage: WritingLanguage {
+        // Raw values are shared with `WritingLanguage`; the fallback is unreachable while the test passes.
+        WritingLanguage(rawValue: rawValue) ?? .english
+    }
+
+    init(_ language: WritingLanguage) {
+        self = IntentWritingLanguage(rawValue: language.rawValue) ?? .english
+    }
+}
+
 /// Settings pages that "Open Tabbit Settings" can jump to. Raw values match `SettingsPage`.
 enum IntentSettingsPage: String, AppEnum {
-    case general, statistics, style, models, permissions, keyboard, shortcuts, blocklist, support, about
+    case general, statistics, style, aboutMe, models, permissions, keyboard, shortcuts, blocklist, support, about
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Settings Page"
 
@@ -57,6 +82,7 @@ enum IntentSettingsPage: String, AppEnum {
         .general: DisplayRepresentation(title: "General", image: .init(systemName: "gearshape")),
         .statistics: DisplayRepresentation(title: "Statistics", image: .init(systemName: "chart.bar")),
         .style: DisplayRepresentation(title: "Style", image: .init(systemName: "text.bubble")),
+        .aboutMe: DisplayRepresentation(title: "About me", image: .init(systemName: "person.crop.circle")),
         .models: DisplayRepresentation(title: "Models", image: .init(systemName: "cpu")),
         .permissions: DisplayRepresentation(title: "Permissions", image: .init(systemName: "checkmark.shield")),
         .keyboard: DisplayRepresentation(title: "Keyboard", image: .init(systemName: "keyboard")),

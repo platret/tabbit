@@ -8,6 +8,7 @@ import XCTest
 final class FakeKeyMonitor: KeyMonitoring {
     var onKey: ((KeyStroke) -> KeyDecision)?
     var onCaretMayHaveMoved: (() -> Void)?
+    var onClick: (() -> Void)?
     var isRunning = false
     func start() -> Bool { isRunning = true; return true }
     func stop() { isRunning = false }
@@ -24,7 +25,15 @@ final class FakeFocus: FocusReading {
     var isFocused = true
     /// The page's host when the pretend field is inside a browser.
     var browserHost: String?
+    /// What the pretend field says about itself (placeholder, ids).
+    var hints = FieldHints()
+    /// The pretend field's visible label (`fieldLabel(of:)`).
+    var label: String?
+    /// False: the app gives no text, so `before` and `after` stand for nothing.
+    var isTextReadable = true
     private(set) var snapshotCount = 0
+    private(set) var labelReads = 0
+    private(set) var glanceCount = 0
 
     func snapshot() -> FieldSnapshot? {
         snapshotCount += 1
@@ -33,12 +42,25 @@ final class FakeFocus: FocusReading {
             appBundleID: bundleID, appName: appName, pid: 4242, element: AXUIElementCreateApplication(4242),
             textBeforeCaret: before, textAfterCaret: after, selectedText: "",
             caretRect: CGRect(x: 100, y: 100, width: 1, height: 16), fieldFrame: CGRect(x: 0, y: 90, width: 400, height: 36),
-            fontSize: 13, isSecure: isSecure, browserHost: browserHost, windowTitle: "Untitled"
+            fontSize: 13, isSecure: isSecure, browserHost: browserHost, windowTitle: "Untitled", hints: hints,
+            isTextReadable: isTextReadable
         )
     }
 
     func frontmostApp() -> (bundleID: String, name: String)? { (bundleID, appName) }
     func frontmostBrowserHost() -> String? { nil }
+
+    func fieldLabel(of element: AXUIElement) -> String? {
+        labelReads += 1
+        return label
+    }
+
+    func glance() -> FieldGlance? {
+        glanceCount += 1
+        guard isFocused else { return nil }
+        return FieldGlance(element: AXUIElementCreateApplication(4242), hints: hints,
+                           characterCount: isTextReadable ? (before + after).count : nil, isSecure: isSecure)
+    }
 }
 
 @MainActor
@@ -202,9 +224,21 @@ final class EngineHarness {
     static let commandC = KeyStroke(keyCode: 8, characters: "c", modifiers: [.command], isRepeat: false)
     static let f5 = KeyStroke(keyCode: 96, characters: "\u{F708}", modifiers: [], isRepeat: false)
     static let returnKey = KeyStroke(keyCode: 36, characters: "\r", modifiers: [], isRepeat: false)
+    static let shiftTab = KeyStroke(keyCode: 48, characters: "\t", modifiers: [.shift], isRepeat: false)
+    /// Real → key-downs carry the numeric pad and Fn flags.
+    static let rightArrow = KeyStroke(keyCode: 124, characters: "\u{F703}", modifiers: [.numericPad, .function], isRepeat: false)
+    static let optionRightArrow = KeyStroke(keyCode: 124, characters: "\u{F703}", modifiers: [.option, .numericPad, .function],
+                                            isRepeat: false)
+    static let shiftRightArrow = KeyStroke(keyCode: 124, characters: "\u{F703}", modifiers: [.shift, .numericPad, .function],
+                                           isRepeat: false)
+    static let commandRightArrow = KeyStroke(keyCode: 124, characters: "\u{F703}", modifiers: [.command, .numericPad, .function],
+                                             isRepeat: false)
+    static let controlRightArrow = KeyStroke(keyCode: 124, characters: "\u{F703}", modifiers: [.control, .numericPad, .function],
+                                             isRepeat: false)
 
     init(replies: [[String]], knownWords: Set<String> = ["my", "i", "saw", "the", "name", "is", "alex"],
-         guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5) {
+         guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5,
+         focusTabGrace: TimeInterval = 0) {
         spellChecker = FakeSpellChecker(known: knownWords, guesses: guesses)
         backend = FakeBackend(replies: replies)
         inserter = FakeInserter(focus: focus)
@@ -216,6 +250,8 @@ final class EngineHarness {
         timing.resyncAttempts = 5
         timing.contextTimeout = .milliseconds(50)
         timing.undoLifetime = undoLifetime
+        timing.focusSettle = .zero
+        timing.focusTabGrace = focusTabGrace
         let backend = backend
         engine = CompletionEngine(
             preferences: preferences, keyMonitor: monitor, focus: focus, inserter: inserter, presenter: presenter,
@@ -481,6 +517,7 @@ final class EngineCompletionTests: XCTestCase {
         h.engine.stop()
         XCTAssertNil(h.monitor.onKey)
         XCTAssertNil(h.monitor.onCaretMayHaveMoved)
+        XCTAssertNil(h.monitor.onClick)
     }
 }
 

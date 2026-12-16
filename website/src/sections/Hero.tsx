@@ -29,7 +29,9 @@ export function Hero() {
         </p>
 
         <h1 id="hero-title" className="display hero__title">
-          <span className="hero__l1">Autocomplete for </span>
+          <span className="hero__l1">
+            <span className="hero__keep">AI autocomplete</span> for{" "}
+          </span>
           <span className="hero__l2">
             your
             <i className="hero__caret" aria-hidden="true" />{" "}
@@ -38,7 +40,7 @@ export function Hero() {
         </h1>
 
         <p className="lead hero__sub">
-          Grey suggestions right at your cursor, in every app you write in. Press Tab to take a word. The AI runs on your Mac, so what you type
+          Grey suggestions right at your cursor, in nearly every app you write in. Press Tab to take a word. The AI runs on your Mac, so what you type
           never leaves it.
         </p>
 

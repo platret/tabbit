@@ -1,5 +1,6 @@
 /**
- * #faq: "Questions". The last doubts, answered plainly. Native <details>, so every answer is in
+ * #faq: "Questions about Tabbit". The last doubts, answered plainly. It opens with a one-paragraph definition that
+ * stands on its own (people and AI answers quote it as is). Native <details>, so every answer is in
  * the server render, opens with the keyboard and works without JavaScript. Two independent columns on desktop
  * (opening one never shifts the other), one column on phones. Hand-built: a list is right when the content is a list.
  */
@@ -11,6 +12,15 @@ import "./Faq.css";
 type QA = { q: string; a: ReactNode };
 
 const QUESTIONS: QA[] = [
+  {
+    q: "What is Tabbit?",
+    a: (
+      <p>
+        Tabbit is a free, open-source AI autocomplete for Mac. As you type in email, chat, notes, your browser and nearly any other app, it shows the
+        next words in grey at your cursor. Press Tab to take a word. The AI model runs on your Mac, so what you type never leaves it.
+      </p>
+    ),
+  },
   {
     q: "Is it really free?",
     a: (
@@ -40,16 +50,42 @@ const QUESTIONS: QA[] = [
         </p>
         <p>On macOS 26 with Apple Intelligence turned on, you can use Apple&rsquo;s on-device model instead.</p>
         <p>Works with Ollama and LM Studio. Tabbit only talks to them on this Mac, and it won&rsquo;t use Ollama&rsquo;s cloud models.</p>
+        <p>
+          Sizes, and how to set up Ollama or LM Studio, are on the <a href="/models/">models page</a>.
+        </p>
       </>
+    ),
+  },
+  {
+    q: "Which languages does it write in?",
+    a: (
+      <p>
+        English, German, French, Italian and Spanish, detected per text field, with an optional Swiss spelling. Tabbit&rsquo;s own menus and settings
+        are in English. Examples are under <a href="#languages">Writes in your language</a>.
+      </p>
     ),
   },
   {
     q: "Where does my typing go?",
     a: (
+      <>
       <p>
-        Nowhere. Suggestions are made on your Mac, and your text is only held in memory while you write. The only text kept is the words and phrases
-        Tabbit has learned or you added, and the text shortcuts you set up, stored on this Mac, and you can see and delete them in Settings. There is no account and no analytics,
-        and statistics are counts only. Tabbit goes online for two things: downloading the model you pick, and checking for updates.
+        Nowhere. Suggestions are made on your Mac, and your text is only held in memory while you write. What it keeps is what you give it: your name,
+        the words and phrases Tabbit has learned or you added, your text shortcuts and your settings, stored on this Mac, and you can see and delete them in Settings. There is no account and no analytics,
+        and statistics are counts and app names. Tabbit goes online for two things: downloading the model you pick, and checking for updates.
+      </p>
+      <p>
+        The full list of what Tabbit reads, keeps and sends is on the <a href="/privacy/">privacy page</a>.
+      </p>
+      </>
+    ),
+  },
+  {
+    q: "Does it work offline?",
+    a: (
+      <p>
+        Yes, once the model is downloaded. Suggestions and rewrites are made on your Mac without a connection. Tabbit only goes online to download the
+        model you pick and to check for updates. With Apple Intelligence there is nothing for Tabbit to download.
       </p>
     ),
   },
@@ -59,6 +95,16 @@ const QUESTIONS: QA[] = [
       <p>
         Nearly any place you type: Mail, Messages, Slack, Notes, Teams, Outlook, your browser, chat apps and the rest. Terminals are off
         by default, and you can add your own exceptions.
+      </p>
+    ),
+  },
+  {
+    q: "Which keys does it use?",
+    a: (
+      <p>
+        Tab takes the next word, the backtick key (<code>`</code>) takes the whole suggestion, and Esc takes back what you just accepted. Select text and
+        press Option and backtick to rewrite it. You can change every key in Settings → Keyboard. All keys, text shortcuts and Siri actions are on
+        the <a href="/shortcuts/">keys and shortcuts page</a>.
       </p>
     ),
   },
@@ -97,8 +143,8 @@ const QUESTIONS: QA[] = [
           Download Tabbit.dmg and drag Tabbit to Applications. Or, with Homebrew: <code>{BREW_CMD}</code>
         </p>
         <p>
-          Tabbit updates itself. It looks for a new version each time it starts, and installs it in place when you say yes. You can also choose Check for
-          Updates in the menu bar.
+          Tabbit updates itself. It looks for a new version when it starts and once a day while it runs, and installs it in place when you say yes. You
+          can also choose Check for Updates in the menu bar.
         </p>
       </>
     ),
@@ -109,6 +155,15 @@ const QUESTIONS: QA[] = [
       <p>
         Delete any models you downloaded in Tabbit&rsquo;s settings, quit it from the menu bar, then drag Tabbit from Applications to the Trash.
         That&rsquo;s it.
+      </p>
+    ),
+  },
+  {
+    q: "Is Tabbit related to other apps called Tabbit?",
+    a: (
+      <p>
+        No. This Tabbit is the free AI autocomplete for Mac made by Alex Platret, with its code at{" "}
+        <a href={GITHUB_URL} {...NEW_TAB}>github.com/platret/tabbit</a>. Other apps and services that use the same name are not connected to it.
       </p>
     ),
   },
@@ -141,7 +196,7 @@ export function Faq() {
   return (
     <section id="faq" className="section ground-cream faq" aria-labelledby="faq-title">
       <div className="wrap">
-        <SectionHead id="faq-title" title={["Questions"]} />
+        <SectionHead id="faq-title" title={["Questions about Tabbit"]} />
         <div className="faq__grid">
           {cols.map((col, c) => (
             <div className="faq__col" key={c}>

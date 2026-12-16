@@ -1,0 +1,33 @@
+/* #glance: hairline rows like the FAQ; the term in mono, the fact in body text, two columns from 720px. */
+.glance {
+  margin-top: var(--s-6);
+  border-top: 1px solid var(--line-strong);
+}
+.glance__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-1);
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+@media (min-width: 720px) {
+  .glance__row {
+    grid-template-columns: 22ch 1fr;
+    align-items: baseline;
+    column-gap: var(--s-5);
+  }
+}
+.glance dt {
+  text-transform: uppercase;
+}
+.glance dd {
+  max-width: var(--measure);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.glance dd a {
+  color: var(--orange-ink);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}

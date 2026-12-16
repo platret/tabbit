@@ -44,6 +44,8 @@ final class AXFocusReader: FocusReading {
     private var caretMemory = CaretMemory()
     /// Slow caret probes that failed recently in the focused element, skipped for a while.
     private var probeHistory = CaretProbeHistory()
+    /// The last element whose label was read, and that label (`fieldLabel(of:)`).
+    private var labelCache: (element: AXUIElement, label: String?)?
 
     init(
         apps: RunningAppRegistry? = nil,
@@ -104,6 +106,8 @@ final class AXFocusReader: FocusReading {
 
         let window = AXCast.element(attributes[kAXWindowAttribute])
             ?? AXElement.application(pid).element(kAXFocusedWindowAttribute)
+        // Already in the batched read above: nothing extra is asked of the app.
+        let hints = Self.hints(attributes, role: role, subrole: subrole)
         var snapshot = FieldSnapshot(
             appBundleID: app.bundleID,
             appName: app.name,
@@ -115,9 +119,10 @@ final class AXFocusReader: FocusReading {
             caretRect: nil,
             fieldFrame: Self.frame(attributes),
             fontSize: nil,
-            isSecure: isSecure(attributes, subrole: subrole),
+            isSecure: isSecure(hints),
             browserHost: isBrowser(app) ? host(containing: element) : nil,
-            windowTitle: window?.string(kAXTitleAttribute))
+            windowTitle: window?.string(kAXTitleAttribute),
+            hints: hints)
         probe?.isSecure = snapshot.isSecure
         // Secure fields are reported (so suggestions hide) but never read.
         if snapshot.isSecure { return snapshot }
@@ -134,6 +139,7 @@ final class AXFocusReader: FocusReading {
         let length = AXCast.int(attributes[kAXNumberOfCharactersAttribute])
         let text = readText(element, length: length, selection: selection)
         probe?.textReadable = text.isReadable
+        snapshot.isTextReadable = text.isReadable
         snapshot.textBeforeCaret = text.before
         snapshot.selectedText = text.selected
         snapshot.textAfterCaret = text.after
@@ -151,6 +157,53 @@ final class AXFocusReader: FocusReading {
             Self.logger.debug("No caret anchor: role=\(role ?? "nil", privacy: .public) subrole=\(subrole ?? "nil", privacy: .public)")
         }
         return snapshot
+    }
+
+    /// What the field says about itself, from the batched read.
+    private static func hints(_ attributes: [String: CFTypeRef], role: String?, subrole: String?) -> FieldHints {
+        // A text area, or rich text inside a web page's editable region (an editor, not a form field).
+        let isTextArea = role == kAXTextAreaRole
+            || (attributes[AXExtraAttribute.editableAncestor] != nil
+                && role != kAXTextFieldRole && role != kAXComboBoxRole && subrole != kAXSearchFieldSubrole)
+        return FieldHints(
+            subrole: subrole,
+            roleDescription: AXCast.string(attributes[kAXRoleDescriptionAttribute]),
+            identifier: AXCast.string(attributes[kAXIdentifierAttribute]),
+            placeholder: AXCast.string(attributes[kAXPlaceholderValueAttribute]),
+            title: AXCast.string(attributes[kAXTitleAttribute]),
+            description: AXCast.string(attributes[kAXDescriptionAttribute]),
+            domIdentifier: AXCast.string(attributes[AXExtraAttribute.domIdentifier]),
+            domClasses: AXCast.strings(attributes[AXExtraAttribute.domClassList]),
+            isTextArea: isTextArea)
+    }
+
+    // MARK: Glance
+
+    private static let glanceAttributes: [String] = [
+        kAXRoleAttribute, kAXSubroleAttribute, kAXRoleDescriptionAttribute, kAXIdentifierAttribute,
+        kAXPlaceholderValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute,
+        AXExtraAttribute.domIdentifier, AXExtraAttribute.domClassList, AXExtraAttribute.editableAncestor,
+        kAXNumberOfCharactersAttribute, kAXSelectedTextRangeAttribute,
+    ]
+
+    /// The focused element and one batched attribute read: no text, no caret, no font, no page address. A click
+    /// into a document costs this and nothing more.
+    func glance() -> FieldGlance? {
+        guard let frontmost = NSWorkspace.shared.frontmostApplication else { return nil }
+        apps.enableWebAccessibilityIfNeeded(pid: frontmost.processIdentifier)
+        guard let element = focusedElement(fallbackPID: frontmost.processIdentifier) else { return nil }
+        let attributes = element.values(Self.glanceAttributes)
+        let role = AXCast.string(attributes[kAXRoleAttribute])
+        let subrole = AXCast.string(attributes[kAXSubroleAttribute])
+        guard FieldEditability.isEditable(
+            role: role,
+            subrole: subrole,
+            hasEditableAncestor: attributes[AXExtraAttribute.editableAncestor] != nil,
+            hasSelectedRange: AXCast.range(attributes[kAXSelectedTextRangeAttribute]) != nil,
+            isValueSettable: { element.isSettable(kAXValueAttribute) }) else { return nil }
+        let hints = Self.hints(attributes, role: role, subrole: subrole)
+        return FieldGlance(element: element.raw, hints: hints,
+                           characterCount: AXCast.int(attributes[kAXNumberOfCharactersAttribute]), isSecure: isSecure(hints))
     }
 
     // MARK: Diagnostics
@@ -214,18 +267,35 @@ final class AXFocusReader: FocusReading {
 
     // MARK: Security
 
-    private func isSecure(_ attributes: [String: CFTypeRef], subrole: String?) -> Bool {
+    private func isSecure(_ hints: FieldHints) -> Bool {
         if isSecureInputEnabled() { return true }
-        let signals = SecureFieldDetector.Signals(
-            subrole: subrole,
-            roleDescription: AXCast.string(attributes[kAXRoleDescriptionAttribute]),
-            identifier: AXCast.string(attributes[kAXIdentifierAttribute]),
-            placeholder: AXCast.string(attributes[kAXPlaceholderValueAttribute]),
-            title: AXCast.string(attributes[kAXTitleAttribute]),
-            description: AXCast.string(attributes[kAXDescriptionAttribute]),
-            domIdentifier: AXCast.string(attributes[AXExtraAttribute.domIdentifier]),
-            domClasses: AXCast.strings(attributes[AXExtraAttribute.domClassList]))
-        return SecureFieldDetector.isSecure(signals)
+        return SecureFieldDetector.isSecure(hints)
+    }
+
+    // MARK: Label
+
+    /// Longest label kept, in characters.
+    static let maxLabelLength = 120
+
+    /// The text of the field's visible label: its `AXTitleUIElement`, then that element's value, title or
+    /// description. Two round trips, once per focused element (the last answer is kept). Never logged.
+    func fieldLabel(of element: AXUIElement) -> String? {
+        if let cache = labelCache, CFEqual(cache.element, element) { return cache.label }
+        let label = Self.readLabel(of: AXElement(raw: element))
+        labelCache = (element, label)
+        return label
+    }
+
+    private static func readLabel(of element: AXElement) -> String? {
+        guard let labelElement = element.element(kAXTitleUIElementAttribute) else { return nil }
+        let keys = [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute]
+        let values = labelElement.values(keys)
+        for key in keys {
+            guard let text = AXCast.string(values[key])?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !text.isEmpty else { continue }
+            return String(text.prefix(maxLabelLength))
+        }
+        return nil
     }
 
     // MARK: Text
@@ -358,9 +428,17 @@ final class AXFocusReader: FocusReading {
             return CaretAnchor(rect: rect, source: .lastKnown)
         }
 
-        guard AppCatalog.allowsFieldFrameAnchor(snapshot.appBundleID) else { return nil }
+        guard Self.allowsFieldFrameAnchor(bundleID: snapshot.appBundleID, fieldLength: window.length,
+                                          isReadable: text.isReadable) else { return nil }
         let lineHeight = (snapshot.fontSize ?? Self.defaultFontSize) / Self.fontSizePerLineHeight
         return resolver.elementAnchor(lineHeight: lineHeight)
+    }
+
+    /// Whether a small field's own frame may stand in for a caret nobody reports: in apps that draw their own text,
+    /// and in any empty field. An empty field starts where typing goes, and only an About me offer can show there
+    /// (everything else needs text before the caret). A field whose text could not be read is not known to be empty.
+    nonisolated static func allowsFieldFrameAnchor(bundleID: String, fieldLength: Int, isReadable: Bool = true) -> Bool {
+        AppCatalog.allowsFieldFrameAnchor(bundleID) || (isReadable && fieldLength == 0)
     }
 
     /// The app's font when it is installed here, else the system font at the same size.

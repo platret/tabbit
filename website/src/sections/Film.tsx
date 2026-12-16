@@ -3,7 +3,7 @@
  * visitor asks: the section shows a still (public/video/tabbit-35s-poster.jpg, ~50 KB) with a play button, and only
  * a click swaps in the <video> (public/video/tabbit-35s.mp4, H.264 + AAC, ~3.7 MB, faststart). It starts muted with
  * the native controls showing, so sound is always the visitor's choice. The film has no spoken words: every line
- * it says is on screen, so it needs no captions.
+ * it says is on screen, so it needs no captions; those lines are also under "What the film says", as text.
  */
 import { useState } from "react";
 import type { CSSProperties } from "react";
@@ -54,6 +54,23 @@ export function Film() {
         <p className="film__note" data-reveal style={{ "--d": 3 } as CSSProperties}>
           0:35 · Starts with the sound off.
         </p>
+        {/* Every line the film puts on screen, as text (checked against marketing/launch-video/video.json, scenes 0-8,
+            and frames of public/video/tabbit-35s.mp4). A native disclosure: in the server HTML, opens without JS. */}
+        <details className="film__script">
+          <summary>What the film says</summary>
+          <div className="film__script-body">
+            <p>You type the same words all day. Emails. Replies. Messages. Again. There&rsquo;s a faster way.</p>
+            <p>Meet Tabbit. Autocomplete for your whole Mac.</p>
+            <p>
+              Press Tab. Take the word. In a Mail draft, after &ldquo;Thanks for the notes, I&rsquo;ll&rdquo;, Tabbit suggests &ldquo;send the revised
+              draft tonight.&rdquo; in grey, and each press of Tab takes one word.
+            </p>
+            <p>Mail. Notes. Slack. Every app.</p>
+            <p>The AI runs on your Mac. What you type never leaves it.</p>
+            <p>Free forever: no trial, no limits. Open source: MIT on GitHub. No account: nothing to sign up.</p>
+            <p>Download now. Free for Mac. tabbit.alexplatret.com</p>
+          </div>
+        </details>
       </div>
     </section>
   );

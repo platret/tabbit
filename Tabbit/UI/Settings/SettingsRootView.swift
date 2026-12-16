@@ -36,6 +36,7 @@ struct SettingsRootView: View {
         case .general: GeneralPage()
         case .statistics: StatisticsPage()
         case .style: StylePage()
+        case .aboutMe: AboutMePage()
         case .models: ModelsPage()
         case .permissions: PermissionsPage()
         case .keyboard: KeyboardPage()

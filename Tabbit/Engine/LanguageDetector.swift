@@ -14,7 +14,16 @@ enum LanguageDetection {
     /// The language of the last `sampleLength` characters of `text`, or nil when there is too little text, the
     /// recognizer is not sure enough, or the text is in a language Tabbit does not know (Portuguese, Dutch, …).
     static func detect(_ text: String) -> WritingLanguage? {
-        let sample = String(text.suffix(sampleLength))
+        recognize(String(text.suffix(sampleLength)))
+    }
+
+    /// The language of a selection as a whole, with the same rules as `detect`. Not just its end: an English mail
+    /// that ends in a German disclaimer is still English.
+    static func detect(selection: String) -> WritingLanguage? {
+        recognize(selection)
+    }
+
+    private static func recognize(_ sample: String) -> WritingLanguage? {
         guard hasEnoughLetters(sample) else { return nil }
         // First among all the languages the recognizer knows: held to Tabbit's five only, it would call Portuguese
         // Spanish and Dutch German, and be sure of it.
@@ -62,7 +71,7 @@ final class LanguageDetector {
     private var current: FieldLanguage?
     private let detect: (String) -> WritingLanguage?
 
-    init(detect: @escaping (String) -> WritingLanguage? = LanguageDetection.detect) {
+    init(detect: @escaping (String) -> WritingLanguage? = LanguageDetection.detect(_:)) {
         self.detect = detect
     }
 

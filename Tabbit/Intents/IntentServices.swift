@@ -157,16 +157,20 @@ final class IntentServices {
 
     // MARK: - Rewrite
 
-    /// Rewrites `text` with the same prompts, model and output cleaning as the ⌥` panel.
+    /// Rewrites or translates `text` with the same prompts, model and output cleaning as the ⌥` panel.
     func rewrite(_ text: String, instruction: RewriteInstruction) async throws -> String {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw TabbitIntentError.emptyText }
+        let translating = instruction.translation != nil
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw TabbitIntentError.emptyText(translating: translating)
+        }
         guard text.count <= RewritePrompts.maxSelectionLength else {
-            throw TabbitIntentError.textTooLong(limit: RewritePrompts.maxSelectionLength)
+            throw TabbitIntentError.textTooLong(limit: RewritePrompts.maxSelectionLength, translating: translating)
         }
         let backend = try await backend()
         let stream = backend.generate(
-            system: RewritePrompts.system(for: instruction, writerName: preferences.userName),
-            user: RewritePrompts.user(text: text),
+            system: RewritePrompts.system(for: instruction, writerName: preferences.userName,
+                                          swissSpelling: preferences.swissSpelling),
+            user: RewritePrompts.user(text: text, instruction: instruction),
             maxTokens: RewritePrompts.maxTokens(forOriginal: text, instruction: instruction)
         )
         var raw = ""
@@ -174,8 +178,9 @@ final class IntentServices {
             try Task.checkCancellation()
             raw += piece
         }
-        let result = RewriteOutputCleaner.clean(raw, original: text, isFinal: true)
-        guard !result.isEmpty else { throw TabbitIntentError.emptyResult }
+        var result = RewriteOutputCleaner.clean(raw, original: text, isFinal: true, translation: instruction.translation)
+        if instruction.usesSwissSpelling(preferences.swissSpelling) { result = SwissSpelling.applied(to: result) }
+        guard !result.isEmpty else { throw TabbitIntentError.emptyResult(translating: translating) }
         return result
     }
 

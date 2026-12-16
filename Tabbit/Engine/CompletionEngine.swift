@@ -8,7 +8,7 @@ import os
 /// inserting text, talking to the model — happens afterwards on the main actor.
 @MainActor
 final class CompletionEngine {
-    /// Called the moment the user accepts text (Tab, the whole-line key or a typo fix); the bunny claps.
+    /// Called the moment the user accepts text (Tab, the whole-line key, an arrow or a typo fix); the bunny claps.
     var onAccepted: (() -> Void)?
     /// Called the moment the user takes an accept back with the undo key; the bunny says "oops".
     var onUndo: (() -> Void)?
@@ -23,6 +23,20 @@ final class CompletionEngine {
         var contextLifetime: TimeInterval = 20
         /// How long after an accept (or the previous undo) the undo key still takes it back.
         var undoLifetime: TimeInterval = 5
+        /// After Tab, Shift-Tab or a click, focus may move to another field a little later (Chromium and WebKit
+        /// update it asynchronously), so the field is read this much later. Only while About me has something to offer.
+        var focusSettle: Duration = .milliseconds(60)
+        /// A Tab this soon after an About me offer appeared in an empty field still moves focus.
+        var focusTabGrace: TimeInterval = 0.35
+    }
+
+    /// A suggestion from Settings › About me. It is a completion like any other (accepted word by word, undone,
+    /// counted); this only says where it came from.
+    private struct AboutMeOffer {
+        /// Set when a form field asked for it: Esc and undo then leave that field alone for the session.
+        var formField: FieldKind?
+        /// When it appeared in an empty field, for the Tab grace.
+        var shownInEmptyFieldAt: Date?
     }
 
     private struct ActiveSuggestion {
@@ -31,6 +45,9 @@ final class CompletionEngine {
         var progress: SuggestionProgress
         /// The latest snapshot of the field the suggestion belongs to.
         var field: FieldSnapshot
+        /// The user typed through part of the suggestion and `field` has not been read since: the text after the caret
+        /// may have changed (an app that pairs brackets and quotes), so → and ⌥→ do not accept until it is.
+        var isFieldStale = false
         /// The end of the field's text before the caret when the suggestion appeared.
         let prefixTail: String
         /// For typo fixes: the misspelled word without its separator.
@@ -42,6 +59,8 @@ final class CompletionEngine {
         /// takes them all back, even when the sentence tracker can no longer follow the edit.
         var queuedSentences: [String] = []
         var isShownRecorded: Bool
+        /// Set for details from About me.
+        var aboutMe: AboutMeOffer? = nil
 
         var isTypo: Bool { typoWord != nil }
         var isShortcut: Bool { if case .shortcut = kind { return true }; return false }
@@ -94,6 +113,9 @@ final class CompletionEngine {
     private var undoGeneration = 0
     /// The undo in flight. Each undo waits for the previous one, so quick presses walk back in order.
     private var undoTask: Task<Void, Never>?
+    /// Form fields (element and kind) whose About me offer the user turned down this session, with Esc or by undoing it.
+    private var declinedAboutMe: [(element: AXUIElement, kind: FieldKind)] = []
+    private static let maximumDeclinedAboutMe = 32
 
     init(
         preferences: Preferences,
@@ -131,11 +153,13 @@ final class CompletionEngine {
     func start() {
         keyMonitor.onKey = { [weak self] key in self?.handle(key) ?? .passThrough }
         keyMonitor.onCaretMayHaveMoved = { [weak self] in self?.caretMayHaveMoved() }
+        keyMonitor.onClick = { [weak self] in self?.fieldMayHaveFocused() }
     }
 
     func stop() {
         keyMonitor.onKey = nil
         keyMonitor.onCaretMayHaveMoved = nil
+        keyMonitor.onClick = nil
         caretMayHaveMoved()
     }
 
@@ -153,14 +177,22 @@ final class CompletionEngine {
     // MARK: Keys (inside the event tap)
 
     private func handle(_ key: KeyStroke) -> KeyDecision {
-        let intent = KeyClassifier.intent(of: key, acceptWord: preferences.acceptWordKey, acceptAll: preferences.acceptAllKey)
-        let undoRequested = KeyClassifier.matches(key, preferences.undoKey) && undoHistory.canUndo(at: Date())
-        let plan = KeyPolicy.plan(for: intent, showing: shownSuggestion, undoRequested: undoRequested)
+        let isUndoKey = KeyClassifier.matches(key, preferences.undoKey)
+        let intent = KeyClassifier.intent(of: key, acceptWord: preferences.acceptWordKey, acceptAll: preferences.acceptAllKey,
+                                          arrowAccepts: preferences.acceptWithArrowKeys && !isUndoKey)
+        let undoRequested = isUndoKey && undoHistory.canUndo(at: Date())
+        var showing = shownSuggestion
+        // Tabbing through a form: a Tab right after an offer appeared in an empty field still moves on.
+        if intent == .acceptWord, key.keyCode == KeyClassifier.tabKeyCode,
+           let shownAt = active?.aboutMe?.shownInEmptyFieldAt, Date().timeIntervalSince(shownAt) < timing.focusTabGrace {
+            showing = nil
+        }
+        let plan = KeyPolicy.plan(for: intent, showing: showing, undoRequested: undoRequested)
         trackTyping(key, intent: intent, plan: plan)
         trackSentences(key, intent: intent, plan: plan)
 
         switch plan {
-        case .acceptNextWord, .acceptAll, .undo:
+        case .acceptNextWord, .acceptSentence, .acceptAll, .undo:
             break
         case .advance, .dismiss, .restart:
             // Anything else the user does makes the last accept final.
@@ -169,12 +201,18 @@ final class CompletionEngine {
 
         switch plan {
         case .acceptNextWord:
-            accept(all: false)
+            accept(.word)
+        case .acceptSentence:
+            accept(.sentence)
         case .acceptAll:
-            accept(all: true)
+            accept(.all)
         case .advance(let typed):
             advance(by: typed)
         case .dismiss:
+            // Esc on a form field's About me offer: that field is left alone for the rest of the session.
+            if intent == .escape, let active, let kind = active.aboutMe?.formField {
+                declineAboutMe(kind, in: active.field)
+            }
             dismissSuggestion()
             // No request follows to show the field is still eligible, and the next one may read another field
             // (⌘L, ⌃Tab, a message sent with ⌘Return): what was typed so far is not counted.
@@ -182,7 +220,7 @@ final class CompletionEngine {
         case .restart:
             dismissSuggestion()
             expectedTail = intent.typedText
-            scheduleRequest()
+            scheduleRequest(movingFocus: key.keyCode == KeyClassifier.tabKeyCode)
         case .undo:
             undoLastAccept()
         }
@@ -191,12 +229,13 @@ final class CompletionEngine {
 
     private var shownSuggestion: ShownSuggestion? {
         guard let active, presenter.isVisible else { return nil }
-        return ShownSuggestion(remaining: active.progress.remaining, isTypo: active.replacesTypedText)
+        return ShownSuggestion(remaining: active.progress.remaining, isTypo: active.replacesTypedText,
+                               isAtLineEnd: !active.isFieldStale && active.field.isKnownToBeAtLineEnd)
     }
 
     private func trackTyping(_ key: KeyStroke, intent: KeyIntent, plan: KeyPlan) {
         switch (intent, plan) {
-        case (_, .acceptNextWord), (_, .acceptAll), (_, .undo):
+        case (_, .acceptNextWord), (_, .acceptSentence), (_, .acceptAll), (_, .undo):
             wordTracker.reset()
         case (.text(let text), _):
             pendingTypedWords += wordTracker.type(text)
@@ -218,7 +257,7 @@ final class CompletionEngine {
     /// (`accept`, `undoLastAccept`), so a sentence finished with Tabbit's help still counts.
     private func trackSentences(_ key: KeyStroke, intent: KeyIntent, plan: KeyPlan) {
         switch (intent, plan) {
-        case (_, .acceptNextWord), (_, .acceptAll), (_, .undo):
+        case (_, .acceptNextWord), (_, .acceptSentence), (_, .acceptAll), (_, .undo):
             break
         case (.text(let text), _):
             queueSentences(sentenceTracker.type(text))
@@ -266,11 +305,15 @@ final class CompletionEngine {
             expectedTail = typed
             scheduleChainedRequest(after: active.progress.text)
         } else {
+            self.active?.isFieldStale = true
             scheduleRefresh()
         }
     }
 
-    private func accept(all: Bool) {
+    /// How much of a completion one accept takes: a word (Tab, ⌥→), up to the sentence end (→) or all of it (`).
+    private enum AcceptAmount { case word, sentence, all }
+
+    private func accept(_ amount: AcceptAmount) {
         guard let current = active else { return }
         let field = current.field
         switch current.kind {
@@ -297,11 +340,22 @@ final class CompletionEngine {
             }
         case .completion:
             var progress = current.progress
-            let chunk = all ? progress.takeRest() : progress.takeNextChunk()
+            let chunk: String
+            switch amount {
+            case .word: chunk = progress.takeNextChunk()
+            case .all: chunk = progress.takeRest()
+            // An About me detail is one fact: → never cuts it at an abbreviation's full stop ("Bahnhofstr. 12").
+            case .sentence: chunk = current.aboutMe != nil ? progress.takeRest() : progress.takeThroughSentenceEnd()
+            }
             guard !chunk.isEmpty else { return }
             var accepted = current
             accepted.progress = progress
-            accepted.queuedSentences = sentenceTracker.type(chunk)
+            if current.aboutMe != nil {
+                // The user's own saved detail, like a text shortcut: the sentence around it is never learned.
+                sentenceTracker.abandon()
+            } else {
+                accepted.queuedSentences = sentenceTracker.type(chunk)
+            }
             undoHistory.record(.completion(chunk), snapshot: accepted, sessionID: current.id, at: Date())
             queueSentences(accepted.queuedSentences)
             onAccepted?()
@@ -424,6 +478,11 @@ final class CompletionEngine {
             return
         }
         recordUndone(edit, suggestion: suggestion, app: field.appName)
+        // A form field's detail taken back: the field stays as the user left it, and is left alone from now on.
+        if let kind = suggestion.aboutMe?.formField {
+            declineAboutMe(kind, in: field)
+            return
+        }
 
         let staleTail = tails.before == tails.after ? nil : tails.before
         guard let updated = await undoSnapshot(pid: pid, endingWith: tails.after, unlike: staleTail, generation: generation),
@@ -433,6 +492,7 @@ final class CompletionEngine {
         }
         var restored = suggestion
         restored.field = updated
+        restored.isFieldStale = false
         restored.isShownRecorded = true
         let text = restored.replacesTypedText ? restored.progress.text : String(restored.progress.remaining)
         guard !text.isEmpty else { return }
@@ -494,6 +554,7 @@ final class CompletionEngine {
             if let field = focus.snapshot(), field.pid == current.field.pid,
                TextRules.text(field.textBeforeCaret, endsWith: current.expectedPrefixTail) {
                 active?.field = field
+                active?.isFieldStale = false
                 presenter.update(remainingText: String(current.progress.remaining), for: field)
                 return
             }
@@ -515,15 +576,18 @@ final class CompletionEngine {
         scheduleRequest()
     }
 
-    private func scheduleRequest() {
+    /// `movingFocus`: Tab or Shift-Tab passed through, so focus may be on its way to another field. The field is then
+    /// read a little later (`Timing.focusSettle`), but only while About me has something to offer.
+    private func scheduleRequest(movingFocus: Bool = false) {
         cancelPendingWork()
         guard preferences.isActive else {
             pendingTypedWords.removeAll()
             pendingSentences.removeAll()
             return
         }
+        let extraDelay: Duration = movingFocus && AboutMeFacts(preferences: preferences).hasAny ? timing.focusSettle : .zero
         let generation = generation
-        requestTask = Task { [weak self] in await self?.runRequest(generation: generation) }
+        requestTask = Task { [weak self] in await self?.runRequest(generation: generation, extraDelay: extraDelay) }
     }
 
     private func cancelPendingWork() {
@@ -536,8 +600,8 @@ final class CompletionEngine {
         generation == self.generation && !Task.isCancelled
     }
 
-    private func runRequest(generation: Int) async {
-        let delay = timing.settle + .milliseconds(max(0, preferences.triggerDelayMs))
+    private func runRequest(generation: Int, extraDelay: Duration = .zero) async {
+        let delay = timing.settle + .milliseconds(max(0, preferences.triggerDelayMs)) + extraDelay
         guard await pause(delay), isCurrent(generation) else { return }
 
         // Cheap check first, so blocked apps (terminals) are never even read.
@@ -559,7 +623,26 @@ final class CompletionEngine {
             return
         }
         flushTypedWords(app: field.appName)
+
+        // About me: a form field that asks for one of the user's details gets that detail and nothing else (the
+        // model's guesses there are junk). A typed text shortcut still expands.
+        let facts = AboutMeFacts(preferences: preferences)
+        let purpose = aboutMePurpose(of: field, facts: facts)
+        if case .asks(let kind) = purpose {
+            flushSentences()
+            if RequestGate.caretRejection(for: field) == nil,
+               !(RequestGate.suggestionRejection(for: field) == nil && showShortcut(for: field)) {
+                showAboutMeField(kind, facts: facts, in: field)
+            }
+            return
+        }
+
         if let rejection = RequestGate.suggestionRejection(for: field) {
+            // A half-typed email ("alex.muster@ex") is exactly what the link rule turns down.
+            if rejection == .linkOrAddress, purpose == .unknown, showAboutMeText(in: field, facts: facts) {
+                flushSentences()
+                return
+            }
             flushSentences()
             logger.debug("No suggestion: \(rejection.rawValue, privacy: .public)")
             return
@@ -567,6 +650,8 @@ final class CompletionEngine {
 
         // A text shortcut is known for sure: offer it first, even with no model loaded.
         if showShortcut(for: field) { flushSentences(); return }
+        // So is the user's own detail after "my email is", or the rest of their email: no model either.
+        if purpose == .unknown, showAboutMeText(in: field, facts: facts) { flushSentences(); return }
         if preferences.fixTypos,
            let match = typoDetector.fix(prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
                                         vocabulary: vocabulary.words + phrases.terms, declined: declinedTypos,
@@ -675,6 +760,8 @@ final class CompletionEngine {
         )
         request.language = languageDetector.language(for: field)
         request.swissSpelling = preferences.swissSpelling
+        // Only for the content rules: the details never go into a prompt.
+        request.ownFacts = AboutMeFacts(preferences: preferences).guardExemptions
         var raw = ""
         var suggestionID: UUID?
         /// A chat model's reply that finishes the typed word but came with a space ("invo" + " ice.") loses it.
@@ -763,6 +850,8 @@ final class CompletionEngine {
         }
         let lower = word.lowercased()
         if request.vocabulary.contains(where: { $0.lowercased() == lower }) { return true }
+        // The user's own street, city or company ("Bahnhofstr" + "asse").
+        if request.ownFacts.contains(where: { SuggestionGuard.words($0).contains(lower) }) { return true }
         let elsewhere = (request.prefix.dropLast(typedPartial.count) + "\n" + (request.context ?? "")).lowercased()
         return elsewhere.split { !PromptBuilder.isWordCharacter($0) }.contains { $0 == lower }
     }
@@ -808,10 +897,13 @@ final class CompletionEngine {
     }
 
     /// Shows the first useful text, unless the field changed while the model was thinking.
-    private func showCompletion(_ text: String, requestedFor field: FieldSnapshot, phrase: String? = nil) -> UUID? {
-        let text = spelled(text)
+    /// About me details are shown exactly as stored (never respelled), and a form field's only in that same field.
+    private func showCompletion(_ text: String, requestedFor field: FieldSnapshot, phrase: String? = nil,
+                                aboutMe: AboutMeOffer? = nil) -> UUID? {
+        let text = aboutMe == nil ? spelled(text) : text
         guard let current = focus.snapshot(), current.pid == field.pid, current.caretRect != nil,
-              TextRules.sameEnding(current.textBeforeCaret, field.textBeforeCaret) else {
+              TextRules.sameEnding(current.textBeforeCaret, field.textBeforeCaret),
+              aboutMe?.formField == nil || CFEqual(current.element, field.element) else {
             logger.debug("Dropped a suggestion for text that has changed")
             return nil
         }
@@ -820,7 +912,7 @@ final class CompletionEngine {
         active = ActiveSuggestion(
             id: suggestion.id, kind: .completion, progress: SuggestionProgress(text: text), field: current,
             prefixTail: String(current.textBeforeCaret.suffix(TextRules.comparisonLength)),
-            typoWord: nil, phrase: phrase, isShownRecorded: false
+            typoWord: nil, phrase: phrase, isShownRecorded: false, aboutMe: aboutMe
         )
         presenter.show(suggestion, for: current)
         return suggestion.id
@@ -836,6 +928,111 @@ final class CompletionEngine {
         if remaining != before, !remaining.isEmpty {
             presenter.update(remainingText: String(remaining), for: current.field)
         }
+    }
+
+    // MARK: About me
+
+    /// What the focused field asks for. `.unknown` while About me is switched off (and then nothing else is read).
+    private func aboutMePurpose(of field: FieldSnapshot, facts: AboutMeFacts) -> FieldPurpose {
+        aboutMePurpose(of: field.element, hints: field.hints,
+                       allowsBareName: FieldKindClassifier.allowsBareName(browserHost: field.browserHost), facts: facts)
+    }
+
+    /// The field's visible label is read (once per field, the reader keeps it) whenever there may be something to
+    /// offer, and classified together with the other hints: a placeholder may only say "Name" or an id "email" where
+    /// the label says "Recipient's name". Not read when the hints already rule the field out or nothing could be shown.
+    private func aboutMePurpose(of element: AXUIElement, hints: FieldHints, allowsBareName: Bool,
+                                facts: AboutMeFacts) -> FieldPurpose {
+        guard preferences.aboutMeEnabled else { return .unknown }
+        let purpose = FieldKindClassifier.classify(hints, allowsBareName: allowsBareName)
+        switch purpose {
+        case .notMine:
+            return purpose
+        case .asks(let kind) where facts.value(for: kind) == nil:
+            // Nothing to offer, and the model stays out of the field either way.
+            return purpose
+        case .unknown where !facts.hasAny || hints.isTextArea:
+            return purpose
+        default:
+            break
+        }
+        guard let label = focus.fieldLabel(of: element) else { return purpose }
+        var labelled = hints
+        labelled.label = label
+        return FieldKindClassifier.classify(labelled, allowsBareName: allowsBareName)
+    }
+
+    /// The detail a form field asks for: all of it in an empty field, the rest when the field holds its start.
+    /// Through the same path as a model's suggestion, so the accept keys, undo and statistics treat it the same.
+    private func showAboutMeField(_ kind: FieldKind, facts: AboutMeFacts, in field: FieldSnapshot) {
+        // A field whose text the app does not give may well hold some: it is not known to be empty.
+        guard field.isTextReadable, !isAboutMeDeclined(kind, in: field), let value = facts.value(for: kind),
+              let rest = AboutMeFill.rest(of: value, before: field.textBeforeCaret, after: field.textAfterCaret),
+              let cleaned = CompletionCleaner.clean(rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+                                                    maxWords: max(1, WordChunker.wordCount(rest))) else { return }
+        let offer = AboutMeOffer(formField: kind, shownInEmptyFieldAt: field.textBeforeCaret.isEmpty ? Date() : nil)
+        guard showCompletion(cleaned.text, requestedFor: field, aboutMe: offer) != nil else { return }
+        // Nothing streams after this, so it counts as shown right away.
+        recordShownIfNeeded()
+    }
+
+    /// In free text: the detail after a cue ("my email is"), or the rest of the email, website or phone number being
+    /// typed. False when nothing fits.
+    private func showAboutMeText(in field: FieldSnapshot, facts: AboutMeFacts) -> Bool {
+        guard facts.hasAny else { return false }
+        let spellChecker = typoDetector.spellChecker
+        guard let match = AboutMeMatcher.match(prefix: field.textBeforeCaret, facts: facts,
+                                               isKnownWord: { spellChecker.isKnownWord($0, language: nil) }),
+              let cleaned = CompletionCleaner.clean(match.rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+                                                    maxWords: max(1, WordChunker.wordCount(match.rest))),
+              showCompletion(cleaned.text, requestedFor: field, aboutMe: AboutMeOffer(formField: nil, shownInEmptyFieldAt: nil)) != nil
+        else { return false }
+        recordShownIfNeeded()
+        return true
+    }
+
+    /// A left click may have put the caret in an empty form field: offer its detail without waiting for a key.
+    /// Costs nothing (no Accessibility read at all) while About me is off or has nothing to offer, and one batched
+    /// read (`FocusReading.glance()`) for a click into text or into a field that asks for nothing.
+    private func fieldMayHaveFocused() {
+        guard preferences.isActive, AboutMeFacts(preferences: preferences).hasAny else { return }
+        cancelPendingWork()
+        expectedTail = nil
+        let generation = generation
+        requestTask = Task { [weak self] in await self?.runFocusRequest(generation: generation) }
+    }
+
+    /// The click's request: only an empty form field gets an offer. A click into text is for editing it. No word
+    /// counts, no sentences, no model.
+    private func runFocusRequest(generation: Int) async {
+        guard await pause(timing.focusSettle), isCurrent(generation) else { return }
+        if let app = focus.frontmostApp(), app.bundleID == Brand.bundleID || preferences.isBlocked(bundleID: app.bundleID) {
+            return
+        }
+        let facts = AboutMeFacts(preferences: preferences)
+        // A quick look first (no text, no caret): most clicks land in text, or in a field that asks for nothing. The
+        // page is not known yet, so a lone "Name" passes here and is decided on the full read below.
+        guard let glance = focus.glance(), !glance.isSecure, glance.characterCount.map({ $0 == 0 }) ?? true,
+              case .asks(let glimpsed) = aboutMePurpose(of: glance.element, hints: glance.hints, allowsBareName: true,
+                                                        facts: facts),
+              facts.value(for: glimpsed) != nil else { return }
+        guard let field = focus.snapshot(), RequestGate.eligibility(of: field, preferences: preferences) == nil,
+              RequestGate.caretRejection(for: field) == nil,
+              field.textBeforeCaret.isEmpty, field.textAfterCaret.isEmpty,
+              case .asks(let kind) = aboutMePurpose(of: field, facts: facts) else { return }
+        showAboutMeField(kind, facts: facts, in: field)
+    }
+
+    private func declineAboutMe(_ kind: FieldKind, in field: FieldSnapshot) {
+        guard !isAboutMeDeclined(kind, in: field) else { return }
+        declinedAboutMe.append((field.element, kind))
+        if declinedAboutMe.count > Self.maximumDeclinedAboutMe {
+            declinedAboutMe.removeFirst(declinedAboutMe.count - Self.maximumDeclinedAboutMe)
+        }
+    }
+
+    private func isAboutMeDeclined(_ kind: FieldKind, in field: FieldSnapshot) -> Bool {
+        declinedAboutMe.contains { $0.kind == kind && CFEqual($0.element, field.element) }
     }
 
     /// Swiss spelling: no ß in any suggestion (ß is only German, so short German text the detector cannot call yet is covered too).

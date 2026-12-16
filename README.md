@@ -3,13 +3,13 @@
 <a href="https://tabbit.alexplatret.com">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg">
-    <img src="docs/readme/banner-light.svg" alt="Tabbit: local AI autocomplete for every app on your Mac" width="100%">
+    <img src="docs/readme/banner-light.svg" alt="Tabbit: autocomplete for your whole Mac. Grey ghost text appears at the cursor; Tab takes the next word." width="100%">
   </picture>
 </a>
 
-### The next words, in grey, right at your cursor. In every app.
+### The next words, in grey, right at your cursor. In nearly any app.
 
-Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on your Mac,<br>so nothing you type ever leaves it.
+Tabbit is a free, open-source AI autocomplete for Mac. Press <kbd>Tab</kbd> to take a word.<br>The AI runs on your Mac, so nothing you type ever leaves it.
 
 <p>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-F26419?style=flat-square"></a>
@@ -20,7 +20,7 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
   <a href="https://tabbit.alexplatret.com"><img alt="Website" src="https://img.shields.io/badge/website-tabbit.alexplatret.com-f3efe2?style=flat-square&labelColor=1d1c1a"></a>
 </p>
 
-**[Website](https://tabbit.alexplatret.com)** &nbsp;·&nbsp; **[Download](#install)** &nbsp;·&nbsp; **[Build from source](#build-from-source)** &nbsp;·&nbsp; **[Report a bug](https://github.com/platret/tabbit/issues/new?template=bug_report.yml)**
+**[Website](https://tabbit.alexplatret.com)** &nbsp;·&nbsp; **[Download Tabbit.dmg](https://github.com/platret/tabbit/releases/latest/download/Tabbit.dmg)** &nbsp;·&nbsp; **[Homebrew](#install)** &nbsp;·&nbsp; **[Build from source](#build-from-source)** &nbsp;·&nbsp; **[Report a bug](https://github.com/platret/tabbit/issues/new?template=bug_report.yml)**
 
 <br>
 
@@ -75,7 +75,7 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/feature-rewrite.svg" alt="The rewrite panel with tones like Professional and Casual" width="100%">
-      Select text and press <kbd>⌥</kbd> <kbd>`</kbd>. Pick Professional, Casual, Friendly, Shorter, Longer, Fix grammar, Simplify, or write your own.
+      Select text and press <kbd>⌥</kbd> <kbd>`</kbd>. Pick Professional, Casual, Friendly, Shorter, Longer, Fix grammar, Simplify, Translate, or write your own.
     </td>
   </tr>
   <tr>
@@ -96,13 +96,14 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
 
 - **Learns your words and phrases.** Names, acronyms and product terms you use often are suggested back to you. Turn on phrase learning and sentences you type again and again are suggested as soon as you start them again: <kbd>`</kbd> takes the whole suggestion, <kbd>Tab</kbd> takes it word by word. You can add your own, and see and delete them all in Settings.
 - **Text shortcuts.** Type a shortcut like `;addr` and <kbd>Tab</kbd> turns it into your own text: your address, a sign-off. `{date}` and `{time}` fill in today's date and the time. Works with no model, never in password fields. Set them up in Settings → Shortcuts.
+- **About me.** Add your email, phone, address and work details in Settings → About me. When a form asks for one, or you write “my email is”, it shows in grey, and nothing is typed until you accept. Works with no model, never in password or search fields.
 - **A writing style per app.** Casual in Messages and WhatsApp, Professional in Mail and Outlook, Short in Slack and Teams. Change any app in Settings → Style.
-- **Writes in your language.** Tabbit notices German, French, Italian or Spanish and suggests in the same language. Swiss spelling (ss instead of ß) is on by default on Swiss Macs.
+- **Writes in five languages.** English, German, French, Italian and Spanish: Tabbit notices which one you are writing in each text field and suggests in the same language. Swiss spelling (ss instead of ß) is on by default on Swiss Macs.
 - **Your month with Tabbit.** See how many words Tabbit wrote for you this month and about how much time that saved, then share it as a picture.
 - **Optional context.** Let Tabbit read the window title, the web page you are on, or the text on screen, so suggestions fit what you are working on. Screen text is read in memory and never saved.
 - **Blocklist.** Turn Tabbit off for specific apps or websites. Terminals are off by default.
-- **Menu bar controls.** Pause for a while, turn off for the current app, switch models, see today's stats.
-- **Shortcuts actions.** Pause, resume, rewrite and more from the Shortcuts app, Spotlight or Siri.
+- **Menu bar controls.** Pause for a while, turn off for this app, this website or everywhere, report an app where it doesn't work, check for updates. It also shows how many words Tabbit wrote for you today.
+- **Shortcuts actions.** Pause, resume, rewrite, translate and more from the Shortcuts app, Spotlight or Siri.
 - **A bunny with moods.** The little mascot reacts as you type, and claps its ears when you press <kbd>Tab</kbd>.
 
 </details>
@@ -113,10 +114,12 @@ Press <kbd>Tab</kbd> to take a word. Tabbit is free, open source and runs on you
 |---|---|
 | <kbd>Tab</kbd> | Accept the next word |
 | <kbd>`</kbd> (backtick) | Accept the whole suggestion. It is the key left of <kbd>1</kbd> on US keyboards. On ISO keyboards, such as Swiss German, it is the <kbd><</kbd> key next to left <kbd>Shift</kbd>. |
-| <kbd>⌥&nbsp;`</kbd> | Rewrite the selected text in another tone |
+| <kbd>→</kbd> | Accept the rest of the sentence, when the suggestion is at the end of a line |
+| <kbd>⌥&nbsp;→</kbd> | Accept the next word, when the suggestion is at the end of a line. Handy where <kbd>Tab</kbd> moves to the next field |
+| <kbd>⌥&nbsp;`</kbd> | Rewrite the selected text in another tone, or translate it |
 | <kbd>Esc</kbd> | Undo, right after you accept a suggestion |
 
-Every shortcut can be changed in **Settings → Keyboard**. You can also add shortcuts there to turn suggestions on and off, everywhere or just in the current app.
+Every shortcut can be changed in **Settings → Keyboard**, and the arrow keys can be switched off there. You can also add shortcuts there to turn suggestions on and off, everywhere or just in the current app.
 
 ## Models
 
@@ -152,12 +155,14 @@ You can change the port. The address has to be this Mac: `localhost`, `127.0.0.1
 Tabbit is built so your writing stays yours.
 
 - **Your text never leaves your Mac.** Suggestions are made by a model running locally. If you pick Ollama or LM Studio, Tabbit sends your text only to that app on this Mac (`localhost`, `127.0.0.1` or `[::1]`), refuses any other address and refuses Ollama's cloud models.
-- **Only what it learns is kept.** Statistics are counts and app names. The only text kept is the words and phrases Tabbit has learned or you added, and the text shortcuts you set up, stored on this Mac. Phrase learning is your choice, and you can see and delete everything in Settings → General and Settings → Shortcuts. Your list of shortcuts is never sent to the model or learned from. Once a shortcut is expanded, the text is part of your field like anything else you write.
+- **Only what it learns is kept.** Statistics are counts and app names. The text it keeps is what you give it: your name, the words and phrases Tabbit has learned or you added, your text shortcuts, the details you enter in Settings → About me and your settings, stored on this Mac. The About me details are never sent to the model. Once you accept one, it is part of your text like anything you type. Phrase learning is your choice, and you can see and delete everything in Settings → General and Settings → Shortcuts. Your list of shortcuts is never sent to the model or learned from. Once a shortcut is expanded, the text is part of your field like anything else you write.
 - **Settings are just settings.** The writing style you pick for an app stores the app and the style, nothing else. The language you write in is worked out on your Mac and never saved.
 - **Sensitive fields are skipped.** Password fields and one-time-code fields are never read.
 - **No account, no analytics, no tracking.**
 - **Reports are yours to send.** The "Not working here?" report holds versions, the app's name and yes/no checks, never your text. Tabbit sends nothing: you copy it, or open it as a GitHub issue in your browser and edit it before you submit.
 - **Network is used for two things only:** downloading the model you pick, and checking for app updates.
+
+More detail: [what Tabbit reads, keeps and sends](https://tabbit.alexplatret.com/privacy/).
 
 ### Permissions
 
@@ -183,7 +188,7 @@ brew install --cask tabbit
 
 Tabbit is signed with an Apple Developer ID and notarised by Apple, so it opens like any other Mac app. On first launch it walks you through the permissions and the model download.
 
-**Updates:** Tabbit looks for a new version each time it starts, and installs it in place when you say yes. You can also choose **Check for Updates** in the menu bar. Older versions are on the [Releases](https://github.com/platret/tabbit/releases) page.
+**Updates:** Tabbit looks for a new version when it starts and once a day while it runs, and installs it in place when you say yes. You can also choose **Check for Updates** in the menu bar. Older versions are on the [Releases](https://github.com/platret/tabbit/releases) page.
 
 ### Build from source
 
@@ -224,6 +229,7 @@ Tabbit adds these actions to the Shortcuts app, Spotlight and Siri. No setup nee
 | Disable Tabbit for an App | Add an app to the blocklist |
 | Enable Tabbit for an App | Take an app off the blocklist |
 | Rewrite Text with Tabbit | Rewrite any text in a tone |
+| Translate Text with Tabbit | Translate any text into English, German, French, Italian or Spanish |
 | Get Today's Tabbit Stats | Words accepted, acceptance rate and time saved today |
 | Open Tabbit Settings | Open the settings window |
 
@@ -233,7 +239,7 @@ Tabbit adds these actions to the Shortcuts app, Spotlight and Siri. No setup nee
 <summary><b>Architecture</b></summary>
 <br>
 
-Tabbit is a menu bar app written in Swift and SwiftUI. It follows your typing with an event tap, reads the focused field through the Accessibility API, asks a local model for the next words, and draws them in a transparent overlay at the cursor.
+Tabbit is a Mac app with a menu bar icon, written in Swift and SwiftUI. It follows your typing with an event tap, reads the focused field through the Accessibility API, asks a local model for the next words, and draws them in a transparent overlay at the cursor.
 
 ```mermaid
 flowchart LR
@@ -246,7 +252,7 @@ flowchart LR
         engine["<b>Engine</b><br/>debounce, typos, words and phrases"] <--> inference["<b>Inference</b><br/>llama.cpp, Apple Intelligence,<br/>or Ollama / LM Studio on this Mac"]
         rewrite["<b>Rewrite</b><br/>tones panel"] --> inference
         engine --> overlay["<b>Overlay</b><br/>ghost text, bubble, typo diff"]
-        engine --> stats[("<b>Stats</b><br/>counts only")]
+        engine --> stats[("<b>Stats</b><br/>counts + app names")]
         overlay -- "Tab" --> insert["<b>Insert</b><br/>accepted words, via Input"]
     end
     classDef mod fill:#fbfaf6,stroke:#F26419,stroke-width:1.5px,color:#1d1c1a
@@ -300,7 +306,7 @@ Yes. Works with Ollama and LM Studio. Tabbit only talks to them on this Mac. Cho
 <details>
 <summary><b>Does it keep anything I type?</b></summary>
 <br>
-Only the words and phrases it has learned or you added, and the text shortcuts you set up, stored on this Mac. Phrase learning stays off if you set Tabbit up before it existed. New installs see it switched on in the welcome tour and can turn it off there or later. You can see, remove or clear them in Settings → General (shortcuts in Settings → Shortcuts). Statistics are counts only, and the month card and its picture use counts only too.
+Only what you give it: your name, the words and phrases it has learned or you added, the text shortcuts you set up and the details you enter in Settings → About me (never sent to the model), stored on this Mac. Phrase learning stays off if you set Tabbit up before it existed. New installs see it switched on in the welcome tour and can turn it off there or later. You can see, remove or clear them in Settings → General (shortcuts in Settings → Shortcuts). Statistics are counts and app names, never text, and the month card and its picture use counts only too.
 </details>
 
 <details>

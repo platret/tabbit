@@ -36,6 +36,15 @@ final class InputFieldHeuristicsTests: XCTestCase {
         XCTAssertFalse(SecureFieldDetector.isSecure(signals))
     }
 
+    func testTheLabelDoesNotChangeTheSecureCheck() {
+        // The label is read later and only for About me; the secure check keeps the texts it always had.
+        XCTAssertFalse(SecureFieldDetector.isSecure(.init(label: "Password")))
+        XCTAssertTrue(SecureFieldDetector.isSecure(.init(placeholder: "Password", label: "Email")))
+        let hints = FieldHints(identifier: "composer", placeholder: "Message", label: "Card number")
+        XCTAssertEqual(hints.texts, ["composer", "Message"])
+        XCTAssertFalse(SecureFieldDetector.isSecure(hints))
+    }
+
     func testDOMSignalsAreChecked() {
         XCTAssertTrue(SecureFieldDetector.isSecure(.init(domIdentifier: "login-pass", domClasses: ["input", "otp-box"])))
         XCTAssertTrue(SecureFieldDetector.isSecure(.init(domIdentifier: "ccNumber")))

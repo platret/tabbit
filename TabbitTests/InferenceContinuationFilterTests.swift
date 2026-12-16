@@ -216,6 +216,15 @@ final class InferenceContinuationFilterTests: XCTestCase {
         XCTAssertEqual(unscored(["meet", " on", " Friday", " at", " 10"], request("Can we ")), "meet", "Friday is made up here")
         XCTAssertEqual(unscored(["[Recipient", " Name],"], request("Dear ")), "")
     }
+
+    func testTheUsersOwnEmailGetsThrough() {
+        var own = request("You can write to me at ")
+        own.ownFacts = ["alex.muster@example.com", "+41 79 123 45 67"]
+        XCTAssertEqual(unscored(["alex.muster@example.com."], own), "alex.muster@example.com.")
+        XCTAssertNotEqual(unscored(["alex.muster@example.com."], request("You can write to me at ")),
+                          "alex.muster@example.com.", "without the fact it is a made-up address")
+        XCTAssertNotEqual(unscored(["bob@example.org."], own), "bob@example.org.", "someone else's still is")
+    }
 }
 
 /// The fix round: unsure punctuation after a sure word, a finished typed word is no dangling word, and a sure

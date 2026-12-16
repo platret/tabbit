@@ -104,7 +104,8 @@ final class OverlayController: SuggestionPresenting {
         let previousStyle = isVisible && presentation.map { CFEqual($0.field.element, field.element) } == true
             ? placement?.style : nil
         let inlineAllowed = OverlayLayout.allowsInline(source: source, bundleID: field.appBundleID, style: suggestionStyle(),
-                                                       previousStyle: previousStyle)
+                                                       previousStyle: previousStyle,
+                                                       fieldIsEmpty: field.textBeforeCaret.isEmpty && field.textAfterCaret.isEmpty)
 
         let content: OverlayContent
         let panelFrame: CGRect

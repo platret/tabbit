@@ -37,6 +37,8 @@ export default {
 
     const out = new Headers(asset.headers);
     out.set("Accept-Ranges", "bytes");
+    // public/_headers does not reach Worker responses, so the film's cache lifetime is set here (a day).
+    out.set("Cache-Control", "public, max-age=86400");
     if (!range) return new Response(asset.body, { status: 200, headers: out });
 
     const body = await asset.arrayBuffer();

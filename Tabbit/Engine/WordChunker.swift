@@ -17,6 +17,54 @@ enum WordChunker {
         return text[text.startIndex..<end]
     }
 
+    /// Marks that close a sentence after its end mark: `."`, `!)`, `。」`, German `„Ja.“` and `‚Ja.‘`, the guillemets
+    /// either way round (`«Oui.»`, `»Ja.«`, `‹Ja.›`, `›Ja.‹`). Also counted after a no-break space (French `Oui. »`
+    /// typeset with U+00A0 or U+202F).
+    static let sentenceClosingMarks: Set<Character> = [
+        "\"", "'", ")", "]", "\u{201D}", "\u{2019}", "\u{201C}", "\u{2018}", "\u{00BB}", "\u{00AB}", "\u{203A}", "\u{2039}",
+        "」", "』", "）",
+    ]
+
+    /// Full-width sentence ends: scripts written without spaces need none after them.
+    private static let fullWidthSentenceEnders: Set<Character> = ["。", "！", "？"]
+
+    /// The start of `text` through its first sentence end, or all of `text` when it has none. A sentence ends at one of
+    /// `CaretPosition.sentenceEnders` (. ! ? … 。！？), any more of them ("?!", "..."), then any closing marks, when
+    /// whitespace or the end of the text follows. Full-width 。！？ need no space. Like `TypedSentenceTracker` (which
+    /// knows fewer closing marks and no full-width ends), → stops after the end mark and its closing quote. No
+    /// abbreviation list: "Dr." and "e.g." end there, as they already end model suggestions.
+    static func throughSentenceEnd<S: StringProtocol>(of text: S) -> S.SubSequence {
+        var index = text.startIndex
+        while index < text.endIndex {
+            guard CaretPosition.sentenceEnders.contains(text[index]) else {
+                index = text.index(after: index)
+                continue
+            }
+            var end = index
+            var isFullWidth = false
+            while end < text.endIndex, CaretPosition.sentenceEnders.contains(text[end]) {
+                if fullWidthSentenceEnders.contains(text[end]) { isFullWidth = true }
+                end = text.index(after: end)
+            }
+            while end < text.endIndex {
+                if sentenceClosingMarks.contains(text[end]) {
+                    end = text.index(after: end)
+                } else if text[end] == "\u{00A0}" || text[end] == "\u{202F}" {
+                    let next = text.index(after: end)
+                    guard next < text.endIndex, sentenceClosingMarks.contains(text[next]) else { break }
+                    end = text.index(after: next)
+                } else {
+                    break
+                }
+            }
+            if end == text.endIndex || text[end].isWhitespace || isFullWidth {
+                return text[text.startIndex..<end]
+            }
+            index = end
+        }
+        return text[...]
+    }
+
     /// Number of chunks `nextChunk` would split the text into (whitespace-only text has none).
     static func wordCount<S: StringProtocol>(_ text: S) -> Int {
         var rest = text[...]

@@ -25,10 +25,27 @@ final class InputEventTests: XCTestCase {
     }
 
     func testMouseAndScrollOnlyNotify() {
-        for type in [CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel] {
+        XCTAssertEqual(EventRoute(type: .leftMouseDown, isSynthetic: false, isSecureInputEnabled: false), .click,
+                       "a left click may also put the caret into another field")
+        for type in [CGEventType.rightMouseDown, .otherMouseDown, .scrollWheel] {
             XCTAssertEqual(EventRoute(type: type, isSynthetic: false, isSecureInputEnabled: false), .caretMayHaveMoved)
         }
         XCTAssertEqual(EventRoute(type: .keyUp, isSynthetic: false, isSecureInputEnabled: false), .ignore)
+    }
+
+    @MainActor
+    func testAClickIsDeliveredAfterTheCaretNotification() {
+        var calls: [String] = []
+        EventTapKeyMonitor.deliver(clicked: true, caretMayHaveMoved: { calls.append("caret") }, click: { calls.append("click") })
+        XCTAssertEqual(calls, ["caret", "click"], "the caret handler drops pending work, so the click comes second")
+
+        calls.removeAll()
+        EventTapKeyMonitor.deliver(clicked: false, caretMayHaveMoved: { calls.append("caret") }, click: { calls.append("click") })
+        XCTAssertEqual(calls, ["caret"], "a scroll or right click is no click")
+
+        calls.removeAll()
+        EventTapKeyMonitor.deliver(clicked: true, caretMayHaveMoved: nil, click: { calls.append("click") })
+        XCTAssertEqual(calls, ["click"])
     }
 
     func testDisabledTapIsReenabled() {

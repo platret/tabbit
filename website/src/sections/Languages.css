@@ -1,0 +1,46 @@
+/* #languages: hairline rows like the FAQ. A mono label column, then the sentence: typed text in ink, the suggestion in
+   ghost grey after the orange caret, as in the hero. Still: no animation beyond the page-wide reveal. */
+.lang__label {
+  margin-top: var(--s-7);
+  margin-bottom: var(--s-3);
+}
+.lang {
+  border-top: 1px solid var(--line-strong);
+}
+.lang__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-2);
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+@media (min-width: 720px) {
+  .lang__row {
+    grid-template-columns: 22ch 1fr;
+    align-items: baseline;
+    column-gap: var(--s-5);
+  }
+}
+.lang__name {
+  text-transform: uppercase;
+}
+.lang__line {
+  font-size: var(--fs-h4);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.lang__line .ghost-caret {
+  margin-inline: 0.06em 0;
+}
+.lang__ghost {
+  color: var(--ink-3);
+}
+.lang__note {
+  margin-top: var(--s-5);
+  max-width: var(--measure);
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}

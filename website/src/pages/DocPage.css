@@ -1,0 +1,161 @@
+/* Text pages: one column on cream, hairline rules for lists and tables, links in orange ink. Tokens only. */
+.doc {
+  /* clear the fixed nav */
+  padding-top: calc(var(--section-y) + 64px);
+}
+.doc__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.doc__title {
+  max-width: 20ch;
+}
+.doc__head .lead {
+  max-width: 60ch;
+}
+
+.doc__body {
+  margin-top: var(--s-7);
+  color: var(--ink-2);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.doc__body > * + * {
+  margin-top: var(--s-4);
+}
+.doc__body h2 {
+  margin-top: var(--s-7);
+  color: var(--ink);
+  font-size: var(--fs-h3);
+  line-height: 1.15;
+  letter-spacing: var(--track-h3);
+  font-weight: 600;
+}
+.doc__body h2:first-child {
+  margin-top: 0;
+}
+.doc__body h2 + * {
+  margin-top: var(--s-4);
+}
+.doc__body strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.doc__body a {
+  color: var(--orange-ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.doc__body a:hover {
+  color: var(--ink);
+}
+.doc__body code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* lists: hairline rows, numbers kept for ordered lists */
+.doc__body ul,
+.doc__body ol {
+  border-top: 1px solid var(--line-strong);
+}
+.doc__body li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+.doc__body ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.doc__body ol li::marker {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--ink);
+}
+
+/* tables */
+.doc__table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.doc__table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+}
+.doc__table th,
+.doc__table td {
+  padding: 12px var(--s-4) 12px 0;
+  border-bottom: 1px solid var(--line-strong);
+  text-align: left;
+  vertical-align: top;
+}
+.doc__table th:last-child,
+.doc__table td:last-child {
+  padding-right: 0;
+}
+.doc__table thead th {
+  border-bottom-color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.doc__table tbody th {
+  color: var(--ink);
+  font-weight: 600;
+  min-width: 9em;
+}
+.doc__keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* what's new: one block per release */
+.doc__release {
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--line-strong);
+}
+.doc__body > .doc__release + .doc__release {
+  margin-top: var(--s-6);
+}
+.doc__release > .label {
+  margin-bottom: var(--s-3);
+}
+.doc__release h2 {
+  margin-top: 0;
+}
+.doc__release p,
+.doc__release ul {
+  margin-top: var(--s-4);
+}
+
+/* actions under the 404 */
+.doc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+}
+.doc__actions a.btn {
+  text-decoration: none;
+}
+.doc__body .doc__actions a.btn--primary {
+  color: #fff;
+}
+.doc__body .doc__actions a.btn--secondary {
+  color: var(--ink);
+}
+.doc__head .lead a {
+  color: var(--orange-ink);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}

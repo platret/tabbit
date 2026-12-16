@@ -43,8 +43,12 @@ The tools in step 3 appear after Xcode resolves packages (the release script doe
    ```sh
    git tag v0.1.0 && git push origin v0.1.0
    gh release create v0.1.0 build/release/Tabbit.dmg build/release/appcast.xml --verify-tag \
-     --title "Tabbit 0.1.0" --notes-file scripts/release/notes/0.1.0.html
+     --title "Tabbit 0.1.0" --notes-file build/release/github-notes.html
    ```
+
+   `build/release/github-notes.html` is written by `make release`: the version's notes, then
+   `scripts/release/github-release-footer.html` (a short paragraph on what Tabbit is, with the download and Homebrew
+   lines). The update window inside the app shows the notes alone.
 
 6. Update the cask in your clone of [platret/homebrew-tap](https://github.com/platret/homebrew-tap) with the
    script, which checks the values, then commit and push the tap:
@@ -56,7 +60,9 @@ The tools in step 3 appear after Xcode resolves packages (the release script doe
    The tap's cask must never go out with the placeholder sha256 (all zeros); `brew install` would fail for
    everyone. To set up the tap the first time, copy `packaging/homebrew-tap` into the new repo and run the
    script on its `Casks/tabbit.rb` before the first push.
-7. Push `main`. The website goes live now, with the release and cask already in place.
+7. Push `main`. The website goes live now, with the release and cask already in place. The website reads the
+   version from `packaging/homebrew-tap/Casks/tabbit.rb` (the in-repo copy of the cask, bumped the same way), so
+   commit that cask bump before pushing `main`.
 
 Useful switches: `ALLOW_EXISTING_TAG=1` rebuilds a version that is already tagged, `NOTARY_PROFILE=name` and
 `SPARKLE_ACCOUNT=name` pick another saved profile or key.

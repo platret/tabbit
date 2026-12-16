@@ -8,6 +8,7 @@
 import WetPaint from "../../components/design/WetPaint";
 import { Wordmark } from "../components/Brand";
 import { AUTHOR_URL, DISCUSSIONS_URL, NEW_TAB, tabFor, GITHUB_URL, LICENSE_URL, NEW_ISSUE_URL, RELEASES_URL, SECURITY_URL, X_URL } from "../lib/links";
+import { VERSION } from "../site/facts";
 import "./Footer.css";
 
 /** Peach, carrot, apricot, deep carrot: the four wells of the paint, from the app icon's own oranges. */
@@ -16,10 +17,15 @@ const PAINT = ["#ffd3ad", "#ec5a12", "#ffa86b", "#c2410c"] as const;
 const COLUMNS = [
   {
     title: "Product",
+    // Absolute paths, so they work from every page; on the home page "/#features" is a same-page jump.
     links: [
-      { label: "Features", href: "#features" },
-      { label: "Privacy", href: "#privacy" },
-      { label: "Questions", href: "#faq" },
+      { label: "Features", href: "/#features" },
+      { label: "Languages", href: "/#languages" },
+      { label: "Privacy in detail", href: "/privacy/" },
+      { label: "Models", href: "/models/" },
+      { label: "Keys and shortcuts", href: "/shortcuts/" },
+      { label: "What's new", href: "/changelog/" },
+      { label: "Questions", href: "/#faq" },
     ],
   },
   {
@@ -50,7 +56,7 @@ export function Footer() {
             <div className="footer__card">
               <div className="footer__brand">
                 <Wordmark size={34} />
-                <p className="footer__tagline">Autocomplete for your whole Mac. Free, open source, and nothing you type ever leaves it.</p>
+                <p className="footer__tagline">AI autocomplete for your whole Mac. Free, open source, and nothing you type ever leaves it.</p>
               </div>
 
               <nav className="footer__cols" aria-label="Footer">
@@ -71,7 +77,9 @@ export function Footer() {
               </nav>
 
               <div className="footer__legal">
-                <span>© 2026 Tabbit · MIT license</span>
+                <span>
+                  © 2026 Tabbit · MIT license · <a href="/changelog/">Version {VERSION}</a>
+                </span>
                 <span>
                   <a href={AUTHOR_URL} {...NEW_TAB}>Made by Alex</a> · <a href={X_URL} {...NEW_TAB}>@jacknos_ on X</a>
                 </span>

@@ -281,6 +281,13 @@ struct SuggestionGuard {
     private let typedToken: String
     /// Lower-cased words of the writer's name.
     private let writerNameWords: Set<String>
+    /// The user's own details (`CompletionRequest.ownFacts`), each as its whitespace-separated pieces (`factKey`).
+    /// A word is let through only as part of a whole detail (`isOwnFact`): the user's email, "Bahnhofstrasse 12" or
+    /// "+41 79 123 45 67" word by word from the start. A "12" or "45" on its own is still a made-up number.
+    private let ownFacts: [[String]]
+    /// The pieces of the typed text before the piece at the caret (`factKey`), at most as many as the longest detail
+    /// has, for a detail the writer started.
+    private let typedFactKeys: [String]
 
     init(request: CompletionRequest, rules: Rules) {
         self.rules = rules
@@ -302,6 +309,12 @@ struct SuggestionGuard {
         evidenceNumbers = Self.numberSet(tail + "\n" + context)
         evidenceNumbersBeforeTyped = Self.numberSet(String(tail.dropLast(typedToken.count)) + "\n" + context)
         evidenceLetters = Set((tail + context + request.vocabulary.joined()).lowercased().filter(\.isLetter))
+        // The user's own details are not evidence for anything else: none of their digits or letters is added above.
+        // The name is not among them, so the name rule stays as it is.
+        ownFacts = request.ownFacts.map(Self.factKeys).filter { !$0.isEmpty }
+        let longestFact = ownFacts.map(\.count).max() ?? 0
+        typedFactKeys = longestFact == 0 ? []
+            : Array(Self.factKeys(String(tail.dropLast(typedToken.count).suffix(200))).suffix(longestFact))
         contextGrams = Self.fourGrams(Self.words(context))
         prefixGrams = Self.fourGrams(typedWords)
         prefixGrams3 = Self.grams(Array(typedWords.suffix(40)), length: 3)
@@ -321,34 +334,86 @@ struct SuggestionGuard {
         // The word as it will read: word 0 glued to what is typed before the caret.
         let whole = typedOn ? typedToken + word : word
         let wholeNorm = Self.normalized(whole)
+        // The user's own email, street or phone number, as a whole: no markup, no made-up number, no foreign letter.
+        let ownFact = isOwnFact(words, index: index, continuesTypedWord: continuesTypedWord)
 
-        if rules.contains(.markup), let stop = markup(word, words: words, index: index) { return stop }
+        if rules.contains(.markup), !ownFact, let stop = markup(word, words: words, index: index) { return stop }
         if rules.contains(.emoji), !prefixHasEmoji, word.unicodeScalars.contains(where: Self.isEmoji) {
             return Stop(rule: .emoji, beforeWord: index)
         }
-        if rules.contains(.specifics), !termsLower.contains(wholeNorm) {
+        if rules.contains(.specifics), !ownFact, !termsLower.contains(wholeNorm) {
             if typedOn ? madeUpNumber(continuing: whole, generatedFrom: typedToken.count) : isMadeUpSpecific(word, normalized: norm) {
                 return Stop(rule: .specifics, beforeWord: index)
             }
         }
-        if rules.contains(.foreignLetters), hasForeignLetters(whole) {
+        if rules.contains(.foreignLetters), !ownFact, hasForeignLetters(whole) {
             return Stop(rule: .foreignLetters, beforeWord: index)
         }
         if rules.contains(.writerName), !typedOn, writerNameWords.contains(norm), !writesOwnName(words, index: index) {
             return Stop(rule: .writerName, beforeWord: index)
         }
-        if rules.contains(.unknownNames), checksNames, !typedOn, !(index == 0 && startsSentence),
+        if rules.contains(.unknownNames), checksNames, !typedOn, !(index == 0 && startsSentence), !ownFact,
            isUnknownName(word, normalized: norm) {
             return Stop(rule: .unknownName, beforeWord: index)
         }
         if rules.contains(.repetition) {
-            if Self.isRepeatedUnit(whole), !knownWords.contains(wholeNorm) { return Stop(rule: .repetition, beforeWord: index) }
+            if Self.isRepeatedUnit(whole), !ownFact, !knownWords.contains(wholeNorm) {
+                return Stop(rule: .repetition, beforeWord: index)
+            }
             if let stop = repetition(words, index: index, continuesTypedWord: continuesTypedWord) { return stop }
         }
         if rules.contains(.contextCopy), !norm.isEmpty, copiesContext(words, index: index, continuesTypedWord: continuesTypedWord) {
             return Stop(rule: .contextCopy, beforeWord: index)
         }
         return nil
+    }
+
+    /// `words[index]` is a piece of one of the user's own details, and the pieces before it (in the suggestion, then
+    /// in the typed text) are that detail's pieces before it. The first piece of a longer detail counts on its own
+    /// only when it holds a letter, or is the start of a phone number ("+41", "079"): a bare "12" of "12 Elm Street"
+    /// waits for evidence like any number.
+    private func isOwnFact(_ words: [String], index: Int, continuesTypedWord: Bool) -> Bool {
+        guard !ownFacts.isEmpty else { return false }
+        var sequence = typedFactKeys
+        var pieces = words[...index].map(Self.factKey)
+        if continuesTypedWord {
+            // Word 0 finishes the piece typed at the caret ("+41 79 1" + "23").
+            pieces[0] = Self.factKey(typedToken + words[0])
+        } else if !typedToken.isEmpty {
+            sequence.append(Self.factKey(typedToken))
+        }
+        sequence += pieces
+        guard let current = sequence.last, !current.isEmpty else { return false }
+        for fact in ownFacts {
+            for position in fact.indices where fact[position] == current {
+                if position == 0 {
+                    if fact.count == 1 || Self.startsOnItsOwn(fact[0]) { return true }
+                    continue
+                }
+                guard sequence.count > position else { continue }
+                if Array(sequence[(sequence.count - 1 - position)..<(sequence.count - 1)]) == Array(fact[..<position]) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    /// The first piece of a detail that is let through before the rest has come: a word ("Bahnhofstrasse"), or a
+    /// phone number's "+41" or "079". Not a plain number ("12" of "12 Elm Street").
+    private static func startsOnItsOwn(_ piece: String) -> Bool {
+        piece.contains(where: \.isLetter) || piece.hasPrefix("+") || (piece.hasPrefix("0") && piece.count >= 3)
+    }
+
+    /// Lower-cased, without the punctuation around it except a leading "+" ("+41" stays, "12," is "12").
+    static func factKey(_ piece: String) -> String {
+        piece.lowercased()
+            .replacingOccurrences(of: "’", with: "'")
+            .trimmingCharacters(in: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "+")).inverted)
+    }
+
+    static func factKeys(_ text: String) -> [String] {
+        text.split(whereSeparator: \.isWhitespace).map { factKey(String($0)) }.filter { !$0.isEmpty }
     }
 
     /// Word 0 is one of the last words typed: the next word may show the suggestion is an echo, so it is held back

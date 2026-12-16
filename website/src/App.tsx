@@ -1,42 +1,35 @@
 /**
- * The Tabbit homepage. Section order and grounds from research/art-direction.md:
- *   1 hero (cream) → 2 apps (white sheet over the hero) → 3 features bento (paper) → 3b the 35-second film (paper)
- *   → 4 rewrite belt (cream)
- *   → 5 privacy (warm ink, heatmap float crossing into 6) → 6 faq (cream) → 7 closing download (cream) → footer scene.
- * Flow rules live in styles/base.css: same-ground neighbours share a lighter gap, the apps sheet and the night
- * privacy sheet arrive with rounded tops, and the nav marks the section under the middle of the viewport.
+ * The site: one client bundle, one component per page. The page comes from the URL path (src/site/pages.ts), which
+ * is also how scripts/prerender.mjs renders each page into its own dist/<path>/index.html. There are no client-side
+ * routes: every link between pages is a normal page load, and in-page links are #anchors.
  */
-import { Nav } from "./components/Nav";
-import { Hero } from "./sections/Hero";
-import { Footer } from "./sections/Footer";
-import { Faq } from "./sections/Faq";
-import { Download } from "./sections/Download";
-import { AppWall } from "./sections/AppWall";
-import { RewriteBelt } from "./sections/RewriteBelt";
-import { Privacy } from "./sections/Privacy";
-import { Features } from "./sections/Features";
-import { Film } from "./sections/Film";
+import type { ComponentType } from "react";
+import { Shell } from "./components/Shell";
 import { useRevealOnScroll } from "./lib/motion";
+import { Home } from "./pages/Home";
+import { PrivacyPage } from "./pages/PrivacyPage";
+import { ModelsPage } from "./pages/ModelsPage";
+import { ShortcutsPage } from "./pages/ShortcutsPage";
+import { ChangelogPage } from "./pages/ChangelogPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { pageForPath, type PageId } from "./site/pages";
 
-export default function App() {
+const BODIES: Record<PageId, ComponentType> = {
+  home: Home,
+  privacy: PrivacyPage,
+  models: ModelsPage,
+  shortcuts: ShortcutsPage,
+  changelog: ChangelogPage,
+  notfound: NotFoundPage,
+};
+
+export default function App({ path }: { path: string }) {
   useRevealOnScroll();
+  const page = pageForPath(path);
+  const Body = BODIES[page.id];
   return (
-    <>
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <Nav />
-      <main id="main">
-        <Hero />
-        <AppWall />
-        <Features />
-        <Film />
-        <RewriteBelt />
-        <Privacy />
-        <Faq />
-        <Download />
-      </main>
-      <Footer />
-    </>
+    <Shell home={page.id === "home"}>
+      <Body />
+    </Shell>
   );
 }

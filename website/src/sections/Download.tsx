@@ -11,6 +11,7 @@ import { AppIcon } from "../components/Brand";
 import { BrewLine } from "../components/BrewLine";
 import { AppleGlyph, ArrowGlyph, GitHubGlyph } from "../components/icons";
 import { AUTHOR_URL, DOWNLOAD_HREF_IN_PLACE, GITHUB_URL, NEW_TAB, REQUIREMENTS } from "../lib/links";
+import { VERSION } from "../site/facts";
 import "./Download.css";
 
 /** The card's picture: Tabbit's icon, an arrow, the Applications folder. Drawn in tokens. */
@@ -76,6 +77,12 @@ export function Download() {
               {" · "}
             </span>
             <span>{REQUIREMENTS}</span>
+            <span aria-hidden="true" className="download__sep">
+              {" · "}
+            </span>
+            <span>
+              <a href="/changelog/">Version {VERSION}</a>
+            </span>
           </p>
           <a className="download__gh" href={GITHUB_URL} {...NEW_TAB}>
             <GitHubGlyph size={18} />

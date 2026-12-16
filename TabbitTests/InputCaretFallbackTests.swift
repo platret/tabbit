@@ -198,6 +198,16 @@ final class InputCaretFallbackTests: XCTestCase {
         XCTAssertFalse(AppCatalog.allowsFieldFrameAnchor("com.apple.TextEdit"))
     }
 
+    func testEmptyFieldsMayUseTheFieldFrame() {
+        // An empty form field in a browser often reports no caret: its frame is where an About me detail goes.
+        XCTAssertTrue(AXFocusReader.allowsFieldFrameAnchor(bundleID: "com.google.Chrome", fieldLength: 0))
+        XCTAssertFalse(AXFocusReader.allowsFieldFrameAnchor(bundleID: "com.google.Chrome", fieldLength: 5),
+                       "a field with text keeps \"no caret\"")
+        XCTAssertTrue(AXFocusReader.allowsFieldFrameAnchor(bundleID: "com.microsoft.onenote.mac", fieldLength: 5))
+        XCTAssertFalse(AXFocusReader.allowsFieldFrameAnchor(bundleID: "com.google.Chrome", fieldLength: 0, isReadable: false),
+                       "a field whose text could not be read is not known to be empty")
+    }
+
     func testLargeCanvasGetsNoElementAnchor() {
         let page = CGRect(x: 100, y: 100, width: 900, height: 700)
         XCTAssertNil(CaretRectResolver(screens: [screen], fieldFrame: page).elementAnchor(lineHeight: 17))

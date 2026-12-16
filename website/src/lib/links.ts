@@ -9,6 +9,10 @@ export const DISCUSSIONS_URL = "https://github.com/platret/tabbit/discussions";
 export const LICENSE_URL = "https://github.com/platret/tabbit/blob/main/LICENSE";
 export const RELEASES_URL = "https://github.com/platret/tabbit/releases";
 export const SECURITY_URL = "https://github.com/platret/tabbit/security";
+/** One release on GitHub. Tags are v<version> (scripts/release/release.sh). */
+export const releaseTagUrl = (version: string) => `${RELEASES_URL}/tag/v${version}`;
+/** Tabbit's Product Hunt page (structured data sameAs only). */
+export const PRODUCT_HUNT_URL = "https://www.producthunt.com/products/tabbit-3";
 /** Homebrew 7 loads third-party taps only after "brew trust", so the line taps, trusts and installs. */
 export const BREW_CMD = "brew tap platret/tap && brew trust platret/tap && brew install --cask tabbit";
 /** Shown under every download button. */

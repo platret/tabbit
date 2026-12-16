@@ -9,25 +9,43 @@ final class RewriteKeyCommandTests: XCTestCase {
         _ modifiers: NSEvent.ModifierFlags = [],
         editing: Bool = false,
         result: Bool = false,
-        retry: Bool = false
+        retry: Bool = false,
+        languages: [WritingLanguage]? = nil
     ) -> RewriteKeyCommand? {
         RewriteKeyCommand.command(
             keyCode: keyCode, characters: characters, modifiers: modifiers,
-            isEditingText: editing, hasResult: result, canRetry: retry
+            isEditingText: editing, hasResult: result, canRetry: retry, languages: languages
         )
     }
+
+    private let langs: [WritingLanguage] = [.german, .french, .italian, .spanish]
 
     func testNumberKeysPickTones() {
         XCTAssertEqual(command(18, "1"), .chooseTone(.professional))
         XCTAssertEqual(command(26, "7"), .chooseTone(.simplify))
         // AZERTY: digits need Shift.
         XCTAssertEqual(command(19, "2", .shift), .chooseTone(.casual))
-        XCTAssertEqual(command(28, "8"), .typeInstruction("8"))
+        XCTAssertEqual(command(28, "8"), .toggleLanguages, "8 is Translate, the key after the tones")
+        XCTAssertEqual(command(25, "9"), .typeInstruction("9"))
+    }
+
+    func testTheLanguageRowTakesTheNumberKeys() {
+        XCTAssertEqual(command(18, "1", languages: langs), .chooseLanguage(.german))
+        XCTAssertEqual(command(21, "4", languages: langs), .chooseLanguage(.spanish))
+        // AZERTY: digits need Shift.
+        XCTAssertEqual(command(19, "2", .shift, languages: langs), .chooseLanguage(.french))
+        XCTAssertEqual(command(23, "5", languages: langs), .typeInstruction("5"), "the tones are hidden")
+        XCTAssertEqual(command(26, "7", languages: langs), .typeInstruction("7"))
+        XCTAssertEqual(command(28, "8", languages: langs), .toggleLanguages, "8 goes back to the tones")
+        XCTAssertNil(command(18, "1", editing: true, languages: langs))
+        XCTAssertEqual(command(36, "\r", result: true, languages: langs), .replace)
+        XCTAssertEqual(command(23, "5", languages: WritingLanguage.allCases), .chooseLanguage(.spanish))
     }
 
     func testEscapeAlwaysCloses() {
         XCTAssertEqual(command(53, "\u{1b}"), .close)
         XCTAssertEqual(command(53, "\u{1b}", editing: true), .close)
+        XCTAssertEqual(command(53, "\u{1b}", languages: langs), .close, "Esc closes the panel from the language row too")
     }
 
     func testReturnReplacesOnlyWithAResult() {

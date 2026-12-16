@@ -60,9 +60,20 @@
   background: rgba(255, 255, 255, 0.08);
   color: var(--ink-2-on-night);
 }
-@media (max-width: 400px) {
+.brew__cmd {
+  min-width: 0; /* lets the command shrink inside the flex row instead of widening the page */
+}
+@media (max-width: 640px) {
+  /* The command (tap, trust, install) is longer than a phone is wide: wrap it at spaces instead of widening the
+     page or cutting it off. The copy button still copies it whole. */
   .brew {
-    font-size: 12px; /* keeps the full tap command and its copy button on one line on a 375px phone */
+    font-size: 12px;
     gap: 4px;
+  }
+  .brew__cmd {
+    white-space: normal;
+    overflow: visible;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 }

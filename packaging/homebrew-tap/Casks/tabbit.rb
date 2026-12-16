@@ -4,7 +4,7 @@ cask "tabbit" do
 
   url "https://github.com/platret/tabbit/releases/download/v#{version}/Tabbit.dmg"
   name "Tabbit"
-  desc "Local AI autocomplete for every app"
+  desc "Local AI autocomplete for nearly any app"
   homepage "https://tabbit.alexplatret.com/"
 
   livecheck do

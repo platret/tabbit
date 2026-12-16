@@ -173,6 +173,10 @@
 .hero__ghost {
   color: #8a857a;
 }
+/* "AI autocomplete" never breaks, so phones never get "AI" alone on the first line */
+.hero__keep {
+  white-space: nowrap;
+}
 .hero__sub {
   margin-top: 28px;
   max-width: 34em;
@@ -207,7 +211,8 @@
   }
   .hero__title {
     margin-top: 22px;
-    font-size: clamp(44px, 12.4vw, 56px);
+    /* never wider than "AI autocomplete" (about 7.2em) can sit on one line inside the page margins */
+    font-size: min(clamp(44px, 12.4vw, 56px), calc((100vw - 2 * var(--gutter)) / 7.3));
     line-height: 1.02;
   }
   .hero__badge {

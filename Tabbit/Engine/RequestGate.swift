@@ -33,10 +33,17 @@ enum RequestGate {
         return nil
     }
 
-    /// Caret-level rules: is this a good moment to suggest something?
-    static func suggestionRejection(for field: FieldSnapshot) -> GateRejection? {
+    /// A caret to suggest at, and no selection. The first of the caret-level rules, and all that an About me offer
+    /// in a form field needs (an empty field is exactly where it goes).
+    static func caretRejection(for field: FieldSnapshot) -> GateRejection? {
         if field.caretRect == nil { return .noCaret }
         if !field.selectedText.isEmpty { return .selection }
+        return nil
+    }
+
+    /// Caret-level rules: is this a good moment to suggest something?
+    static func suggestionRejection(for field: FieldSnapshot) -> GateRejection? {
+        if let rejection = caretRejection(for: field) { return rejection }
         if TextRules.isBlank(field.textBeforeCaret) { return .blankPrefix }
         if TextRules.isMidWord(prefix: field.textBeforeCaret, suffix: field.textAfterCaret) { return .midWord }
         if TextRules.endsInLinkOrAddress(field.textBeforeCaret) { return .linkOrAddress }

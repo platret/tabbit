@@ -10,9 +10,9 @@ import App from "./App";
 const root = document.getElementById("root")!;
 const app = (
   <StrictMode>
-    <App />
+    <App path={window.location.pathname} />
   </StrictMode>
 );
-// The build prerenders the page into #root (scripts/prerender.mjs), so the first paint is the finished page.
+// The build prerenders every page into #root (scripts/prerender.mjs), so the first paint is the finished page.
 if (root.firstElementChild) hydrateRoot(root, app);
 else createRoot(root).render(app);

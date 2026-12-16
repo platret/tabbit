@@ -387,6 +387,20 @@ final class OnboardingNameStepTests: XCTestCase {
         XCTAssertEqual(script.committed, PlaygroundScript.opening)
         XCTAssertEqual(script.ghost, PlaygroundScript.suggestion)
     }
+
+    func testTheOnboardingNameIsTheAboutMeName() {
+        let defaults = UserDefaults(suiteName: "OnboardingNameStepTests-\(UUID().uuidString)")!
+        let preferences = Preferences(defaults: defaults)
+        let model = OnboardingModel.forApp(preferences: preferences, keys: .defaults)
+        while model.step != .name, let next = model.step.next { model.go(to: next) }
+        model.nameDraft = "  Maya Rossi "
+        guard case .named(let name) = model.submitName() else { return XCTFail("the name was not taken") }
+        preferences.userName = name                     // what the tour's Continue does with it
+        let facts = AboutMeFacts(preferences: Preferences(defaults: defaults))
+        XCTAssertEqual(facts.value(for: .firstName), "Maya")
+        XCTAssertEqual(facts.value(for: .fullName), "Maya Rossi", "Settings › About me shows the same name")
+        XCTAssertEqual(facts.value(for: .lastName), "Rossi")
+    }
 }
 
 /// "Make it yours": what Tabbit may learn from your writing. Phrase learning starts on only for someone setting

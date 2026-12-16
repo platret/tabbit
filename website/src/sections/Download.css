@@ -59,6 +59,15 @@
 .download__req > span {
   white-space: pre;
 }
+.download__req a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, var(--orange) 60%, transparent);
+  text-underline-offset: 3px;
+}
+.download__req a:hover {
+  color: var(--ink);
+}
 /* phones: the two halves stack, without a dangling separator */
 @media (max-width: 560px) {
   .download__req {

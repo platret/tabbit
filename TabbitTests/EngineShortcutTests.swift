@@ -56,6 +56,23 @@ final class EngineShortcutTests: XCTestCase {
         XCTAssertEqual(h.inserter.inserted, [address])
     }
 
+    func testArrowsReplaceTheTriggerWithTheWholeExpansion() async {
+        let h = makeHarness()
+        h.type("Hi ;thx")
+        await h.waitUntil("the shortcut shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.rightArrow), .swallow)
+        await h.waitUntil("expanded") { h.focus.before == "Hi Thanks for the quick reply." }
+        XCTAssertEqual(h.inserter.deletedCounts, [4])
+        XCTAssertEqual(h.inserter.inserted, ["Thanks for the quick reply."])
+
+        let word = makeHarness()
+        word.type("Hi ;addr")
+        await word.waitUntil("the shortcut shows") { word.presenter.isVisible }
+        XCTAssertEqual(word.press(EngineHarness.optionRightArrow), .swallow)
+        await word.waitUntil("expanded") { word.focus.before == "Hi " + self.address }
+        XCTAssertEqual(word.inserter.inserted, [address], "the whole expansion, like Tab")
+    }
+
     func testTheTriggerIsReplacedAsTyped() async {
         let h = makeHarness()
         h.type("(;ADDR")

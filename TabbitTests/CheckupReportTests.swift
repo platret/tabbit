@@ -293,6 +293,39 @@ final class CheckupReportTests: XCTestCase {
         XCTAssertTrue(text.contains("App blocked: yes"))
     }
 
+    /// Settings › About me and what a field says about itself (placeholder, ids, label) stay out of the report.
+    func testAboutMeNeverReachesTheReport() throws {
+        let current = NSRunningApplication.current
+        let app = MenuBarContext.FrontmostApp(bundleID: try XCTUnwrap(current.bundleIdentifier), name: "Chat")
+        let preferences = Preferences(defaults: UserDefaults(suiteName: "CheckupReportTests-\(UUID().uuidString)")!)
+        let permissions = PermissionsCenter(defaults: UserDefaults(suiteName: "CheckupReportTests-\(UUID().uuidString)")!,
+                                            read: { _ in true })
+        preferences.userName = "Maya Rossi"
+        let details: [AboutMeDetail: String] = [
+            .email: "maya.rossi@example.org", .phone: "+41 79 555 01 02", .website: "mayarossi.ch",
+            .street: "Quellenweg 7", .postalCode: "3012", .city: "Bern", .country: "Switzerland",
+            .company: "Rossi Atelier", .jobTitle: "Typographer",
+        ]
+        for (detail, value) in details { preferences.setAboutMe(value, for: detail) }
+        var withHints = field(host: nil)
+        withHints.hints = FieldHints(identifier: "billing_email", placeholder: "Email", label: "Where we send receipts")
+        let focus = ProbeStandIn(field: withHints)
+
+        let report = DiagnosticCollector.collect(for: app, preferences: preferences, focus: focus, permissions: permissions)
+        let text = DiagnosticReport.text(for: report)
+        let url = DiagnosticReport.issueURL(for: report)
+        let query = queryValues(url)
+        let everything = [text, DiagnosticReport.issueTitle(for: report), url.absoluteString,
+                          query["title"] ?? "", query["body"] ?? ""]
+        let personal = ["Maya", "Rossi", "Email", "billing_email", "Where we send receipts"] + Array(details.values)
+        for output in everything {
+            for value in personal {
+                XCTAssertFalse(output.localizedCaseInsensitiveContains(value), "\(value) leaked")
+            }
+        }
+        XCTAssertTrue(text.contains("Text readable: yes (83 characters)"), "the report itself is unchanged: \(text)")
+    }
+
     func testABlockedSitesTextIsNeitherReadNorCounted() {
         let blocked: (String) -> Bool = { $0 == "secret.example.com" }
         XCTAssertFalse(FocusProbe.readsText(host: "secret.example.com", appBlocked: false, isBlockedHost: blocked))

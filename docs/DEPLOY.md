@@ -5,7 +5,7 @@ own files change.
 
 | Workflow | File | Runs when | What it does |
 |---|---|---|---|
-| **Website** | `.github/workflows/website.yml` | `website/**` or the workflow changes | Builds the site and deploys it to Cloudflare |
+| **Website** | `.github/workflows/website.yml` | `website/**`, the cask (`packaging/homebrew-tap/Casks/tabbit.rb`), the release notes (`scripts/release/notes/**`) or the workflow changes | Builds the site and deploys it to Cloudflare |
 | **App** | `.github/workflows/app.yml` | `Tabbit/**`, `TabbitTests/**`, `Packages/**`, `project.yml`, `Makefile` or the workflow changes | Builds the macOS app and runs the unit tests |
 
 Both workflows have a **Run workflow** button (`workflow_dispatch`) under the Actions tab.
@@ -14,9 +14,25 @@ npm packages.
 
 ## Website → https://tabbit.alexplatret.com
 
-The site in `website/` (Vite + React, prerendered into `dist/index.html`) is served by a Cloudflare Worker named
-`tabbit`. The Worker has no script: it only serves the static files in `website/dist`
-([`website/wrangler.jsonc`](../website/wrangler.jsonc)).
+The site in `website/` (Vite + React) is served by a Cloudflare Worker named `tabbit` from the static files in
+`website/dist` ([`website/wrangler.jsonc`](../website/wrangler.jsonc)). A small script runs first for `/video/*` only, so
+the film answers byte ranges.
+
+- **Pages.** Every page in `website/src/site/pages.ts` (home, `/privacy/`, `/models/`, `/shortcuts/`, `/changelog/`) is
+  prerendered into its own `dist/<path>/index.html`, with its own title, description, canonical and social tags
+  (`website/scripts/prerender.mjs`). The same script writes `dist/sitemap.xml` and `dist/llms.txt` from that list.
+- **Real 404s.** Unknown URLs get `dist/404.html` (noindex) with status 404 (`"not_found_handling": "404-page"`).
+- **Version and release notes.** The version the site shows is read at build time from
+  `packaging/homebrew-tap/Casks/tabbit.rb`, the version people can download now. "What's new" is built from
+  `scripts/release/notes/<version>.html`; its dates and the sitemap's `lastmod` come from git history, so CI checks
+  out with `fetch-depth: 0`.
+- **Headers.** `website/public/_headers` sets long caching for `/assets/*`, security headers, and `noindex` on the
+  `workers.dev` pull request previews.
+- **Structured data.** The home page's JSON-LD (`website/src/site/structuredData.ts`) has no rating or review, so the
+  Rich Results Test and Search Console's "Software apps" report show "Either aggregateRating or review should be
+  specified". That is expected. Never fix it with a rating or review: Tabbit has none to show.
+- **`/404`.** Cloudflare maps `/404` to `dist/404.html` with status 200 (and `/404.html` redirects there). The page is
+  noindex and nothing links to it, so it is left that way; every other unknown URL gets a real 404.
 
 Three interactive components in `website/components/design/` (`ActivityHeatmap.tsx`, `FileHatch.tsx`, `WetPaint.tsx`)
 come from a licensed third-party design library whose terms allow using them in the site but not republishing their
@@ -31,8 +47,9 @@ skips with a notice. The deployed site only ever contains the compiled bundle.
 2. `npm run typecheck`, if that script exists (today `npm run build` runs `tsc -b` itself)
 3. `npm run build` with `SITE_URL=https://tabbit.alexplatret.com`, so the canonical link, `og:url` and `og:image`
    point at the real domain
-4. checks that the page was prerendered, that `__SITE_URL__` was replaced, and that `robots.txt` and `sitemap.xml`
-   are in `dist/`
+4. checks that every page, the 404, `llms.txt`, `_headers`, `robots.txt` and `sitemap.xml` are in `dist/`, that no
+   page has an unfilled marker (`<!--app-->`, `<!--head:start-->`, `__SITE_URL__`), that the home page has its
+   structured data, that the 404 is noindex, and that the sitemap lists the five pages
 5. `wrangler deploy --dry-run`, which validates `wrangler.jsonc` and the assets without logging in
 6. uploads `dist/` as the `website-dist` artifact (kept 7 days)
 

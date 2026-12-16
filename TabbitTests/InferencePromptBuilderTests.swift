@@ -31,6 +31,26 @@ final class InferencePromptBuilderTests: XCTestCase {
         XCTAssertTrue(header.contains("Names and terms the writer uses: Alex, NASA."))
     }
 
+    func testOwnFactsNeverReachThePrompt() {
+        let facts = ["alex.muster@example.com", "+41 79 123 45 67", "alexmuster.ch", "Bahnhofstrasse 12", "8001",
+                     "Zürich", "Muster Design"]
+        var withFacts = request("Hi Sam, you can reach me at ", context: "Window: Re: Launch plan", vocabulary: ["Tabbit"])
+        withFacts.writerName = "Alex Muster"
+        withFacts.ownFacts = facts
+        var without = withFacts
+        without.ownFacts = []
+
+        let builder = PromptBuilder()
+        let prompt = builder.completionPrompt(for: withFacts)
+        let header = builder.header(for: withFacts)
+        for fact in facts {
+            XCTAssertFalse(prompt.text.contains(fact), fact)
+            XCTAssertFalse(header.contains(fact), fact)
+        }
+        XCTAssertEqual(prompt, builder.completionPrompt(for: without), "the same bytes, so the prompt cache stays warm")
+        XCTAssertEqual(header, builder.header(for: without))
+    }
+
     // MARK: Phrases and vocabulary
 
     func testPhrasesAreNotNamedInThePrompt() {

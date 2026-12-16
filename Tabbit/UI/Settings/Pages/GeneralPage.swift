@@ -26,12 +26,6 @@ struct GeneralPage: View {
                     .padding(.vertical, 6)
             }
 
-            SettingsSection(title: "You") {
-                SettingsCard {
-                    UserNameRow(preferences: preferences)
-                }
-            }
-
             SettingsSection(title: "Suggestions") {
                 SettingsCard {
                     SliderRow(title: "Suggestion length",
@@ -88,7 +82,7 @@ struct LanguagesSection: View {
             SettingsCard {
                 SettingsToggleRow(
                     title: "Swiss spelling (ss instead of ß)",
-                    subtitle: "German suggestions and typo fixes use ss, never ß.",
+                    subtitle: "German suggestions, typo fixes and translations use ss, never ß.",
                     isOn: $preferences.swissSpelling)
             }
         }
@@ -107,37 +101,6 @@ private struct SuggestionsActiveRow: View {
                             .labelsHidden()
                             .toggleStyle(.switch)
                     })
-    }
-}
-
-/// "Your name": stored as you type (trimmed, at most 40 characters). Clearing the field removes it.
-private struct UserNameRow: View {
-    var preferences: Preferences
-    /// The field keeps what is typed (a trailing space while typing "Mary Ann"); Preferences gets it trimmed.
-    @State private var draft = ""
-
-    var body: some View {
-        SettingsRow(title: "Your name",
-                    subtitle: "Used for greetings and in your suggested sign-offs. Stays on this Mac.") {
-            TextField("Your name", text: $draft, prompt: Text("Your first name"))
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 200)
-                .labelsHidden()
-                .accessibilityLabel("Your name")
-                .onSubmit { draft = preferences.userName }
-                .onChange(of: draft) { _, new in
-                    if new.count > UserName.maxLength {
-                        draft = String(new.prefix(UserName.maxLength))
-                        return
-                    }
-                    if UserName.normalized(new) != preferences.userName { preferences.userName = new }
-                }
-        }
-        .onAppear { draft = preferences.userName }
-        .onChange(of: preferences.userName) { _, stored in
-            // Changed elsewhere (onboarding run again from About): show it, unless it is what is being typed.
-            if UserName.normalized(draft) != stored { draft = stored }
-        }
     }
 }
 

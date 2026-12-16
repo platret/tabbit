@@ -9,7 +9,8 @@ struct RewritePanelActions {
     static let inert = RewritePanelActions(replace: {}, copy: {}, close: {})
 }
 
-/// The rewrite panel: original excerpt, tone chips, a custom instruction field and the streamed result.
+/// The rewrite panel: original excerpt, tone chips (or the Translate row's languages), a custom instruction field and
+/// the streamed result.
 struct RewritePanelView: View {
     static let width: CGFloat = 392
     static let cornerRadius: CGFloat = 14
@@ -26,8 +27,21 @@ struct RewritePanelView: View {
             header
             originalExcerpt
             RewriteFlowLayout(spacing: 6) {
-                ForEach(RewriteTone.allCases) { tone in
-                    RewriteToneChip(tone: tone, isActive: session.activeTone == tone) { session.choose(tone) }
+                if session.isPickingLanguage {
+                    RewriteChip(title: RewriteTranslation.title, symbolName: RewriteTranslation.symbolName,
+                                number: RewriteTranslation.shortcutNumber, isActive: true) { session.toggleLanguages() }
+                    ForEach(Array(session.offeredLanguages.enumerated()), id: \.element) { index, language in
+                        RewriteChip(title: language.nativeName, symbolName: nil, number: index + 1,
+                                    isActive: session.activeLanguage == language) { session.translate(into: language) }
+                    }
+                } else {
+                    ForEach(RewriteTone.allCases) { tone in
+                        RewriteChip(title: tone.title, symbolName: tone.symbolName, number: tone.shortcutNumber,
+                                    isActive: session.activeTone == tone) { session.choose(tone) }
+                    }
+                    RewriteChip(title: RewriteTranslation.title, symbolName: RewriteTranslation.symbolName,
+                                number: RewriteTranslation.shortcutNumber,
+                                isActive: session.activeLanguage != nil) { session.toggleLanguages() }
                 }
             }
             instructionField
@@ -38,16 +52,13 @@ struct RewritePanelView: View {
         .padding(14)
         .frame(width: Self.width, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: RewritePanelSizeKey.self, value: proxy.size)
-            }
-        )
         .overlay(
             RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
         )
-        .onPreferenceChange(RewritePanelSizeKey.self) { onSizeChange($0) }
+        // The window follows the content's height (a result arriving, the language row). A size preference read
+        // from a background GeometryReader never reached the panel on current macOS, so the result was cut off.
+        .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { onSizeChange($0) })
         .onChange(of: session.instructionFocusRequest) { isInstructionFocused = true }
     }
 
@@ -214,23 +225,21 @@ private struct RewriteResultSection: View {
     }
 }
 
-private struct RewritePanelSizeKey: PreferenceKey {
-    static let defaultValue: CGSize = .zero
-    static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
-}
-
 // MARK: - Previews
 
 @MainActor
-private func previewPanel(_ phase: RewriteSession.Phase, instruction: RewriteInstruction? = nil) -> some View {
+private func previewPanel(_ phase: RewriteSession.Phase, instruction: RewriteInstruction? = nil,
+                          sourceLanguage: WritingLanguage? = nil, picksLanguage: Bool = false) -> some View {
     let session = RewriteSession(
         originalText: "hey, can u send me the numbers for q3 before friday? need them for the board deck. thx",
         sourceAppName: "Mail",
         backend: { nil },
         writerName: "",
+        sourceLanguage: sourceLanguage,
         phase: phase,
         lastInstruction: instruction
     )
+    if picksLanguage { session.toggleLanguages() }
     return RewritePanelView(session: session, actions: .inert)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: RewritePanelView.cornerRadius, style: .continuous))
         .padding(24)
@@ -248,6 +257,15 @@ private func previewPanel(_ phase: RewriteSession.Phase, instruction: RewriteIns
     previewPanel(
         .done("Hi, could you send me the Q3 figures before Friday? I need them for the board presentation. Thank you!"),
         instruction: RewriteInstruction(tone: .professional, custom: nil)
+    )
+}
+
+#Preview("Translate") {
+    previewPanel(
+        .done("Hallo, könntest du mir die Q3-Zahlen bis Freitag schicken? Ich brauche sie für die Präsentation. Danke!"),
+        instruction: RewriteInstruction(translation: .german, custom: nil),
+        sourceLanguage: .english,
+        picksLanguage: true
     )
 }
 

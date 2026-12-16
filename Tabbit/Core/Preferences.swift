@@ -24,6 +24,7 @@ final class Preferences {
         learnPhrases = defaults.object(forKey: Keys.learnPhrases) as? Bool ?? false
         suggestionStyle = defaults.string(forKey: Keys.suggestionStyle).flatMap(SuggestionStyle.init(rawValue:)) ?? .automatic
         swissSpelling = defaults.object(forKey: Keys.swissSpelling) as? Bool ?? Self.swissSpellingDefault()
+        translateLanguage = defaults.string(forKey: Keys.translateLanguage).flatMap(WritingLanguage.init(rawValue:))
         pausedUntil = defaults.object(forKey: Keys.pausedUntil) as? Date
         provider = ProviderKind(storedValue: defaults.string(forKey: Keys.provider))
         selectedModelID = defaults.string(forKey: Keys.selectedModelID) ?? "gemma-4-e2b"
@@ -38,6 +39,8 @@ final class Preferences {
         tourProgress = Self.decode(TourProgress.self, defaults.data(forKey: Keys.tourProgress))
             .flatMap { $0.version == Self.currentOnboardingVersion ? $0 : nil }
         storedUserName = UserName.normalized(defaults.string(forKey: Keys.userName) ?? "")
+        aboutMeEnabled = defaults.object(forKey: Keys.aboutMeEnabled) as? Bool ?? true
+        storedAboutMe = AboutMe.normalized(Self.decode([String: String].self, defaults.data(forKey: Keys.aboutMe)) ?? [:])
         blockedApps = Self.decode([BlockedApp].self, defaults.data(forKey: Keys.blockedApps)) ?? Self.defaultBlockedApps
         blockedSites = Self.decode([String].self, defaults.data(forKey: Keys.blockedSites)) ?? []
         writingStyleDefault = defaults.string(forKey: Keys.writingStyleDefault).flatMap(WritingStyle.init(rawValue:)) ?? .automatic
@@ -47,6 +50,7 @@ final class Preferences {
         acceptWordKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.acceptWordKey)) ?? .tab
         acceptAllKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.acceptAllKey)) ?? .grave
         undoKey = Self.decode(KeyCombo.self, defaults.data(forKey: Keys.undoKey)) ?? .escape
+        acceptWithArrowKeys = defaults.object(forKey: Keys.acceptWithArrowKeys) as? Bool ?? true
         textShortcuts = TextShortcutRules.sanitized(Self.decode([TextShortcut].self, defaults.data(forKey: Keys.textShortcuts)) ?? [])
     }
 
@@ -72,6 +76,10 @@ final class Preferences {
 
     /// German suggestions use ss instead of ß. On by default when the Mac's region is Switzerland.
     var swissSpelling: Bool { didSet { defaults.set(swissSpelling, forKey: Keys.swissSpelling) } }
+    /// The language the rewrite panel last translated into; its chip comes first next time. nil until the first translation.
+    var translateLanguage: WritingLanguage? {
+        didSet { defaults.set(translateLanguage?.rawValue, forKey: Keys.translateLanguage) }
+    }
 
     // MARK: Onboarding & Dock
 
@@ -143,6 +151,26 @@ final class Preferences {
     var firstName: String { UserName.firstName(of: userName) }
     private var storedUserName: String { didSet { defaults.set(storedUserName, forKey: Keys.userName) } }
 
+    /// Suggest the details from Settings › About me in forms and as the user writes. On by default.
+    var aboutMeEnabled: Bool { didSet { defaults.set(aboutMeEnabled, forKey: Keys.aboutMeEnabled) } }
+
+    /// A detail as stored ("" when not set). Normalized and capped (`AboutMe.normalized`), only in this Mac's
+    /// UserDefaults. Never put into a prompt, a log line or the check-up report.
+    func aboutMe(_ detail: AboutMeDetail) -> String {
+        storedAboutMe[detail.rawValue] ?? ""
+    }
+
+    /// Stores the detail normalized; an empty result removes it.
+    func setAboutMe(_ value: String, for detail: AboutMeDetail) {
+        let normalized = AboutMe.normalized(value, as: detail)
+        guard storedAboutMe[detail.rawValue] != (normalized.isEmpty ? nil : normalized) else { return }
+        storedAboutMe[detail.rawValue] = normalized.isEmpty ? nil : normalized
+    }
+
+    /// One JSON dictionary keyed by `AboutMeDetail.rawValue`: unknown keys never fail decoding, and a later build
+    /// can add details. The name is not in it (`userName` keeps its own key).
+    private var storedAboutMe: [String: String] { didSet { store(storedAboutMe, Keys.aboutMe) } }
+
     // MARK: Models
 
     var provider: ProviderKind { didSet { defaults.set(provider.rawValue, forKey: Keys.provider) } }
@@ -209,6 +237,8 @@ final class Preferences {
     var acceptAllKey: KeyCombo { didSet { store(acceptAllKey, Keys.acceptAllKey) } }
     /// Takes back the last accept. Only acts while there is something to undo; otherwise the key passes through.
     var undoKey: KeyCombo { didSet { store(undoKey, Keys.undoKey) } }
+    /// → takes the rest of the sentence and ⌥→ one word while a suggestion shows at the end of a line. On by default.
+    var acceptWithArrowKeys: Bool { didSet { defaults.set(acceptWithArrowKeys, forKey: Keys.acceptWithArrowKeys) } }
 
     // MARK: Blocklist & vocabulary
 
@@ -216,8 +246,8 @@ final class Preferences {
     /// Lower-cased hosts, e.g. "mail.google.com". A host also blocks its subdomains.
     var blockedSites: [String] { didSet { store(blockedSites, Keys.blockedSites) } }
     var learnedWords: [String] { didSet { store(learnedWords, Keys.learnedWords) } }
-    /// Phrases learned from the user's own sentences or added in Settings, oldest first. With `learnedWords` and
-    /// `userName`, the only text Tabbit ever stores.
+    /// Phrases learned from the user's own sentences or added in Settings, oldest first. With `learnedWords`,
+    /// `userName` and the About me details, the only text Tabbit ever stores.
     var learnedPhrases: [String] { didSet { store(learnedPhrases, Keys.learnedPhrases) } }
 
     // MARK: Text shortcuts
@@ -245,11 +275,13 @@ final class Preferences {
         return blockedSites.contains { host == $0 || host.hasSuffix("." + $0) }
     }
 
-    /// Restores the default keys. Only the keys: the user's name and other settings stay.
+    /// Restores the default keys and the arrow accepts. Only those: the user's name, the About me details and other
+    /// settings stay.
     func resetKeyboard() {
         acceptWordKey = .tab
         acceptAllKey = .grave
         undoKey = .escape
+        acceptWithArrowKeys = true
     }
 
     static let defaultBlockedApps: [BlockedApp] = [
@@ -282,6 +314,7 @@ final class Preferences {
         static let learnPhrases = "learnPhrases"
         static let suggestionStyle = "suggestionStyle"
         static let swissSpelling = "swissSpelling"
+        static let translateLanguage = "translateLanguage"
         static let pausedUntil = "pausedUntil"
         static let hasCompletedOnboarding = "hasCompletedOnboarding"
         static let onboardingVersion = "onboardingVersion"
@@ -291,6 +324,8 @@ final class Preferences {
         static let tourProgress = "tourProgress"
         static let relaunchSettingsPage = "relaunchSettingsPage"
         static let userName = "userName"
+        static let aboutMeEnabled = "aboutMeEnabled"
+        static let aboutMe = "aboutMe"
         static let provider = "provider"
         static let selectedModelID = "selectedModelID"
         static let ollamaAddress = "ollamaAddress"
@@ -302,6 +337,7 @@ final class Preferences {
         static let acceptWordKey = "acceptWordKey"
         static let acceptAllKey = "acceptAllKey"
         static let undoKey = "undoKey"
+        static let acceptWithArrowKeys = "acceptWithArrowKeys"
         static let blockedApps = "blockedApps"
         static let blockedSites = "blockedSites"
         static let learnedWords = "learnedWords"

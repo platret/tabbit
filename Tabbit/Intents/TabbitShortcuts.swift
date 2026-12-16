@@ -1,7 +1,8 @@
 import AppIntents
 
 /// The ready-made shortcuts Tabbit offers in Shortcuts, Spotlight and Siri, with no setup.
-/// Every phrase names the app (`.applicationName`); App Intents allows at most ten of these.
+/// Every phrase names the app (`.applicationName`). App Intents allows at most ten of these; all ten are used, so a
+/// new one has to replace one.
 struct TabbitShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -71,6 +72,16 @@ struct TabbitShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Rewrite Text",
             systemImageName: "wand.and.stars"
+        )
+        AppShortcut(
+            intent: TranslateTextIntent(),
+            phrases: [
+                "Translate text with \(.applicationName)",
+                "Translate with \(.applicationName)",
+                "Translate text into \(\.$language) with \(.applicationName)",
+            ],
+            shortTitle: "Translate Text",
+            systemImageName: "globe"
         )
         AppShortcut(
             intent: GetTodayStatsIntent(),

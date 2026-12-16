@@ -43,8 +43,11 @@ private struct ModelCrashed: LocalizedError {
 final class RewriteSessionTests: XCTestCase {
     private let original = "hey can u send the q3 numbers"
 
-    private func makeSession(_ backend: ScriptedRewriteBackend?) -> RewriteSession {
-        RewriteSession(originalText: original, sourceAppName: "Mail", backend: { backend }, writerName: "")
+    private func makeSession(_ backend: ScriptedRewriteBackend?, source: WritingLanguage? = nil, last: WritingLanguage? = nil,
+                             swiss: Bool = false,
+                             remember: @escaping @MainActor (WritingLanguage) -> Void = { _ in }) -> RewriteSession {
+        RewriteSession(originalText: original, sourceAppName: "Mail", backend: { backend }, writerName: "",
+                       sourceLanguage: source, lastLanguage: last, swissSpelling: swiss, rememberLanguage: remember)
     }
 
     private func waitUntilSettled(_ session: RewriteSession, file: StaticString = #filePath, line: UInt = #line) async {
@@ -177,5 +180,143 @@ extension RewriteSessionTests {
         let system = try XCTUnwrap(backend.calls.first?.system)
         XCTAssertTrue(system.contains("The user's name is Maya."))
         XCTAssertFalse(system.contains("never sign"), "the rule never tells the model to re-sign other people's text")
+    }
+}
+
+// MARK: - Translate
+
+extension RewriteSessionTests {
+    func testChoosingALanguageSendsTheTranslationPrompt() async {
+        let backend = ScriptedRewriteBackend()
+        backend.pieces = ["Hier ist die Übersetzung:\n", "Kannst du die Q3-Zahlen schicken?"]
+        let session = makeSession(backend, source: .english)
+
+        session.translate(into: .german)
+        XCTAssertEqual(session.phase, .streaming(""))
+        await waitUntilSettled(session)
+
+        let instruction = RewriteInstruction(translation: .german, custom: nil)
+        let call = backend.calls.first
+        XCTAssertEqual(call?.system, RewritePrompts.system(for: instruction, writerName: ""))
+        XCTAssertEqual(call?.user, RewritePrompts.user(text: original, instruction: instruction))
+        XCTAssertEqual(call?.maxTokens, RewritePrompts.maxTokens(forOriginal: original, instruction: instruction))
+        XCTAssertEqual(session.result, "Kannst du die Q3-Zahlen schicken?")
+        XCTAssertEqual(session.activeLanguage, .german)
+        XCTAssertNil(session.activeTone)
+        XCTAssertEqual(session.lastInstruction?.label, "Deutsch")
+    }
+
+    func testGermanTranslationFollowsSwissSpelling() async throws {
+        let swiss = ScriptedRewriteBackend()
+        swiss.pieces = ["Grüße aus der ", "Straße"]
+        let swissSession = makeSession(swiss, swiss: true)
+        swissSession.translate(into: .german)
+        await waitUntilSettled(swissSession)
+        XCTAssertEqual(swissSession.result, "Grüsse aus der Strasse")
+        XCTAssertTrue(try XCTUnwrap(swiss.calls.first?.system).contains(WritingLanguage.swissSpellingLine))
+
+        let standard = ScriptedRewriteBackend()
+        standard.pieces = ["Grüße aus der ", "Straße"]
+        let standardSession = makeSession(standard, swiss: false)
+        standardSession.translate(into: .german)
+        await waitUntilSettled(standardSession)
+        XCTAssertEqual(standardSession.result, "Grüße aus der Straße")
+        XCTAssertFalse(try XCTUnwrap(standard.calls.first?.system).contains(WritingLanguage.swissSpellingLine))
+
+        let french = ScriptedRewriteBackend()
+        french.pieces = ["Grüße aus der ", "Straße"]
+        let frenchSession = makeSession(french, swiss: true)
+        frenchSession.translate(into: .french)
+        await waitUntilSettled(frenchSession)
+        XCTAssertEqual(frenchSession.result, "Grüße aus der Straße", "names in other languages are left alone")
+        XCTAssertFalse(try XCTUnwrap(french.calls.first?.system).contains(WritingLanguage.swissSpellingLine))
+    }
+
+    func testTranslationUsesTheInstructionFieldOnTop() async {
+        let backend = ScriptedRewriteBackend()
+        backend.pieces = ["Können Sie die Q3-Zahlen schicken?"]
+        let session = makeSession(backend)
+        session.customInstruction = "use Sie"
+
+        session.translate(into: .german)
+        await waitUntilSettled(session)
+
+        XCTAssertEqual(session.lastInstruction, RewriteInstruction(translation: .german, custom: "use Sie"))
+        XCTAssertTrue(backend.calls.first?.system.contains("use Sie") ?? false)
+        XCTAssertEqual(session.lastInstruction?.label, "Deutsch + your note")
+    }
+
+    func testChoosingALanguageRemembersItButKeepsTheChipOrder() async {
+        let backend = ScriptedRewriteBackend()
+        backend.pieces = ["Puoi mandarmi i numeri del Q3?"]
+        var remembered: [WritingLanguage] = []
+        let session = makeSession(backend, source: .english, last: .french, remember: { remembered.append($0) })
+        XCTAssertEqual(session.offeredLanguages, [.french, .german, .italian, .spanish])
+
+        session.translate(into: .italian)
+        await waitUntilSettled(session)
+
+        XCTAssertEqual(remembered, [.italian])
+        XCTAssertEqual(session.offeredLanguages, [.french, .german, .italian, .spanish], "the chips never move while the panel is open")
+    }
+
+    func testTheLanguageRowTogglesAndStaysAfterChoosing() async {
+        let backend = ScriptedRewriteBackend()
+        backend.pieces = ["Bonjour."]
+        let session = makeSession(backend)
+        XCTAssertFalse(session.isPickingLanguage)
+        session.toggleLanguages()
+        XCTAssertTrue(session.isPickingLanguage)
+        session.translate(into: .french)
+        await waitUntilSettled(session)
+        XCTAssertTrue(session.isPickingLanguage, "another language is one key away")
+        session.toggleLanguages()
+        XCTAssertFalse(session.isPickingLanguage)
+        XCTAssertEqual(session.activeLanguage, .french, "the result stays a translation while the tones show")
+    }
+
+    func testRetryRepeatsTheTranslation() async {
+        let backend = ScriptedRewriteBackend()
+        backend.pieces = ["Hola."]
+        let session = makeSession(backend)
+        session.translate(into: .spanish)
+        await waitUntilSettled(session)
+
+        backend.pieces = ["¡Hola!"]
+        session.retry()
+        await waitUntilSettled(session)
+
+        XCTAssertEqual(backend.calls.count, 2)
+        XCTAssertEqual(backend.calls[0].system, backend.calls[1].system)
+        XCTAssertEqual(backend.calls[0].user, backend.calls[1].user)
+        XCTAssertEqual(session.result, "¡Hola!")
+    }
+
+    func testAFailedTranslationSaysTranslate() async {
+        let backend = ScriptedRewriteBackend()
+        backend.pieces = ["Bonjour"]
+        backend.failure = ModelCrashed()
+        let session = makeSession(backend)
+        session.translate(into: .french)
+        await waitUntilSettled(session)
+
+        guard case .failed(let message) = session.phase else { return XCTFail("Expected a failure, got \(session.phase)") }
+        XCTAssertEqual(message, "Couldn’t translate this time. The model stopped unexpectedly.")
+
+        session.choose(.friendly)
+        await waitUntilSettled(session)
+        guard case .failed(let rewriteMessage) = session.phase else { return XCTFail("Expected a failure, got \(session.phase)") }
+        XCTAssertEqual(rewriteMessage, "Couldn’t rewrite this time. The model stopped unexpectedly.")
+    }
+
+    func testEmptyTranslationAsksForAnotherLanguage() async {
+        let backend = ScriptedRewriteBackend()
+        backend.pieces = ["  "]
+        let session = makeSession(backend)
+        session.translate(into: .italian)
+        await waitUntilSettled(session)
+
+        guard case .failed(let message) = session.phase else { return XCTFail("Expected a failure, got \(session.phase)") }
+        XCTAssertTrue(message.contains("pick another language"), message)
     }
 }

@@ -38,7 +38,7 @@ const OFF: App[] = [
 function AppIcon({ app }: { app: App }) {
   return (
     <span className={`apps__icon${app.tile ? " apps__icon--tile" : ""}`}>
-      <img src={`/app-icons/${app.icon}.png`} alt="" width={256} height={256} loading="lazy" decoding="async" />
+      <img src={`/app-icons/${app.icon}.png`} alt="" width={160} height={160} loading="lazy" decoding="async" />
     </span>
   );
 }
@@ -90,7 +90,7 @@ export function AppWall() {
         </div>
 
         <p className="apps__note" data-reveal style={{ "--d": 4 } as CSSProperties}>
-          Password, one-time-code and card fields are always skipped.
+          Password fields are always skipped, and so are the one-time-code and card fields Tabbit recognises.
         </p>
         <p className="apps__legal">App names and icons belong to their owners and are shown only to say where Tabbit runs.</p>
       </div>

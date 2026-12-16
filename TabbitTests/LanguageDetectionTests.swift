@@ -42,6 +42,27 @@ final class LanguageDetectionTests: XCTestCase {
         XCTAssertEqual(LanguageDetection.detect(String(repeating: LanguageSamples.german + " ", count: 10) + longEnglish), .english)
     }
 
+    /// The rewrite panel judges a selection as a whole: an English mail that ends in a German disclaimer is English,
+    /// so the Translate row still offers German.
+    func testASelectionIsJudgedAsAWhole() {
+        let body = "Hi Sarah,\n\nThanks for sending over the draft contract yesterday. I went through it this morning and it "
+            + "looks good overall. I have two small questions about the payment schedule in section four and the notice period "
+            + "in section seven. Could we go over them on a short call on Thursday afternoon? I am free after two o'clock. "
+            + "Please also send me the signed copy of the offer once you have it.\n\nBest regards,\nAlex\n\n"
+        let disclaimer = "--\nDiese E-Mail kann vertrauliche und rechtlich geschützte Informationen enthalten. Wenn Sie nicht "
+            + "der richtige Adressat sind oder diese E-Mail irrtümlich erhalten haben, informieren Sie bitte sofort den Absender "
+            + "und löschen Sie diese Nachricht. Das unerlaubte Kopieren sowie die unbefugte Weitergabe dieser E-Mail und der "
+            + "darin enthaltenen Informationen sind nicht gestattet. Wir übernehmen keine Haftung für Schäden, die durch Viren "
+            + "in dieser Nachricht oder ihren Anhängen entstehen könnten."
+        let mail = body + disclaimer
+        XCTAssertEqual(LanguageDetection.detect(mail), .german, "the end alone reads as German")
+        let language = LanguageDetection.detect(selection: mail)
+        XCTAssertEqual(language, .english)
+        XCTAssertEqual(RewriteTranslation.offeredLanguages(source: language, last: nil), [.german, .french, .italian, .spanish])
+        XCTAssertEqual(LanguageDetection.detect(selection: LanguageSamples.italian), .italian)
+        XCTAssertNil(LanguageDetection.detect(selection: "Hallo"), "too few letters, as for typing")
+    }
+
     /// Languages Tabbit does not know are not passed off as their neighbours: no "Continue in Spanish" for
     /// Portuguese, and no Spanish or German dictionary for the typo checker.
     func testOtherLanguagesSayNothing() {

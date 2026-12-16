@@ -70,6 +70,37 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(keys.assigning(f5, to: .undo), AcceptKeys(word: .tab, all: .grave, undo: f5))
         XCTAssertEqual(keys[.undo], .escape)
     }
+
+    func testTranslateLanguageIsRemembered() {
+        let defaults = makeDefaults()
+        let prefs = Preferences(defaults: defaults)
+        XCTAssertNil(prefs.translateLanguage, "nothing until the first translation")
+
+        prefs.translateLanguage = .italian
+        XCTAssertEqual(Preferences(defaults: defaults).translateLanguage, .italian)
+        XCTAssertEqual(defaults.string(forKey: "translateLanguage"), "it")
+
+        prefs.resetKeyboard()
+        XCTAssertEqual(prefs.translateLanguage, .italian, "Restore Defaults on the Keyboard page leaves it alone")
+
+        let unknown = makeDefaults()
+        unknown.set("xx", forKey: "translateLanguage")
+        XCTAssertNil(Preferences(defaults: unknown).translateLanguage)
+    }
+
+    func testArrowAcceptsAreOnByDefaultPersistAndReset() {
+        let defaults = makeDefaults()
+        let prefs = Preferences(defaults: defaults)
+        XCTAssertTrue(prefs.acceptWithArrowKeys)
+
+        prefs.acceptWithArrowKeys = false
+        XCTAssertFalse(Preferences(defaults: defaults).acceptWithArrowKeys)
+        XCTAssertEqual(defaults.object(forKey: "acceptWithArrowKeys") as? Bool, false)
+
+        prefs.resetKeyboard()
+        XCTAssertTrue(prefs.acceptWithArrowKeys, "Restore Defaults turns the arrow accepts back on")
+        XCTAssertTrue(Preferences(defaults: defaults).acceptWithArrowKeys)
+    }
 }
 
 @MainActor

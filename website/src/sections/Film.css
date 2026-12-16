@@ -68,6 +68,33 @@
   font-size: var(--fs-small);
 }
 
+/* the film's on-screen words as text: a quiet disclosure under the note */
+.film__script {
+  max-width: 640px;
+  margin: var(--s-4) auto 0;
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+.film__script summary {
+  width: fit-content;
+  margin-inline: auto;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, var(--orange) 60%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.film__script-body {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-strong);
+}
+
 @media (max-width: 520px) {
   .film__frame {
     margin-top: var(--s-6);
