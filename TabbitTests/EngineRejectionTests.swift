@@ -224,7 +224,8 @@ final class EngineRejectionTests: XCTestCase {
         await type(" ", in: h, request: 2)
         XCTAssertEqual(shows(h), [" the"], "not after the space either")
         await type("t", in: h, request: 3)
-        XCTAssertEqual(shows(h), [" the", "he"], "a letter of it typed: the user writes it, and asks anew")
+        XCTAssertEqual(shows(h), [" the", "he cat"],
+                       "a letter of it typed: the user writes it, and asks anew (\"he\" alone waits for the next word)")
     }
 
     func testTypingOverItTwiceTurnsItDownButASlipDoesNot() async {

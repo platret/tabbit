@@ -128,7 +128,8 @@ final class EngineUndoTests: XCTestCase {
         await h.settle()
         XCTAssertEqual(h.inserter.deletedCounts, [2])
         XCTAssertFalse(h.presenter.isVisible, "undo means no: the word is not offered again")
-        XCTAssertEqual(h.presenter.events.filter { if case .show = $0 { return true }; return false }, [.show("me")])
+        // "me" alone finishes the word by too little (`ValueFloor`): it shows once " is" comes in.
+        XCTAssertEqual(h.presenter.events.filter { if case .show = $0 { return true }; return false }, [.show("me is")])
         XCTAssertEqual(h.stats.accepted, [.init(words: 1, keystrokesSaved: 1)])
         XCTAssertEqual(h.stats.undone, [.init(words: 1, keystrokesSaved: 1)], "the accept is taken out of the stats")
         XCTAssertEqual(h.stats.shownWords, [3])
@@ -211,7 +212,7 @@ final class EngineUndoTests: XCTestCase {
         await h.waitUntil("asked after the m") { h.backend.requests.count == 4 }
         await h.waitUntil("shown") { h.presenter.isVisible }
         XCTAssertEqual(h.presenter.events.filter { if case .show = $0 { return true }; return false },
-                       [.show("me"), .show("e")])
+                       [.show("me is"), .show("e is")], "short stubs wait for the next word (`ValueFloor`)")
     }
 
     func testTypingOrMovingTheCaretMakesTheAcceptFinal() async {
