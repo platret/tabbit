@@ -725,6 +725,73 @@ final class EngineAboutMeTests: XCTestCase {
         await h.waitUntil("all in") { h.focus.before == self.letter + "\nAlex Muster" }
         XCTAssertEqual(h.inserter.inserted, ["Alex", " Muster"])
         XCTAssertEqual(h.stats.accepted, [.init(words: 1, keystrokesSaved: 3), .init(words: 1, keystrokesSaved: 6)])
+
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty, "what follows the name (a title, a phone number) would be a guess")
+        XCTAssertEqual(h.presenter.events.last, .hide)
+    }
+
+    func testTypingThroughTheNameAsksNothingAfterIt() async {
+        let h = mailHarness(ready: true, replies: [[" | Product Manager"]])
+        h.focus.before = letter + "\n"
+        h.type("A")
+        await h.waitUntil("the rest shows") { h.presenter.events.last == .show("lex Muster") }
+        h.type("lex Muster")
+        await h.waitUntil("used up") { h.presenter.events.last == .hide }
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty)
+        XCTAssertEqual(shows(h), ["lex Muster"])
+    }
+
+    /// With the engine's real timing: an app (Chromium web mail) that shows the line break of Return only on its
+    /// third read still gets the name on the new line.
+    func testAReturnTheAppAppliesLateIsWaitedForAfterASignOff() async {
+        let h = EngineHarness(replies: [], timing: CompletionEngine.Timing())
+        h.preferences.userName = "Alex Muster"
+        h.backend.isReady = false
+        h.focus.bundleID = "com.google.Chrome"
+        h.focus.appName = "Google Chrome"
+        h.focus.browserHost = "mail.google.com"
+        h.focus.before = letter
+        h.press(EngineHarness.returnKey)
+        h.focus.applyLate("\n", afterReads: 2)
+        await h.waitUntil("the name shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.presenter.events, [.show("Alex Muster")])
+        XCTAssertEqual(h.focus.before, letter + "\n")
+    }
+
+    func testOtherReturnsAreNotWaitedFor() async {
+        let text = makeHarness()
+        text.focus.before = letter
+        text.press(EngineHarness.returnKey)
+        text.focus.applyLate("\n", afterReads: 99)
+        await text.settle()
+        XCTAssertEqual(text.focus.snapshotCount, 1, "TextEdit is no mail app")
+
+        let greeting = mailHarness()
+        greeting.focus.before = "Hi Anna,"
+        greeting.press(EngineHarness.returnKey)
+        greeting.focus.applyLate("\n", afterReads: 99)
+        await greeting.settle()
+        XCTAssertEqual(greeting.focus.snapshotCount, 1, "no sign-off above")
+
+        let nameless = mailHarness()
+        nameless.preferences.userName = ""
+        nameless.focus.before = letter
+        nameless.press(EngineHarness.returnKey)
+        nameless.focus.applyLate("\n", afterReads: 99)
+        await nameless.settle()
+        XCTAssertEqual(nameless.focus.snapshotCount, 1, "no name to offer")
+    }
+
+    func testAReturnAfterASignOffThatNeverLandsShowsNothing() async {
+        let h = mailHarness(ready: true, replies: [[" Alex"]])
+        h.focus.before = letter
+        h.press(EngineHarness.returnKey)
+        h.focus.applyLate("\n", afterReads: 99)
+        await h.settle()
+        XCTAssertTrue(h.presenter.events.isEmpty)
+        XCTAssertTrue(h.backend.requests.isEmpty, "the stale read is not sent to the model")
     }
 
     func testATypedStartOfTheNameGetsTheRest() async {
@@ -821,6 +888,23 @@ final class EngineAboutMeTests: XCTestCase {
         startLine(h, after: "One more thing.\n\nCheers,")
         await h.settle()
         XCTAssertEqual(shows(h), ["Alex Muster"], "not offered again in that field")
+    }
+
+    func testDecliningTheNameInOneMailLeavesOtherMailsAlone() async {
+        let h = mailHarness()
+        startLine(h)
+        await h.waitUntil("the name shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.escape), .passThrough)
+
+        h.focus.elementID = 4343
+        startLine(h, after: "Another mail.\n\nCheers,")
+        await h.waitUntil("the name shows in the other mail") { self.shows(h).count == 2 }
+
+        h.monitor.onCaretMayHaveMoved?()
+        h.focus.elementID = 4242
+        startLine(h, after: "Back to the first.\n\nBest,")
+        await h.settle()
+        XCTAssertEqual(shows(h), ["Alex Muster", "Alex Muster"], "still not in the first")
     }
 
     func testUndoTakesTheSignOffNameBackWithoutShowingItAgain() async {

@@ -31,15 +31,32 @@ final class FakeFocus: FocusReading {
     var label: String?
     /// False: the app gives no text, so `before` and `after` stand for nothing.
     var isTextReadable = true
+    /// Tells pretend fields apart (another compose window in the same app); the app's pid stays the same.
+    var elementID: pid_t = 4242
     private(set) var snapshotCount = 0
     private(set) var labelReads = 0
     private(set) var glanceCount = 0
+    /// Text the pretend app has not applied yet, and how many more reads leave it out.
+    private var late: (text: String, reads: Int)?
+
+    /// An app slow to apply a key: `text` joins `before` only after `reads` more reads.
+    func applyLate(_ text: String, afterReads reads: Int) {
+        late = (text, reads)
+    }
 
     func snapshot() -> FieldSnapshot? {
         snapshotCount += 1
+        if let pending = late {
+            if pending.reads == 0 {
+                before += pending.text
+                late = nil
+            } else {
+                late?.reads -= 1
+            }
+        }
         guard isFocused else { return nil }
         return FieldSnapshot(
-            appBundleID: bundleID, appName: appName, pid: 4242, element: AXUIElementCreateApplication(4242),
+            appBundleID: bundleID, appName: appName, pid: 4242, element: AXUIElementCreateApplication(elementID),
             textBeforeCaret: before, textAfterCaret: after, selectedText: "",
             caretRect: CGRect(x: 100, y: 100, width: 1, height: 16), fieldFrame: CGRect(x: 0, y: 90, width: 400, height: 36),
             fontSize: 13, isSecure: isSecure, browserHost: browserHost, windowTitle: "Untitled", hints: hints,
@@ -58,7 +75,7 @@ final class FakeFocus: FocusReading {
     func glance() -> FieldGlance? {
         glanceCount += 1
         guard isFocused else { return nil }
-        return FieldGlance(element: AXUIElementCreateApplication(4242), hints: hints,
+        return FieldGlance(element: AXUIElementCreateApplication(elementID), hints: hints,
                            characterCount: isTextReadable ? (before + after).count : nil, isSecure: isSecure)
     }
 }
@@ -236,9 +253,10 @@ final class EngineHarness {
     static let controlRightArrow = KeyStroke(keyCode: 124, characters: "\u{F703}", modifiers: [.control, .numericPad, .function],
                                              isRepeat: false)
 
+    /// - Parameter timing: the engine's timing; by default a fast one, so tests do not wait on the app's settle time.
     init(replies: [[String]], knownWords: Set<String> = ["my", "i", "saw", "the", "name", "is", "alex"],
          guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5,
-         focusTabGrace: TimeInterval = 0) {
+         focusTabGrace: TimeInterval = 0, timing customTiming: CompletionEngine.Timing? = nil) {
         spellChecker = FakeSpellChecker(known: knownWords, guesses: guesses)
         backend = FakeBackend(replies: replies)
         inserter = FakeInserter(focus: focus)
@@ -256,7 +274,7 @@ final class EngineHarness {
         engine = CompletionEngine(
             preferences: preferences, keyMonitor: monitor, focus: focus, inserter: inserter, presenter: presenter,
             backend: { backend }, context: context, stats: stats, vocabulary: vocabulary, phrases: phrases,
-            typoDetector: TypoDetector(spellChecker: spellChecker), timing: timing
+            typoDetector: TypoDetector(spellChecker: spellChecker), timing: customTiming ?? timing
         )
         engine.start()
     }

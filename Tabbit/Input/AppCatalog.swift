@@ -76,15 +76,17 @@ enum AppCatalog {
 
     /// Mail apps. Here and on `webMailHosts`, the line after a sign-off gets the writer's name (`SignOffName`).
     static let mailApps: Set<String> = [
-        "com.apple.mail", "com.microsoft.Outlook", "org.mozilla.thunderbird", "com.readdle.smartemail-Mac",
-        "it.bloop.airmail2", "com.mimestream.Mimestream", "com.freron.MailMate",
+        "com.apple.mail", "com.microsoft.Outlook", "org.mozilla.thunderbird", "com.readdle.SparkDesktop",
+        "com.readdle.smartemail-Mac", "it.bloop.airmail2", "com.mimestream.Mimestream", "com.freron.MailMate",
+        "ch.protonmail.desktop",
     ]
 
     /// Web mail in any browser, by host; a host also covers its subdomains. Every web mail site with a built-in
-    /// writing style (`WritingStyleDefaults.sites`) is one.
+    /// writing style (`WritingStyleDefaults.sites`) is one. Not iCloud Mail: www.icloud.com serves all of iCloud.
     static let webMailHosts: Set<String> = [
         "mail.google.com", "outlook.live.com", "outlook.office.com", "outlook.office365.com", "outlook.cloud.microsoft",
         "mail.yahoo.com", "mail.aol.com", "mail.proton.me", "app.fastmail.com", "mail.zoho.com", "mail.zoho.eu",
+        "mail.infomaniak.com", "app.hey.com", "app.tuta.com",
     ]
 
     /// A mail app, or a web mail page (`host`: the page's host when the field is in a browser).
