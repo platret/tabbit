@@ -19,8 +19,13 @@ final class CompletionEngine {
         /// Wait between re-reads while the field does not show the expected text yet.
         var resync: Duration = .milliseconds(30)
         var resyncAttempts = 3
-        var contextTimeout: Duration = .milliseconds(120)
+        /// The longest a request waits for context. A little longer than the context service's own time box
+        /// (`ContextService.Timing.budget`), so its answer is not lost to a tie.
+        var contextTimeout: Duration = .milliseconds(150)
         var contextLifetime: TimeInterval = 20
+        /// Context that comes in while the user types joins the prompt once they stop this long (or in the next
+        /// field): a different context makes the model read the whole prompt again.
+        var contextPause: TimeInterval = 1
         /// How long after an accept (or the previous undo) the undo key still takes it back.
         var undoLifetime: TimeInterval = 5
         /// After Tab, Shift-Tab or a click, focus may move to another field a little later (Chromium and WebKit
@@ -139,7 +144,8 @@ final class CompletionEngine {
         self.presenter = presenter
         self.backend = backend
         self.contextCache = context.map {
-            ContextCache(provider: $0, timeout: timing.contextTimeout, lifetime: timing.contextLifetime)
+            ContextCache(provider: $0, timeout: timing.contextTimeout, lifetime: timing.contextLifetime,
+                         pause: timing.contextPause)
         }
         self.stats = stats
         self.vocabulary = vocabulary

@@ -5,11 +5,13 @@ import os
 /// around the field (from the web page's accessibility tree, or from the screen as a fallback).
 ///
 /// Every call is time-boxed. Sources that miss the deadline keep running and fill a short-lived cache,
-/// so repeated keystrokes in the same place cost nothing. Nothing is written to disk or logged except timings and counts.
+/// so repeated keystrokes in the same place cost nothing; the answer says when asking again may bring more.
+/// Nothing is written to disk or logged except timings and counts.
 @MainActor
 final class ContextService: ContextProviding {
     struct Timing {
-        /// The longest `context(for:)` waits for its sources.
+        /// The longest `context(for:)` waits for its sources. The engine waits a little longer than this for the
+        /// answer (`CompletionEngine.Timing.contextTimeout`), so the time-boxed answer is never lost to a tie.
         var budget: Duration = .milliseconds(120)
         var pageTextLifetime: TimeInterval = 5
         var screenTextLifetime: TimeInterval = 3
@@ -52,51 +54,54 @@ final class ContextService: ContextProviding {
         screenTexts = CachedLoader(lifetime: timing.screenTextLifetime, now: now)
     }
 
-    func context(for field: FieldSnapshot) async -> String? {
+    func context(for field: FieldSnapshot) async -> ContextAnswer {
         guard !field.isSecure,
               !preferences.isBlocked(bundleID: field.appBundleID),
               !preferences.isBlocked(host: field.browserHost)
-        else { return nil }
+        else { return ContextAnswer(text: nil) }
 
         let started = ContinuousClock.now
-        async let page = pageText(for: field)
-        async let screen = screenText(for: field)
-        let (pageText, screenText) = await (page, screen)
+        async let pageLookup = pageText(for: field)
+        async let screenLookup = screenText(for: field)
+        let (page, screen) = await (pageLookup, screenLookup)
 
         let context = ContextAssembler.assemble(
             appName: field.appName,
             windowTitle: field.windowTitle,
             pageHost: field.browserHost,
-            visibleText: pageText ?? screenText
+            visibleText: page.value ?? screen.value
         )
+        // Page text still loading may replace the screen's; screen text still loading only matters without page text.
+        let isComplete = !page.isPending && (page.value != nil || !screen.isPending)
         Self.logger.debug("""
-            Context: page \(pageText?.characterCount ?? 0) chars, screen \(screenText?.characterCount ?? 0) chars, \
-            total \(context?.count ?? 0) chars, \(ContextClock.milliseconds(since: started)) ms
+            Context: page \(page.value?.characterCount ?? 0) chars, screen \(screen.value?.characterCount ?? 0) chars, \
+            total \(context?.count ?? 0) chars, \(ContextClock.milliseconds(since: started)) ms\
+            \(isComplete ? "" : ", still loading", privacy: .public)
             """)
-        return context
+        return ContextAnswer(text: context, isComplete: isComplete)
     }
 
-    private func pageText(for field: FieldSnapshot) async -> VisibleText? {
-        guard preferences.useWebPageContext else { return nil }
+    private func pageText(for field: FieldSnapshot) async -> TimeBoxed<VisibleText> {
+        guard preferences.useWebPageContext else { return TimeBoxed() }
         let reference = AXElementReference(element: field.element)
         let reader = webReader
-        return await pageTexts.value(for: FieldKey(field), timeout: budget) {
+        return await pageTexts.lookup(for: FieldKey(field), timeout: budget) {
             await reader.pageText(around: reference.element)
         }
     }
 
-    private func screenText(for field: FieldSnapshot) async -> VisibleText? {
+    private func screenText(for field: FieldSnapshot) async -> TimeBoxed<VisibleText> {
         guard preferences.useScreenContext,
               screenRecordingGranted(),
               field.pid != ProcessInfo.processInfo.processIdentifier,
               !hasFreshPageText(for: field)
-        else { return nil }
+        else { return TimeBoxed() }
 
         let request = ScreenTextRequest(
             pid: field.pid, windowTitle: field.windowTitle, fieldFrame: field.fieldFrame, caretRect: field.caretRect
         )
         let reader = screenReader
-        return await screenTexts.value(for: WindowKey(field), timeout: budget) {
+        return await screenTexts.lookup(for: WindowKey(field), timeout: budget) {
             await reader.screenText(for: request)
         }
     }

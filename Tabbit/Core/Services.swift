@@ -82,7 +82,15 @@ protocol CompletionBackend: AnyObject {
 /// Extra context for the model: page text, on-screen text, window title.
 @MainActor
 protocol ContextProviding: AnyObject {
-    func context(for field: FieldSnapshot) async -> String?
+    func context(for field: FieldSnapshot) async -> ContextAnswer
+}
+
+/// What a context lookup found in its time box.
+struct ContextAnswer: Equatable, Sendable {
+    var text: String?
+    /// False when a source (page text or the screen) missed the time box and is still loading: asking again a
+    /// little later may bring more.
+    var isComplete = true
 }
 
 /// Counts only. Never stores text.
