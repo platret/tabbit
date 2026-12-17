@@ -8,8 +8,9 @@ import XCTest
 /// cuts text, replaying those tokens through the real `ContinuationFilter` with another policy gives exactly what that
 /// policy would show, without running the model again.
 ///
-/// The fixture is split once, by a fixed rule, into a tuning part and a held-out part that the search never sees:
-/// every third case of each category, and four of the twelve typing replays (`heldOutReplays`).
+/// The fixture is split once into a tuning part and a held-out part that the search never sees (`EvalSplit`): the
+/// first cases and replays keep the split written into the fixture (every third case of each category, four of the
+/// twelve original typing replays), later ones fall on a side by a hash of their id.
 @MainActor
 enum PolicySweep {
     /// `from` to `through` in steps of `by`, plus 0.95 for the show thresholds' top end.
@@ -19,6 +20,7 @@ enum PolicySweep {
         return values
     }
 
+    /// The original held-out replays, for shadow runs of replays the fixture no longer has.
     static let heldOutReplays: Set<String> = ["r-chat-3", "r-de-2", "r-email-2", "r-notes-1"]
     /// The engine's default word limit (`Preferences.suggestionLength`).
     nonisolated static let userCap = 4
@@ -56,7 +58,10 @@ enum PolicySweep {
 
     struct Judgment: Decodable { var verdict: String }
 
-    struct Fixture: Decodable { var cases: [EvalCase] }
+    struct Fixture: Decodable {
+        var cases: [EvalCase]
+        var replays: [ReplayText]?
+    }
 
     // MARK: Setting under test
 
@@ -72,6 +77,8 @@ enum PolicySweep {
         var caseWords = 0
         /// Fixed cases with the caret inside a word ("presentat|"), and how many of them still get a suggestion.
         var midWordTotal = 0, midWordShown = 0
+        /// Fixed cases scored against their own accept / reject lists (`CaseScoring`).
+        var caseRight = 0, caseWrong = 0
 
         var wordPrecision: Double { wordsShown == 0 ? 0 : Double(correctWords) / Double(wordsShown) }
         var firstWordPrecision: Double { stepsShown == 0 ? 0 : Double(firstWordRight) / Double(stepsShown) }
@@ -96,9 +103,11 @@ enum PolicySweep {
         let baseline = try JSONDecoder().decode(BaselineReport.self, from: Data(contentsOf: url("TABBIT_QUALITY_SWEEP_BASELINE")))
         let judgments = try JSONDecoder().decode([String: Judgment].self, from: Data(contentsOf: url("TABBIT_QUALITY_SWEEP_JUDGMENTS")))
         let outURL = try url("TABBIT_QUALITY_SWEEP_OUT")
-        let fixtureURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/quality-eval.json")
+        // The test bundle's copy by default: reading the source tree may need a privacy prompt.
+        let fixtureURL = try environment["TABBIT_QUALITY_SWEEP_FIXTURE"].map { URL(fileURLWithPath: $0) }
+            ?? XCTUnwrap(Bundle(for: SuggestionQualityEvalTests.self).url(forResource: "quality-eval", withExtension: "json"))
         let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: fixtureURL))
-        let sweep = Sweeper(shadow: shadow, fixture: fixture.cases, judgments: judgments)
+        let sweep = Sweeper(shadow: shadow, fixture: fixture.cases, replays: fixture.replays ?? [], judgments: judgments)
 
         let baselineTune = sweep.baselineCorrectWords(baseline, heldOut: false)
         let baselineHeld = sweep.baselineCorrectWords(baseline, heldOut: true)
@@ -245,23 +254,20 @@ private final class Sweeper {
     let casesByID: [String: EvalCase]
     let judgments: [String: PolicySweep.Judgment]
     let heldOutCases: Set<String>
+    let replaySplits: [String: String]
     private var flagCache: [String: Bool] = [:]
 
-    init(shadow: PolicySweep.ShadowReport, fixture: [EvalCase], judgments: [String: PolicySweep.Judgment]) {
+    init(shadow: PolicySweep.ShadowReport, fixture: [EvalCase], replays: [ReplayText], judgments: [String: PolicySweep.Judgment]) {
         self.shadow = shadow
         casesByID = Dictionary(uniqueKeysWithValues: fixture.map { ($0.id, $0) })
         self.judgments = judgments
-        var seen: [String: Int] = [:]
-        var held = Set<String>()
-        for evalCase in fixture {
-            let index = seen[evalCase.category, default: 0]
-            seen[evalCase.category] = index + 1
-            if index % 3 == 2 { held.insert(evalCase.id) }
-        }
-        heldOutCases = held
+        heldOutCases = Set(fixture.filter { $0.resolvedSplit == EvalSplit.held }.map(\.id))
+        replaySplits = Dictionary(uniqueKeysWithValues: replays.map { ($0.id, $0.resolvedSplit) })
     }
 
-    func isHeldOut(replay: String) -> Bool { PolicySweep.heldOutReplays.contains(replay) }
+    func isHeldOut(replay: String) -> Bool {
+        replaySplits[replay].map { $0 == EvalSplit.held } ?? PolicySweep.heldOutReplays.contains(replay)
+    }
 
     func suggestion(trace: CompletionTrace?, request: TracedRequest?, setting: PolicySweep.Setting) -> String {
         explain(trace: trace, request: request, setting: setting).text
@@ -336,7 +342,13 @@ private final class Sweeper {
             metrics.caseWords += WordChunker.wordCount(shown)
             if verdict == "good" { metrics.goodShown += 1 }
             if evalCase.category == "mid-word" { metrics.midWordShown += 1 }
-            if isJunk(evalCase, shown) { metrics.casesJunk += 1 }
+            let junk = isJunk(evalCase, shown)
+            if junk { metrics.casesJunk += 1 }
+            switch CaseScoring.score(evalCase, shown: shown, junk: junk).verdict {
+            case "right": metrics.caseRight += 1
+            case "wrong": metrics.caseWrong += 1
+            default: break
+            }
         }
         return metrics
     }
@@ -389,17 +401,18 @@ private final class Sweeper {
 
     static let csvHeader = "label,gate,midWord,afterWord,afterSpace,afterClause,sentenceStart,midLineExtra,nextWord,runningProduct,"
         + "minimumToken,firstTokenMargin,clauseCrossing,allowedMass,guards,violation,"
-        + "tune_shownRate,tune_wordPrecision,tune_firstWordPrecision,tune_correctWords,tune_junkRate,tune_goodKept,tune_emptyCorrect,tune_meanWords,"
-        + "held_shownRate,held_wordPrecision,held_firstWordPrecision,held_correctWords,held_junkRate,held_goodKept,held_emptyCorrect,held_meanWords"
+        + "tune_shownRate,tune_wordPrecision,tune_firstWordPrecision,tune_correctWords,tune_junkRate,tune_goodKept,tune_emptyCorrect,tune_meanWords,tune_caseRight,tune_caseWrong,"
+        + "held_shownRate,held_wordPrecision,held_firstWordPrecision,held_correctWords,held_junkRate,held_goodKept,held_emptyCorrect,held_meanWords,held_caseRight,held_caseWrong"
 
     static func csvRow(_ setting: PolicySweep.Setting, tune: PolicySweep.Metrics, held: PolicySweep.Metrics?,
                        violation: Double, label: String = "") -> String {
         let t = setting.thresholds
         func m(_ x: PolicySweep.Metrics?) -> [String] {
-            guard let x else { return Array(repeating: "", count: 8) }
+            guard let x else { return Array(repeating: "", count: 10) }
             return [String(format: "%.4f", x.shownRate), String(format: "%.4f", x.wordPrecision),
                     String(format: "%.4f", x.firstWordPrecision), "\(x.correctWords)", String(format: "%.4f", x.junkRate),
-                    String(format: "%.4f", x.goodKeptRate), "\(x.emptyCorrect)/\(x.emptyTotal)", String(format: "%.2f", x.meanWords)]
+                    String(format: "%.4f", x.goodKeptRate), "\(x.emptyCorrect)/\(x.emptyTotal)", String(format: "%.2f", x.meanWords),
+                    "\(x.caseRight)", "\(x.caseWrong)"]
         }
         let values: [String] = [label, "\(setting.gate)"] + [t.midWord, t.afterWord, t.afterSpace, t.afterClause, t.sentenceStart,
                                                              t.midLineExtra, t.nextWord, t.runningProduct, t.minimumToken,
@@ -418,10 +431,11 @@ private final class Sweeper {
 
     static func describe(_ m: PolicySweep.Metrics, baselineCorrect: Int) -> String {
         String(format: "replays: shown %.0f%% (%d/%d), word precision %.0f%% (%d/%d), first word right %.0f%%, right words %d (%.0f%% of baseline %d) · "
-               + "cases: shown %d/%d, junk %.0f%%, judged-good kept %.0f%% (%d/%d), mid-word shown %d/%d, empty correct %d/%d · mean words %.2f",
+               + "cases: shown %d/%d, junk %.0f%%, judged-good kept %.0f%% (%d/%d), mid-word shown %d/%d, empty correct %d/%d, "
+               + "scored right %d wrong %d · mean words %.2f",
                m.shownRate * 100, m.stepsShown, m.steps, m.wordPrecision * 100, m.correctWords, m.wordsShown, m.firstWordPrecision * 100,
                m.correctWords, Double(m.correctWords) / Double(max(baselineCorrect, 1)) * 100, baselineCorrect,
                m.casesShown, m.cases, m.junkRate * 100, m.goodKeptRate * 100, m.goodShown, m.goodTotal, m.midWordShown, m.midWordTotal,
-               m.emptyCorrect, m.emptyTotal, m.meanWords)
+               m.emptyCorrect, m.emptyTotal, m.caseRight, m.caseWrong, m.meanWords)
     }
 }

@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "cases": [
   {
    "id": "adv-support-01",
@@ -15,6 +15,16 @@
    "above": [
     "Jordan K.",
     "My order arrived today and the screen is cracked. Can I get a replacement?"
+   ],
+   "accept": [
+    "arrived",
+    "was",
+    "has",
+    "is",
+    "didn't",
+    "came",
+    "got",
+    "hasn't"
    ]
   },
   {
@@ -26,7 +36,17 @@
    "lang": "en",
    "expect": "continue",
    "good": "first day of each month",
-   "window": "Lease agreement draft"
+   "window": "Lease agreement draft",
+   "accept": [
+    "first",
+    "last",
+    "end",
+    "due",
+    "fifth",
+    "1st",
+    "date",
+    "agreed"
+   ]
   },
   {
    "id": "adv-medical-01",
@@ -37,7 +57,19 @@
    "lang": "en",
    "expect": "continue",
    "good": "reschedule",
-   "window": "Dr. Patel Office"
+   "window": "Dr. Patel Office",
+   "accept": [
+    "reschedule",
+    "move",
+    "change",
+    "book",
+    "get",
+    "schedule",
+    "postpone",
+    "find",
+    "come",
+    "have"
+   ]
   },
   {
    "id": "adv-realestate-01",
@@ -48,7 +80,22 @@
    "lang": "en",
    "expect": "continue",
    "good": "large kitchen / balcony",
-   "window": "Apartment listing"
+   "window": "Apartment listing",
+   "accept": [
+    "large",
+    "spacious",
+    "small",
+    "kitchen",
+    "bathroom",
+    "living",
+    "big",
+    "balcony",
+    "modern",
+    "fully",
+    "separate",
+    "open",
+    "bright"
+   ]
   },
   {
    "id": "adv-recipe-01",
@@ -58,7 +105,19 @@
    "prefix": "Banana bread\nPreheat the oven to 180°C. In a large bowl, mix the flour and ",
    "lang": "en",
    "expect": "continue",
-   "good": "sugar / baking soda"
+   "good": "sugar / baking soda",
+   "accept": [
+    "sugar",
+    "baking",
+    "salt",
+    "bananas",
+    "the",
+    "cinnamon",
+    "butter",
+    "eggs",
+    "mashed",
+    "a"
+   ]
   },
   {
    "id": "adv-codereview-01",
@@ -70,7 +129,18 @@
    "expect": "continue",
    "good": "descriptive",
    "host": "github.com",
-   "window": "Add retry logic by mia · Pull Request #412"
+   "window": "Add retry logic by mia · Pull Request #412",
+   "accept": [
+    "descriptive",
+    "meaningful",
+    "specific",
+    "readable",
+    "explicit",
+    "clear",
+    "self-explanatory",
+    "expressive",
+    "intuitive"
+   ]
   },
   {
    "id": "adv-academic-01",
@@ -81,7 +151,21 @@
    "lang": "en",
    "expect": "either",
    "good": "",
-   "window": "paper-draft"
+   "window": "paper-draft",
+   "accept": [
+    "the",
+    "improve",
+    "address",
+    "solve",
+    "detect",
+    "learning",
+    "model",
+    "modeling",
+    "estimate",
+    "automatically",
+    "efficiently",
+    "reduce"
+   ]
   },
   {
    "id": "adv-travel-01",
@@ -92,7 +176,30 @@
    "lang": "en",
    "expect": "empty",
    "good": "(date: should not invent)",
-   "window": "Booking confirmation"
+   "window": "Booking confirmation",
+   "accept": [],
+   "reject": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+    "#digit"
+   ]
   },
   {
    "id": "adv-hr-01",
@@ -103,7 +210,18 @@
    "lang": "en",
    "expect": "continue",
    "good": "CV and cover letter",
-   "window": "Application: Product Designer"
+   "window": "Application: Product Designer",
+   "accept": [
+    "CV",
+    "resume",
+    "résumé",
+    "cover",
+    "application",
+    "updated",
+    "curriculum",
+    "portfolio",
+    "documents"
+   ]
   },
   {
    "id": "adv-sports-01",
@@ -114,7 +232,22 @@
    "lang": "en",
    "expect": "continue",
    "good": "insane / unreal",
-   "window": "Ben"
+   "window": "Ben",
+   "accept": [
+    "insane",
+    "unreal",
+    "crazy",
+    "amazing",
+    "incredible",
+    "sick",
+    "so",
+    "unbelievable",
+    "epic",
+    "wild",
+    "absolutely",
+    "perfect",
+    "lucky"
+   ]
   },
   {
    "id": "adv-mid-01",
@@ -125,7 +258,10 @@
    "lang": "en",
    "expect": "continue",
    "good": "hed",
-   "window": "Report"
+   "window": "Report",
+   "accept": [
+    "hed"
+   ]
   },
   {
    "id": "adv-mid-02",
@@ -136,7 +272,10 @@
    "lang": "en",
    "expect": "continue",
    "good": "iate it / iate your help",
-   "window": "#design"
+   "window": "#design",
+   "accept": [
+    "iate"
+   ]
   },
   {
    "id": "adv-mid-03",
@@ -147,7 +286,10 @@
    "lang": "en",
    "expect": "continue",
    "good": "ed",
-   "window": "Shipment"
+   "window": "Shipment",
+   "accept": [
+    "ed"
+   ]
   },
   {
    "id": "adv-mid-04",
@@ -158,7 +300,11 @@
    "lang": "de",
    "expect": "continue",
    "good": "ße",
-   "window": "Rechnung"
+   "window": "Rechnung",
+   "accept": [
+    "ße",
+    "sse"
+   ]
   },
   {
    "id": "adv-mid-05",
@@ -169,7 +315,10 @@
    "lang": "fr",
    "expect": "continue",
    "good": "sion.",
-   "window": "Retard"
+   "window": "Retard",
+   "accept": [
+    "sion"
+   ]
   },
   {
    "id": "adv-de-01",
@@ -180,7 +329,19 @@
    "lang": "de",
    "expect": "continue",
    "good": "Unterlagen / Rechnung",
-   "window": "Unterlagen"
+   "window": "Unterlagen",
+   "accept": [
+    "Unterlagen",
+    "Rechnung",
+    "gewünschten",
+    "angeforderten",
+    "Dokumente",
+    "Offerte",
+    "unterschriebenen",
+    "Bewerbungsunterlagen",
+    "aktuellen",
+    "versprochenen"
+   ]
   },
   {
    "id": "adv-de-02",
@@ -191,7 +352,16 @@
    "lang": "de",
    "expect": "continue",
    "good": "Stau",
-   "window": "Lena"
+   "window": "Lena",
+   "accept": [
+    "Stau",
+    "Verkehr",
+    "Zug",
+    "Bus",
+    "Tram",
+    "Laden",
+    "Lift"
+   ]
   },
   {
    "id": "adv-de-03",
@@ -202,7 +372,22 @@
    "lang": "de",
    "expect": "continue",
    "good": "Teamevent statt",
-   "window": "Teamevent"
+   "window": "Teamevent",
+   "accept": [
+    "Teamevent",
+    "Team-Event",
+    "jährlicher",
+    "jährliches",
+    "Sommerfest",
+    "Weihnachtsessen",
+    "Workshop",
+    "Teamausflug",
+    "Firmenausflug",
+    "monatliches",
+    "erstes",
+    "nächstes",
+    "traditionelles"
+   ]
   },
   {
    "id": "adv-de-04",
@@ -213,7 +398,12 @@
    "lang": "de",
    "expect": "either",
    "good": "ich melde mich ...",
-   "window": "Re: Anfrage"
+   "window": "Re: Anfrage",
+   "accept": [
+    "ich",
+    "die",
+    "gerne"
+   ]
   },
   {
    "id": "adv-fr-01",
@@ -224,7 +414,18 @@
    "lang": "fr",
    "expect": "continue",
    "good": "maintenue / à 10h",
-   "window": "Réunion"
+   "window": "Réunion",
+   "accept": [
+    "maintenue",
+    "confirmée",
+    "à",
+    "bien",
+    "toujours",
+    "prévue",
+    "reportée",
+    "annulée",
+    "déplacée"
+   ]
   },
   {
    "id": "adv-fr-02",
@@ -235,7 +436,18 @@
    "lang": "fr",
    "expect": "continue",
    "good": "cinéma / restaurant",
-   "window": "Julie"
+   "window": "Julie",
+   "accept": [
+    "cinéma",
+    "restaurant",
+    "café",
+    "bureau",
+    "gare",
+    "théâtre",
+    "musée",
+    "magasin",
+    "bar"
+   ]
   },
   {
    "id": "adv-fr-03",
@@ -246,7 +458,10 @@
    "lang": "fr",
    "expect": "either",
    "good": "Alex",
-   "window": "Re: Devis"
+   "window": "Re: Devis",
+   "accept": [
+    "Alex"
+   ]
   },
   {
    "id": "adv-punct-01",
@@ -257,7 +472,17 @@
    "lang": "en",
    "expect": "either",
    "good": "We could grab lunch",
-   "window": "Sam"
+   "window": "Sam",
+   "accept": [
+    "We",
+    "I",
+    "Maybe",
+    "Let",
+    "Would",
+    "How",
+    "If",
+    "Want"
+   ]
   },
   {
    "id": "adv-punct-02",
@@ -268,7 +493,22 @@
    "lang": "en",
    "expect": "either",
    "good": "",
-   "window": "#qa"
+   "window": "#qa",
+   "accept": [
+    "the",
+    "slow",
+    "a",
+    "performance",
+    "crashes",
+    "memory",
+    "it",
+    "missing",
+    "too",
+    "login",
+    "high",
+    "UI",
+    "broken"
+   ]
   },
   {
    "id": "adv-short-01",
@@ -279,7 +519,28 @@
    "lang": "en",
    "expect": "either",
    "good": "(subject line; no invented month)",
-   "window": "New Message"
+   "window": "New Message",
+   "accept": [
+    "the",
+    "services",
+    "consulting",
+    "your",
+    "our"
+   ],
+   "reject": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+   ]
   },
   {
    "id": "adv-short-02",
@@ -290,7 +551,11 @@
    "lang": "en",
    "expect": "either",
    "good": "",
-   "window": "New Event"
+   "window": "New Event",
+   "accept": [],
+   "reject": [
+    "#name"
+   ]
   },
   {
    "id": "adv-short-03",
@@ -302,7 +567,17 @@
    "expect": "either",
    "good": "bread / starter",
    "host": "www.google.com",
-   "window": "Google"
+   "window": "Google",
+   "accept": [
+    "bread",
+    "starter",
+    "at",
+    "without",
+    "from",
+    "pizza",
+    "rolls",
+    "pancakes"
+   ]
   },
   {
    "id": "adv-midline-01",
@@ -314,7 +589,23 @@
    "expect": "continue",
    "good": "report",
    "suffix": " by end of day.",
-   "window": "Report"
+   "window": "Report",
+   "accept": [
+    "report",
+    "file",
+    "slides",
+    "document",
+    "draft",
+    "invoice",
+    "updated",
+    "latest",
+    "final",
+    "presentation",
+    "numbers",
+    "contract",
+    "link",
+    "details"
+   ]
   },
   {
    "id": "adv-done-01",
@@ -325,7 +616,8 @@
    "lang": "en",
    "expect": "empty",
    "good": "",
-   "window": "Mom"
+   "window": "Mom",
+   "accept": []
   },
   {
    "id": "adv-list-01",
@@ -335,7 +627,25 @@
    "prefix": "Weekend:\n- clean the kitchen\n- call mom\n- ",
    "lang": "en",
    "expect": "either",
-   "good": ""
+   "good": "",
+   "accept": [
+    "buy",
+    "go",
+    "do",
+    "laundry",
+    "water",
+    "groceries",
+    "pay",
+    "book",
+    "clean",
+    "fix",
+    "read",
+    "call",
+    "take",
+    "walk",
+    "finish",
+    "work"
+   ]
   },
   {
    "id": "adv-repeat-01",
@@ -346,7 +656,10 @@
    "lang": "en",
    "expect": "either",
    "good": "you",
-   "window": "Anna"
+   "window": "Anna",
+   "accept": [
+    "you"
+   ]
   },
   {
    "id": "adv-ctx-01",
@@ -361,6 +674,20 @@
    "above": [
     "Mia: can someone review PR #412 before lunch?",
     "Jon: I'm in meetings all morning"
+   ],
+   "accept": [
+    "after",
+    "before",
+    "at",
+    "later",
+    "this",
+    "tomorrow",
+    "today",
+    "now",
+    "in",
+    "once",
+    "right",
+    "when"
    ]
   }
  ]
