@@ -15,6 +15,15 @@ import XCTest
 /// the field only once the engine is idle, so every request is answered and the run is repeatable; in "fast" typing
 /// keys come at a seeded rhythm whatever the model is doing.
 ///
+/// A completion ghost counts as used when a piece of it was accepted, or when its whole first chunk was typed through:
+/// everything up to the first whitespace after its first word, attached punctuation included ("orrow." is not used
+/// when the text goes on "orrow and"). Ghosts that went unused although their first word was right apart from case or
+/// attached punctuation are counted on their own (`nearMisses`).
+///
+/// Typo-fix ghosts depend on the Mac's spell checker (its languages and learned words), not on the model, and the texts
+/// hold no typos the writer wants fixed; they are counted apart from the prediction numbers (`typoGhosts`,
+/// `wrongTypo`, `typoBlinks`) and their key-to-ghost times are left out of `latenciesMs`.
+///
 /// Settings are the shipped defaults (typo fixes on, four words, no trigger delay, arrow accepts on), plus the
 /// writer's name, Swiss spelling and the fixture's small made-up vocabulary.
 @MainActor
@@ -66,6 +75,9 @@ final class SessionReplay {
     private var result: SessionResult
     /// When each action happened (for `Options.trace`).
     private var actionTimes: [Date] = []
+
+    /// Whether the engine offers typo fixes in this replay (the shipped default).
+    var fixTypos: Bool { preferences.fixTypos }
 
     init(replay: ReplayText, backend: RecordingBackend, options: Options) {
         self.replay = replay
@@ -148,19 +160,25 @@ final class SessionReplay {
         }
         result.ghostLog = ghosts
         for ghost in ghosts {
+            let typo = ghost.kind == "typo"
             result.ghosts += 1
-            if ghost.kind == "typo" { result.typoGhosts += 1 }
+            if typo { result.typoGhosts += 1 }
             if ghost.used { result.used += 1 } else {
                 result.wrong += 1
-                if ghost.kind == "typo" { result.wrongTypo += 1 }
+                if typo { result.wrongTypo += 1 }
+                if ghost.kind == "completion", ghost.firstWordRight { result.nearMisses += 1 }
             }
-            if ghost.blink { result.blinks += 1 }
+            if ghost.blink {
+                result.blinks += 1
+                if typo { result.typoBlinks += 1 }
+            }
             if ghost.chained {
                 result.chained += 1
                 if ghost.used { result.chainedUsed += 1 }
             }
             result.typedThrough += ghost.typedThrough
-            if let ms = ghost.msFromAction { result.latenciesMs.append(ms) }
+            // Model latency only: a typo fix comes from the spell checker, without a model call.
+            if ghost.kind == "completion", let ms = ghost.msFromAction { result.latenciesMs.append(ms) }
         }
         result.netSaved = result.chars - result.keys
         return result
@@ -444,7 +462,8 @@ extension EvalSplit {
 
 // MARK: - Results
 
-/// One session replay. Counts are over the whole text; `chars` is what typing it without Tabbit takes.
+/// One session replay. Counts are over the whole text; `chars` is what typing it without Tabbit takes. `ghosts`,
+/// `wrong` and `blinks` include typo fixes; the prediction numbers leave them out (`predictionWrong` and friends).
 struct SessionResult: Encodable {
     var id: String
     var app: String
@@ -464,13 +483,18 @@ struct SessionResult: Encodable {
     /// Ghost appearances (completions and typo fixes).
     var ghosts = 0
     var typoGhosts = 0
-    /// Ghosts whose whole first word was typed through, or of which a piece was accepted.
+    /// Ghosts whose whole first chunk (first word with attached punctuation) was typed through, or of which a piece
+    /// was accepted.
     var used = 0
-    /// Ghosts that went away unused (the strict W count).
+    /// Ghosts that went away unused (the strict W count), typo fixes included.
     var wrong = 0
     var wrongTypo = 0
-    /// Ghosts that replaced another ghost on the spot (the key that took the old one away brought this one).
+    /// Unused completion ghosts whose first word was right but for its case or attached punctuation.
+    var nearMisses = 0
+    /// Ghosts that replaced another ghost on the spot (the key that took the old one away brought this one), and how
+    /// many of them were typo fixes.
     var blinks = 0
+    var typoBlinks = 0
     /// Characters typed while they matched the ghost.
     var typedThrough = 0
     /// Ghosts that appeared right after the previous one was used up (accepted or typed to the end).
@@ -480,7 +504,7 @@ struct SessionResult: Encodable {
     var requests = 0
     var gpuBusyMs = 0.0
     var wallSeconds = 0.0
-    /// From the key to the ghost it brought, for every ghost.
+    /// From the key to the completion ghost it brought (typo fixes left out: no model call).
     var latenciesMs: [Double] = []
     /// The simulated user's picture of the engine and the engine disagreed (should be 0).
     var mismatches = 0
@@ -488,10 +512,15 @@ struct SessionResult: Encodable {
     var points: [SessionPoint] = []
     var ghostLog: [GhostRecord] = []
 
+    var predictionGhosts: Int { ghosts - typoGhosts }
+    var predictionWrong: Int { wrong - wrongTypo }
+    var predictionBlinks: Int { blinks - typoBlinks }
+
     var oneLine: String {
         let per100 = { (x: Int) in String(format: "%.1f", 100 * Double(x) / Double(max(chars, 1))) }
-        return "\(id) [\(typing)] chars \(chars) keys \(keys) saved \(netSaved) accepts \(acceptKeys) · ghosts \(ghosts) "
-            + "(typo \(typoGhosts)) used \(used) wrong \(wrong) blinks \(blinks) · W100 \(per100(wrong)) B100 \(per100(blinks)) "
+        return "\(id) [\(typing)] chars \(chars) keys \(keys) saved \(netSaved) accepts \(acceptKeys) · ghosts \(predictionGhosts) "
+            + "(+ typo \(typoGhosts)) used \(used) wrong \(predictionWrong) blinks \(predictionBlinks) · W100 \(per100(predictionWrong)) "
+            + "B100 \(per100(predictionBlinks)) "
             + "· requests \(requests) GPU \(Int(gpuBusyMs)) ms · \(String(format: "%.1f", wallSeconds)) s"
             + (mismatches > 0 ? " · MISMATCHES \(mismatches): \(notes.prefix(3).joined(separator: "; "))" : "")
     }
@@ -622,7 +651,9 @@ final class SessionPresenter: SuggestionPresenting {
 /// intervals, splits and comparisons). Session numbers are per 100 characters of text, the keys typing it would take
 /// without Tabbit.
 struct StickSummary: Encodable {
-    static let version = 1
+    /// 2: prediction numbers leave typo fixes out; "continue" cases outside `accept` are unlisted, not wrong;
+    /// multi-word `accept` entries; fixture and harness hashes in the run.
+    static let version = 2
 
     struct CaseCounts: Encodable {
         var fixture: String
@@ -633,7 +664,9 @@ struct StickSummary: Encodable {
 
     struct SessionCounts: Encodable {
         var typing: String
-        var replays = 0, chars = 0, keys = 0, netSaved = 0, ghosts = 0, used = 0, wrong = 0, wrongTypo = 0, blinks = 0
+        /// Prediction ghosts only (typo fixes are `typoGhosts`, `wrongTypo`, `typoBlinks`).
+        var replays = 0, chars = 0, keys = 0, netSaved = 0, ghosts = 0, used = 0, wrong = 0, blinks = 0, nearMisses = 0
+        var typoGhosts = 0, wrongTypo = 0, typoBlinks = 0
         var acceptKeys = 0, chained = 0, chainedUsed = 0, mismatches = 0
         var gpuBusyMs = 0.0
         var latenciesMs: [Double] = []
@@ -689,11 +722,14 @@ struct StickSummary: Encodable {
                 counts.chars += session.chars
                 counts.keys += session.keys
                 counts.netSaved += session.netSaved
-                counts.ghosts += session.ghosts
+                counts.ghosts += session.predictionGhosts
                 counts.used += session.used
-                counts.wrong += session.wrong
+                counts.wrong += session.predictionWrong
+                counts.blinks += session.predictionBlinks
+                counts.nearMisses += session.nearMisses
+                counts.typoGhosts += session.typoGhosts
                 counts.wrongTypo += session.wrongTypo
-                counts.blinks += session.blinks
+                counts.typoBlinks += session.typoBlinks
                 counts.acceptKeys += session.acceptKeys
                 counts.chained += session.chained
                 counts.chainedUsed += session.chainedUsed
@@ -715,10 +751,10 @@ struct StickSummary: Encodable {
         for counts in self.sessions {
             let sorted = counts.latenciesMs.sorted()
             func percentile(_ p: Double) -> Int { sorted.isEmpty ? 0 : Int(sorted[min(sorted.count - 1, Int(Double(sorted.count - 1) * p))]) }
-            lines.append(String(format: "sessions %@ (%d texts, %d chars): U %.1f · rKSR %.1f%% · W100 %.1f (typo %d) · B100 %.1f · ghosts/100 %.1f "
-                                + "· accepts %d · chained %d (used %d) · ghost latency p50 %d / p95 %d ms · GPU %.1f ms per char%@",
-                                counts.typing, counts.replays, counts.chars, counts.u, counts.rKSR, counts.w100, counts.wrongTypo,
-                                counts.b100, counts.g100, counts.acceptKeys, counts.chained, counts.chainedUsed,
+            lines.append(String(format: "sessions %@ (%d texts, %d chars): U %.1f · rKSR %.1f%% · W100 %.1f · B100 %.1f · ghosts/100 %.1f "
+                                + "· typo fixes %d (blinks %d) · accepts %d · chained %d (used %d) · ghost latency p50 %d / p95 %d ms · GPU %.1f ms per char%@",
+                                counts.typing, counts.replays, counts.chars, counts.u, counts.rKSR, counts.w100,
+                                counts.b100, counts.g100, counts.typoGhosts, counts.typoBlinks, counts.acceptKeys, counts.chained, counts.chainedUsed,
                                 percentile(0.5), percentile(0.95), counts.gpuMsPerChar,
                                 counts.mismatches > 0 ? " · MISMATCHES \(counts.mismatches)" : ""))
         }

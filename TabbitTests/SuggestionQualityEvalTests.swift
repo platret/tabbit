@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import NaturalLanguage
 import os
 import XCTest
@@ -33,10 +34,14 @@ import XCTest
 /// - `TABBIT_QUALITY_EVAL_MIN_ACCEPT` (default 4): the shortest piece the simulated user accepts.
 /// - `TABBIT_QUALITY_EVAL_WRONG_COST` (default 2): keystrokes one wrong ghost costs in the usefulness score U.
 /// - `TABBIT_QUALITY_EVAL_TRACE=1`: print every session request and ghost (debugging the simulated user).
+/// - `TABBIT_QUALITY_EVAL_HARNESS`: the hash of the measuring stick's test files, stored in the result (set by the
+///   stick's `eval-branch.sh`, so runs measured with different harness code are never compared).
 ///
 /// Every case is scored against its `accept` / `reject` lists (`CaseScoring`), and every case and replay has a
-/// tuning or held-out `split` (`EvalSplit`). The run's headline numbers are printed as `[stick]` lines; the scripts
-/// next to the evaluation (`STICK.md`) add per-replay bootstrap intervals and compare runs.
+/// tuning or held-out `split` (`EvalSplit`). The result records each fixture's SHA-256, the harness hash, the counts
+/// of cases, steps and sessions and the filters in use, so the comparison script can refuse runs that measured
+/// different material. The run's headline numbers are printed as `[stick]` lines; the scripts next to the evaluation
+/// (`STICK.md`) add per-replay bootstrap intervals and compare runs.
 ///
 /// `testPolicySweep` (`TABBIT_QUALITY_SWEEP=1`, no model needed) replays a shadow result through the real
 /// `ContinuationFilter` and `SuggestionPolicy` with many threshold settings and writes a CSV:
@@ -130,6 +135,7 @@ final class SuggestionQualityEvalTests: XCTestCase {
 
         // Session replays: each text typed through one engine by a simulated user who accepts what is right.
         var sessions: [SessionResult] = []
+        var sessionFixTypos: Bool?
         let sessionSwitch = Self.environment["TABBIT_QUALITY_EVAL_SESSION"]
         var options = SessionReplay.Options(writerName: Self.writerName, swissSpelling: Self.swissSpelling,
                                             vocabulary: vocabulary)
@@ -138,7 +144,9 @@ final class SuggestionQualityEvalTests: XCTestCase {
         options.trace = Self.environment["TABBIT_QUALITY_EVAL_TRACE"] == "1"
         if shadow ? sessionSwitch == "1" : sessionSwitch != "0" {
             for replay in replays {
-                let result = await SessionReplay(replay: replay, backend: backend, options: options).run()
+                let session = SessionReplay(replay: replay, backend: backend, options: options)
+                sessionFixTypos = sessionFixTypos ?? session.fixTypos
+                let result = await session.run()
                 sessions.append(result)
                 print("[session] \(result.oneLine)")
             }
@@ -147,6 +155,7 @@ final class SuggestionQualityEvalTests: XCTestCase {
         let headline = StickSummary(cases: results, steps: steps, sessions: sessions, wrongCost: wrongCost)
         headline.lines.forEach { print("[stick] \($0)") }
 
+        let filterKeys = ["ONLY", "CASES", "REPLAY", "SESSION", "MIN_ACCEPT", "WRONG_COST", "QUIET_MS", "MODEL", "SHADOW"]
         let report = EvalReport(
             label: Self.environment["TABBIT_QUALITY_EVAL_LABEL"] ?? "",
             date: ISO8601DateFormatter().string(from: Date()),
@@ -159,10 +168,17 @@ final class SuggestionQualityEvalTests: XCTestCase {
             stickVersion: StickSummary.version,
             fixtures: fixtures.map(\.name),
             fixtureVersions: fixtures.map(\.version),
+            fixtureSHA256: fixtures.map(\.sha256),
+            harness: Self.environment["TABBIT_QUALITY_EVAL_HARNESS"] ?? "",
+            counts: RunCounts(cases: results.count, steps: steps.count, sessions: sessions.count, replays: replays.count),
+            filters: Dictionary(uniqueKeysWithValues: filterKeys.compactMap { key in
+                Self.environment["TABBIT_QUALITY_EVAL_\(key)"].map { (key, $0) }
+            }),
             shadow: shadow,
             wallSeconds: Date().timeIntervalSince(runStart),
             sessionSettings: SessionSettings(writerName: Self.writerName, swissSpelling: Self.swissSpelling,
-                                             vocabulary: vocabulary, minAccept: options.minAccept, wrongCost: wrongCost),
+                                             vocabulary: vocabulary, minAccept: options.minAccept, wrongCost: wrongCost,
+                                             fixTypos: sessionFixTypos),
             sessions: sessions,
             summary: headline
         )
@@ -187,6 +203,8 @@ final class SuggestionQualityEvalTests: XCTestCase {
     struct LoadedFixture {
         var name: String
         var version: Int
+        /// SHA-256 of the whole file, so runs of different fixture contents are never compared.
+        var sha256: String
         var cases: [EvalCase]
         var replays: [ReplayText]
         var sessionVocabulary: [String]?
@@ -201,8 +219,10 @@ final class SuggestionQualityEvalTests: XCTestCase {
         func isWanted(_ id: String) -> Bool { wanted.isEmpty || wanted.contains { id == $0 || id.hasPrefix($0) } }
         return try paths.map { path in
             let url = URL(fileURLWithPath: path.trimmingCharacters(in: .whitespaces))
-            let fixture = try JSONDecoder().decode(EvalFixture.self, from: Data(contentsOf: url))
-            return LoadedFixture(name: url.deletingPathExtension().lastPathComponent, version: fixture.version ?? 1,
+            let data = try Data(contentsOf: url)
+            let fixture = try JSONDecoder().decode(EvalFixture.self, from: data)
+            let sha256 = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            return LoadedFixture(name: url.deletingPathExtension().lastPathComponent, version: fixture.version ?? 1, sha256: sha256,
                                  cases: fixture.cases.filter { isWanted($0.id) },
                                  replays: (fixture.replays ?? []).filter { isWanted($0.id) },
                                  sessionVocabulary: fixture.sessionVocabulary)
@@ -332,7 +352,7 @@ struct EvalCase: Decodable {
     var good: String? = nil
     /// The scored version of `good` (`CaseScoring`): acceptable continuations, compared up to the end of their first
     /// word ("ion" after "presentat", "works" after "What time ", " afternoon" after "Tuesday"). An entry ending in
-    /// `*` takes any ending ("Unterlage*").
+    /// `*` takes any ending ("Unterlage*"). An entry of several words ("the meeting") must match that many words.
     var accept: [String]? = nil
     /// Words that make a suggestion wrong wherever they appear in it (`*` as above), plus `#name` (a capitalised word
     /// that is nowhere in the case: a made-up name) and `#digit` (any number).
@@ -452,6 +472,7 @@ struct EvalReport: Encodable {
     var date: String
     var model: String
     var modelLoadSeconds: Double
+    /// The fixed cases' engine settings (typo fixes off there; the session replays' settings are `sessionSettings`).
     var settings: EvalSettings
     var checks: [String: String]
     var cases: [CaseResult]
@@ -459,6 +480,12 @@ struct EvalReport: Encodable {
     var stickVersion: Int
     var fixtures: [String]
     var fixtureVersions: [Int]
+    var fixtureSHA256: [String]
+    /// `TABBIT_QUALITY_EVAL_HARNESS`: the hash of the stick's test files ("" when run outside `eval-branch.sh`).
+    var harness: String
+    var counts: RunCounts
+    /// The `TABBIT_QUALITY_EVAL_*` switches that were set (a run with any of ONLY, CASES, REPLAY, SESSION is partial).
+    var filters: [String: String]
     var shadow: Bool
     var wallSeconds: Double
     var sessionSettings: SessionSettings
@@ -472,6 +499,15 @@ struct SessionSettings: Encodable {
     var vocabulary: [String]
     var minAccept: Int
     var wrongCost: Double
+    /// Typo fixes in the session replays (on, as shipped; counted apart from the prediction numbers). nil: no sessions.
+    var fixTypos: Bool?
+}
+
+struct RunCounts: Encodable {
+    var cases: Int
+    var steps: Int
+    var sessions: Int
+    var replays: Int
 }
 
 // MARK: - One case through the engine
@@ -936,9 +972,10 @@ enum QualityChecks {
 enum CaseScoring {
     struct Score: Equatable {
         /// right: shown, the first word is in `accept`, nothing wrong. wrong: shown and junk (a bad check flag), in
-        /// `reject`, against `rejectExtension` / `wordOnly`, shown where the case wants nothing, or (for `continue`
-        /// cases) not in `accept`. unlisted: shown, not wrong, but not in `accept` of an `either` case. missed: nothing
-        /// shown where a suggestion is wanted. quiet: nothing shown where that is fine.
+        /// `reject`, against `rejectExtension` / `wordOnly`, or shown where the case wants nothing. unlisted: shown,
+        /// not wrong, but not in `accept` (an accept list cannot hold every good answer, so a word it misses is not
+        /// counted against the suggestion). missed: nothing shown where a suggestion is wanted. quiet: nothing shown
+        /// where that is fine.
         var verdict: String
         var acceptHit: Bool?
         var rejectHits: [String]
@@ -955,10 +992,8 @@ enum CaseScoring {
         let verdict: String
         if evalCase.expect == "empty" || junk || !rejects.isEmpty {
             verdict = "wrong"
-        } else if let acceptHit {
-            verdict = acceptHit ? "right" : (evalCase.expect == "continue" ? "wrong" : "unlisted")
         } else {
-            verdict = "unlisted"
+            verdict = acceptHit == true ? "right" : "unlisted"
         }
         return Score(verdict: verdict, acceptHit: acceptHit, rejectHits: rejects)
     }
@@ -1004,12 +1039,24 @@ enum CaseScoring {
     static func acceptHit(shown: String, accept: [String]) -> Bool {
         let word = firstWord(shown)
         guard word.contains(where: { !$0.isWhitespace }) else { return false }
+        let shownRest = Array(words(shown).dropFirst())
         return accept.contains { entry in
-            if entry.hasSuffix("*") {
-                let stem = firstWord(String(entry.dropLast()))
-                return !stem.isEmpty && word.hasPrefix(stem)
+            let star = entry.hasSuffix("*")
+            let body = star ? String(entry.dropLast()) : entry
+            let head = firstWord(body)
+            guard !head.isEmpty else { return false }
+            // Several words ("the meeting", "on vacation"): the first as below, then the next ones word for word.
+            let rest = Array(words(body).dropFirst())
+            if !rest.isEmpty {
+                guard head == word, shownRest.count >= rest.count else { return false }
+                for (index, expected) in rest.enumerated() {
+                    let stem = star && index == rest.count - 1
+                    let matches = stem ? shownRest[index].hasPrefix(expected) : shownRest[index] == expected
+                    if !matches { return false }
+                }
+                return true
             }
-            return firstWord(entry) == word
+            return star ? word.hasPrefix(head) : head == word
         }
     }
 

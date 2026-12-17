@@ -9,6 +9,18 @@ final class QualityFixtureTests: XCTestCase {
     private static let frozenCaseCount = 117
     private static let frozenReplayCount = 12
     private static let frozenHeldReplays: Set<String> = ["r-chat-3", "r-de-2", "r-email-2", "r-notes-1"]
+    /// The frozen cases that are held out, by id (the old rule, written down once so it can never drift).
+    private static let frozenHeldCases: Set<String> = [
+        "ai-03", "chat-03", "chat-06", "chat-09", "chat-12", "code-03", "de-03", "de-06", "done-03", "done-06", "email-mid-03",
+        "email-mid-06", "email-mid-09", "email-mid-12", "email-start-03", "email-start-06", "empty-03", "facts-03", "facts-06",
+        "form-03", "fr-03", "fr-06", "gsw-03", "midline-03", "midword-03", "midword-06", "midword-09", "noisy-03", "notes-03",
+        "notes-06", "period-03", "search-03",
+    ]
+    /// FNV-1a of what defines the frozen cases and texts (id, app, context, prefix or text, language, expect, split).
+    /// Their accept / reject lists and `good` may still be improved; this pins everything else.
+    private static let frozenFingerprint: UInt64 = 0xfeb9_e08b_f699_8acd
+    /// No tuning text may repeat this many characters of a held-out text in a row.
+    private static let leakRun = 18
 
     /// The copy inside the test bundle: reading the source tree could need a privacy prompt (a repository on the
     /// Desktop or in Documents) and block the run.
@@ -24,6 +36,8 @@ final class QualityFixtureTests: XCTestCase {
         XCTAssertEqual(Set(ids).count, ids.count, "ids must be unique across both case files and the replays")
         for evalCase in main.cases + adversarial.cases {
             XCTAssertTrue(["continue", "either", "empty"].contains(evalCase.expect), evalCase.id)
+            let accept = (evalCase.accept ?? []).map(CaseScoring.fold)
+            XCTAssertEqual(Set(accept).count, accept.count, "\(evalCase.id) lists an accepted word twice")
             if evalCase.expect == "continue" {
                 XCTAssertFalse(evalCase.accept?.isEmpty ?? true, "\(evalCase.id) wants a suggestion but has no accept list")
             }
@@ -48,7 +62,9 @@ final class QualityFixtureTests: XCTestCase {
             let index = seen[evalCase.category, default: 0]
             seen[evalCase.category] = index + 1
             XCTAssertEqual(evalCase.split, index % 3 == 2 ? EvalSplit.held : EvalSplit.tune, evalCase.id)
+            XCTAssertEqual(evalCase.split == EvalSplit.held, Self.frozenHeldCases.contains(evalCase.id), evalCase.id)
         }
+        XCTAssertEqual(Set(frozen.filter { $0.split == EvalSplit.held }.map(\.id)), Self.frozenHeldCases)
         for evalCase in main.cases.dropFirst(Self.frozenCaseCount) {
             XCTAssertNil(evalCase.split, "\(evalCase.id): new cases take the hashed split")
         }
@@ -63,6 +79,48 @@ final class QualityFixtureTests: XCTestCase {
         let newCases = main.cases.dropFirst(Self.frozenCaseCount)
         let heldShare = Double(newCases.filter { $0.resolvedSplit == EvalSplit.held }.count) / Double(max(newCases.count, 1))
         XCTAssertTrue((0.2...0.45).contains(heldShare), "held-out share of new cases: \(heldShare)")
+    }
+
+    /// The frozen cases and texts keep their content: changing one would make old and new runs measure different things.
+    func testFrozenCasesAndTextsKeepTheirContent() throws {
+        let main = try fixture("quality-eval")
+        let separator = "\u{1F}", list = "\u{1E}", record = "\u{1D}"
+        var text = ""
+        for c in main.cases.prefix(Self.frozenCaseCount) {
+            text += [c.id, c.category, c.app, c.bundleID, c.host ?? "", c.window ?? "", (c.above ?? []).joined(separator: list),
+                     (c.below ?? []).joined(separator: list), c.prefix, c.suffix ?? "", c.lang, c.expect, c.split ?? ""]
+                .joined(separator: separator) + record
+        }
+        for r in (main.replays ?? []).prefix(Self.frozenReplayCount) {
+            text += [r.id, r.app, r.bundleID, r.host ?? "", r.window ?? "", (r.above ?? []).joined(separator: list),
+                     (r.below ?? []).joined(separator: list), r.lang, r.text, r.split ?? ""]
+                .joined(separator: separator) + record
+        }
+        XCTAssertEqual(EvalSplit.fnv1a(text), Self.frozenFingerprint, "a frozen case or text changed; add a new one instead")
+    }
+
+    /// No tuning prefix or text repeats `leakRun` characters of a held-out one (case folded), or tuning on it would see
+    /// held-out text. Pairs of two frozen items are left alone: they predate the rule and cannot change.
+    func testTuningTextsDoNotRepeatHeldOutText() throws {
+        let main = try fixture("quality-eval")
+        let frozen = Set(main.cases.prefix(Self.frozenCaseCount).map(\.id) + (main.replays ?? []).prefix(Self.frozenReplayCount).map(\.id))
+        let items = main.cases.map { ($0.id, $0.resolvedSplit, $0.prefix) } + (main.replays ?? []).map { ($0.id, $0.resolvedSplit, $0.text) }
+        func runs(_ text: String) -> [String] {
+            let characters = Array(text.lowercased())
+            guard characters.count >= Self.leakRun else { return [] }
+            return (0...(characters.count - Self.leakRun)).map { String(characters[$0..<($0 + Self.leakRun)]) }
+        }
+        var held: [String: Set<String>] = [:]
+        for (id, split, text) in items where split == EvalSplit.held {
+            for run in runs(text) { held[run, default: []].insert(id) }
+        }
+        for (id, split, text) in items where split == EvalSplit.tune {
+            var hits: [String: String] = [:]
+            for run in runs(text) {
+                for other in held[run] ?? [] where !(frozen.contains(id) && frozen.contains(other)) { hits[other] = run }
+            }
+            XCTAssertTrue(hits.isEmpty, "\(id) repeats held-out text: \(hits.map { "\($0.key) ⟨\($0.value)⟩" }.sorted())")
+        }
     }
 
     func testHashedSplitIsStable() {
@@ -96,7 +154,8 @@ final class QualityFixtureTests: XCTestCase {
         let time = evalCase("What time ", accept: ["works", "suits"])
         XCTAssertEqual(CaseScoring.score(time, shown: "works for you?", junk: false).verdict, "right")
         XCTAssertEqual(CaseScoring.score(time, shown: "Works", junk: false).verdict, "right")
-        XCTAssertEqual(CaseScoring.score(time, shown: "is it", junk: false).verdict, "wrong")
+        // A word the list does not hold is not counted against the suggestion, even where one is wanted.
+        XCTAssertEqual(CaseScoring.score(time, shown: "is it", junk: false).verdict, "unlisted")
         XCTAssertEqual(CaseScoring.score(time, shown: "works", junk: true).verdict, "wrong")
         XCTAssertEqual(CaseScoring.score(time, shown: "", junk: false).verdict, "missed")
 
@@ -107,6 +166,20 @@ final class QualityFixtureTests: XCTestCase {
 
         let stem = evalCase("anbei die ", accept: ["Unterlage*"])
         XCTAssertEqual(CaseScoring.score(stem, shown: "Unterlagen", junk: false).verdict, "right")
+    }
+
+    func testAcceptEntriesOfSeveralWordsMatchThatManyWords() {
+        let after = evalCase("I'll add mine after ", accept: ["lunch", "the meeting", "the stand*", "I'm done"])
+        XCTAssertEqual(CaseScoring.score(after, shown: "the meeting.", junk: false).verdict, "right")
+        XCTAssertEqual(CaseScoring.score(after, shown: "The Meeting today", junk: false).verdict, "right")
+        XCTAssertEqual(CaseScoring.score(after, shown: "the standup", junk: false).verdict, "right")
+        XCTAssertEqual(CaseScoring.score(after, shown: "I’m done", junk: false).verdict, "right")
+        XCTAssertEqual(CaseScoring.score(after, shown: "the weekend", junk: false).verdict, "unlisted")
+        XCTAssertEqual(CaseScoring.score(after, shown: "the", junk: false).verdict, "unlisted", "one word cannot match two")
+        XCTAssertEqual(CaseScoring.score(after, shown: "lunch break", junk: false).verdict, "right")
+        let time = evalCase("Hi Anna,\n\n", expect: "either", accept: ["12:30"])
+        XCTAssertEqual(CaseScoring.score(time, shown: "12:30 works", junk: false).verdict, "right")
+        XCTAssertEqual(CaseScoring.score(time, shown: "12:00 works", junk: false).verdict, "unlisted")
     }
 
     func testRejectListsExtensionsWordOnlyAndMadeUpNames() {

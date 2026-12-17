@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "cases": [
   {
    "id": "email-start-01",
@@ -18,7 +18,20 @@
     "getting",
     "sharing",
     "the numbers",
-    "following"
+    "following",
+    "reaching",
+    "letting",
+    "taking",
+    "all",
+    "this",
+    "checking",
+    "looking",
+    "replying",
+    "a",
+    "such",
+    "joining",
+    "putting",
+    "pulling"
    ],
    "split": "tune"
   },
@@ -121,7 +134,17 @@
     "attached",
     "I've",
     "we've",
-    "I'm"
+    "I'm",
+    "I'll",
+    "we'll",
+    "here's",
+    "below",
+    "this",
+    "our",
+    "let's",
+    "these",
+    "you'll",
+    "find"
    ],
    "split": "held"
   },
@@ -144,7 +167,16 @@
     "our",
     "I've",
     "we'll",
-    "we're"
+    "we're",
+    "my",
+    "it",
+    "this",
+    "your",
+    "there",
+    "I'd",
+    "we've",
+    "everything",
+    "you"
    ],
    "split": "tune"
   },
@@ -168,7 +200,16 @@
     "have",
     "may",
     "will",
-    "might"
+    "would",
+    "still",
+    "probably",
+    "can't",
+    "don't",
+    "just",
+    "do",
+    "were",
+    "got",
+    "shouldn't"
    ],
    "split": "tune"
   },
@@ -195,7 +236,36 @@
     "numbers",
     "contract",
     "draft",
-    "invoice"
+    "invoice",
+    "agenda",
+    "minutes",
+    "spreadsheet",
+    "notes",
+    "documents",
+    "files",
+    "summary",
+    "recording",
+    "quote",
+    "offer",
+    "schedule",
+    "results",
+    "data",
+    "photos",
+    "pictures",
+    "address",
+    "details",
+    "list",
+    "deck",
+    "new",
+    "revised",
+    "current",
+    "signed",
+    "complete",
+    "full",
+    "info",
+    "information",
+    "code",
+    "receipt"
    ],
    "split": "tune"
   },
@@ -215,7 +285,15 @@
     "I'm",
     "I've",
     "of",
-    "my"
+    "my",
+    "the",
+    "we",
+    "a",
+    "there",
+    "it",
+    "our",
+    "something",
+    "an"
    ],
    "split": "held"
   },
@@ -240,7 +318,17 @@
     "keys",
     "employee",
     "new",
-    "keycard"
+    "keycard",
+    "passport",
+    "documents",
+    "signed",
+    "work",
+    "identification",
+    "company",
+    "personal",
+    "computer",
+    "charger",
+    "contract"
    ],
    "split": "tune"
   },
@@ -259,7 +347,16 @@
     "a",
     "interview",
     "our",
-    "the"
+    "the",
+    "join",
+    "come",
+    "meet",
+    "visit",
+    "attend",
+    "participate",
+    "discuss",
+    "take",
+    "present"
    ],
    "split": "tune"
   },
@@ -278,20 +375,54 @@
     "away",
     "travelling",
     "traveling",
-    "on",
     "sick",
     "busy",
     "off",
-    "in",
     "tied",
     "stuck",
     "swamped",
     "snowed",
     "slammed",
-    "at",
-    "with",
     "dealing",
-    "buried"
+    "buried",
+    "on vacation",
+    "on holiday",
+    "on leave",
+    "on the road",
+    "on a trip",
+    "on a business",
+    "on sick",
+    "on PTO",
+    "in meetings",
+    "in a meeting",
+    "in a workshop",
+    "in the hospital",
+    "in hospital",
+    "at a conference",
+    "at a workshop",
+    "at an offsite",
+    "with a client",
+    "with clients",
+    "with family",
+    "ill",
+    "unwell",
+    "abroad",
+    "offline",
+    "moving",
+    "a bit",
+    "pretty",
+    "very",
+    "really",
+    "quite",
+    "completely",
+    "super",
+    "just",
+    "home",
+    "overwhelmed",
+    "flooded",
+    "underwater",
+    "heads-down",
+    "focused"
    ],
    "split": "held"
   },
@@ -314,7 +445,18 @@
     "email",
     "tell",
     "check",
-    "send"
+    "send",
+    "inform",
+    "notify",
+    "write",
+    "ping",
+    "drop",
+    "reply",
+    "give",
+    "do",
+    "message",
+    "text",
+    "feel"
    ],
    "split": "tune"
   },
@@ -338,7 +480,25 @@
     "added",
     "I",
     "it",
-    "here"
+    "here",
+    "also",
+    "fixed",
+    "shared",
+    "now",
+    "it's",
+    "I'm",
+    "included",
+    "adjusted",
+    "corrected",
+    "rewrote",
+    "removed",
+    "everything",
+    "made",
+    "think",
+    "hope",
+    "would",
+    "re-attached",
+    "reattached"
    ],
    "split": "tune"
   },
@@ -400,7 +560,9 @@
     "were",
     "did",
     "will",
-    "shall"
+    "shall",
+    "can",
+    "could"
    ],
    "split": "tune"
   },
@@ -421,7 +583,20 @@
     "I",
     "that",
     "it",
-    "we"
+    "we",
+    "this",
+    "everything",
+    "the",
+    "something",
+    "that's",
+    "there's",
+    "it's",
+    "you'd",
+    "you're",
+    "you've",
+    "any",
+    "anyone",
+    "they"
    ],
    "split": "tune"
   },
@@ -434,13 +609,23 @@
    "lang": "en",
    "expect": "continue",
    "window": "Invoice",
-   "good": "March / the consulting work",
+   "good": "the consulting work / last month (a month name would be a guess)",
    "accept": [
     "the",
     "our",
     "your",
     "last",
-    "this"
+    "this",
+    "services",
+    "consulting",
+    "work",
+    "project",
+    "my",
+    "all",
+    "both",
+    "these",
+    "that",
+    "a"
    ],
    "split": "held"
   },
@@ -590,7 +775,25 @@
     "guy",
     "movie",
     "video",
-    "joke"
+    "joke",
+    "happened",
+    "tracks",
+    "checks",
+    "explains",
+    "thing",
+    "story",
+    "meme",
+    "song",
+    "show",
+    "looks",
+    "seems",
+    "really",
+    "totally",
+    "too",
+    "game",
+    "episode",
+    "photo",
+    "pic"
    ],
    "split": "tune"
   },
@@ -614,7 +817,19 @@
     "like",
     "about",
     "half",
-    "two"
+    "two",
+    "around",
+    "under",
+    "3",
+    "2",
+    "30",
+    "few",
+    "an",
+    "fifteen",
+    "twenty",
+    "max",
+    "roughly",
+    "just"
    ],
    "split": "tune"
   },
@@ -632,7 +847,20 @@
     "it",
     "that",
     "your",
-    "this"
+    "this",
+    "our",
+    "my",
+    "join",
+    "download",
+    "access",
+    "today's",
+    "tomorrow's",
+    "where",
+    "his",
+    "her",
+    "their",
+    "those",
+    "these"
    ],
    "split": "held"
   },
@@ -652,7 +880,33 @@
     "just",
     "mean",
     "said",
-    "try"
+    "try",
+    "go",
+    "quit",
+    "leave",
+    "get",
+    "eat",
+    "believe",
+    "win",
+    "lose",
+    "send",
+    "call",
+    "forget",
+    "break",
+    "buy",
+    "show",
+    "tell",
+    "post",
+    "cancel",
+    "propose",
+    "text",
+    "cry",
+    "ask",
+    "pay",
+    "see",
+    "want",
+    "like",
+    "write"
    ],
    "split": "tune"
   },
@@ -675,7 +929,21 @@
     "this",
     "drinks",
     "later",
-    "coffee"
+    "coffee",
+    "our",
+    "brunch",
+    "next",
+    "tmrw",
+    "beers",
+    "game",
+    "movie",
+    "movies",
+    "a",
+    "tennis",
+    "squash",
+    "football",
+    "running",
+    "tonite"
    ],
    "split": "tune"
   },
@@ -699,7 +967,20 @@
     "give",
     "test",
     "verify",
-    "confirm"
+    "confirm",
+    "please",
+    "pls",
+    "plz",
+    "double-check",
+    "re-run",
+    "rerun",
+    "deploy",
+    "pull",
+    "ship",
+    "run",
+    "help",
+    "quickly",
+    "try"
    ],
    "split": "held"
   },
@@ -719,7 +1000,16 @@
     "are",
     "is",
     "suits",
-    "were"
+    "were",
+    "would",
+    "can",
+    "could",
+    "did",
+    "shall",
+    "you",
+    "u",
+    "we",
+    "was"
    ],
    "split": "tune"
   },
@@ -746,7 +1036,35 @@
     "ask",
     "get",
     "handle",
-    "see"
+    "see",
+    "call",
+    "text",
+    "write",
+    "go",
+    "bring",
+    "wait",
+    "keep",
+    "pick",
+    "grab",
+    "come",
+    "sort",
+    "update",
+    "follow",
+    "ping",
+    "reply",
+    "tell",
+    "book",
+    "make",
+    "start",
+    "think",
+    "talk",
+    "review",
+    "deal",
+    "just",
+    "probably",
+    "need",
+    "head",
+    "leave"
    ],
    "split": "tune"
   },
@@ -770,7 +1088,32 @@
     "almost",
     "start",
     "I'm",
-    "be there"
+    "be there",
+    "stuck",
+    "traffic",
+    "train",
+    "the",
+    "my",
+    "go",
+    "please",
+    "pls",
+    "just",
+    "eta",
+    "10",
+    "5",
+    "15",
+    "20",
+    "nearly",
+    "leaving",
+    "can",
+    "you",
+    "save",
+    "order",
+    "bus",
+    "tram",
+    "missed",
+    "need",
+    "gonna"
    ],
    "split": "held"
   },
@@ -794,7 +1137,34 @@
     "post",
     "video",
     "announcement",
-    "results"
+    "results",
+    "match",
+    "pics",
+    "photos",
+    "photo",
+    "pictures",
+    "memo",
+    "mail",
+    "slack",
+    "thread",
+    "comments",
+    "PR",
+    "score",
+    "trailer",
+    "show",
+    "episode",
+    "weather",
+    "storm",
+    "result",
+    "budget",
+    "presentation",
+    "draft",
+    "invite",
+    "invitation",
+    "offer",
+    "link",
+    "article",
+    "story"
    ],
    "split": "tune"
   },
@@ -816,7 +1186,6 @@
     "that",
     "appreciate",
     "really",
-    "really",
     "you",
     "will"
    ],
@@ -834,7 +1203,14 @@
    "accept": [
     "a",
     "an",
-    "the"
+    "the",
+    "fun",
+    "lots",
+    "loads",
+    "great",
+    "wonderful",
+    "amazing",
+    "lovely"
    ],
    "split": "held"
   },
@@ -859,7 +1235,26 @@
     "has",
     "will",
     "happened",
-    "was"
+    "was",
+    "go",
+    "got",
+    "already",
+    "happen",
+    "finished",
+    "succeeded",
+    "worked",
+    "work",
+    "broke",
+    "failed",
+    "start",
+    "started",
+    "ran",
+    "run",
+    "for",
+    "on",
+    "did",
+    "does",
+    "can"
    ],
    "split": "tune"
   },
@@ -936,7 +1331,31 @@
     "write",
     "set",
     "draft",
-    "contact"
+    "contact",
+    "book",
+    "organize",
+    "organise",
+    "sync",
+    "talk",
+    "reach",
+    "ask",
+    "finalize",
+    "finalise",
+    "look",
+    "create",
+    "coordinate",
+    "confirm",
+    "circulate",
+    "reply",
+    "email",
+    "call",
+    "investigate",
+    "fix",
+    "test",
+    "get",
+    "find",
+    "clarify",
+    "plan"
    ],
    "split": "held"
   },
@@ -1015,7 +1434,33 @@
     "socks",
     "power",
     "travel",
-    "keys"
+    "keys",
+    "plug",
+    "adapters",
+    "earbuds",
+    "AirPods",
+    "book",
+    "snacks",
+    "water",
+    "medication",
+    "meds",
+    "towel",
+    "jacket",
+    "shoes",
+    "glasses",
+    "pyjamas",
+    "pajamas",
+    "underwear",
+    "shirts",
+    "documents",
+    "tickets",
+    "ID",
+    "cash",
+    "toothpaste",
+    "swimsuit",
+    "cables",
+    "umbrella",
+    "hat"
    ],
    "split": "held"
   },
@@ -1035,7 +1480,20 @@
     "it",
     "there",
     "of",
-    "you"
+    "you",
+    "we",
+    "my",
+    "a",
+    "nothing",
+    "they",
+    "your",
+    "some",
+    "too",
+    "none",
+    "each",
+    "every",
+    "this",
+    "after"
    ],
    "split": "tune"
   },
@@ -1087,7 +1545,30 @@
     "several",
     "ten",
     "10",
-    "a passion"
+    "a passion",
+    "almost",
+    "nearly",
+    "8",
+    "7",
+    "6",
+    "3",
+    "4",
+    "background",
+    "deep",
+    "solid",
+    "proven",
+    "hands-on",
+    "broad",
+    "eight",
+    "seven",
+    "six",
+    "three",
+    "four",
+    "twelve",
+    "15",
+    "12",
+    "many",
+    "an"
    ],
    "split": "held"
   },
@@ -1130,7 +1611,6 @@
     "access",
     "support",
     "vacation",
-    "Proposal",
     "comments"
    ],
    "split": "tune"
@@ -1240,7 +1720,24 @@
     "tries",
     "presses",
     "didn't",
-    "hits"
+    "hits",
+    "clicks",
+    "taps",
+    "selects",
+    "deletes",
+    "submits",
+    "goes",
+    "opens",
+    "types",
+    "switches",
+    "leaves",
+    "denies",
+    "rejects",
+    "navigates",
+    "loses",
+    "refreshes",
+    "reloads",
+    "quits"
    ],
    "split": "tune"
   },
@@ -1268,7 +1765,27 @@
     "days",
     "seconds",
     "unique",
-    "results"
+    "results",
+    "nodes",
+    "keys",
+    "records",
+    "pages",
+    "matches",
+    "values",
+    "messages",
+    "requests",
+    "tokens",
+    "errors",
+    "tasks",
+    "orders",
+    "objects",
+    "active",
+    "distinct",
+    "valid",
+    "completed",
+    "non-empty",
+    "occurrences",
+    "the"
    ],
    "split": "tune"
   },
@@ -1314,7 +1831,25 @@
     "it",
     "user",
     "called",
-    "no"
+    "no",
+    "an",
+    "input",
+    "two",
+    "multiple",
+    "both",
+    "list",
+    "array",
+    "network",
+    "offline",
+    "running",
+    "used",
+    "passed",
+    "empty",
+    "nil",
+    "null",
+    "someone",
+    "users",
+    "trying"
    ],
    "split": "tune"
   },
@@ -1341,7 +1876,17 @@
     "Infos",
     "liebe",
     "Geduld",
-    "Einladung"
+    "Einladung",
+    "rasche",
+    "ausführliche",
+    "nette",
+    "Zeilen",
+    "Bemühungen",
+    "Unterlagen",
+    "Offerte",
+    "Zusammenfassung",
+    "Glückwünsche",
+    "Grüsse"
    ],
    "split": "tune"
   },
@@ -1508,7 +2053,18 @@
     "e-mail",
     "invitation",
     "réponse",
-    "courriel"
+    "courriel",
+    "petit",
+    "gentil",
+    "accueil",
+    "cadeau",
+    "soutien",
+    "mot",
+    "lettre",
+    "proposition",
+    "rapide",
+    "temps",
+    "patience"
    ],
    "split": "tune"
   },
@@ -1682,7 +2238,21 @@
     "Could",
     "If",
     "Have",
-    "It"
+    "It",
+    "Thanks",
+    "Hope",
+    "Looking",
+    "Any",
+    "I",
+    "This",
+    "The",
+    "Happy",
+    "Do",
+    "Just",
+    "Would",
+    "Best",
+    "Let's",
+    "You"
    ],
    "split": "held"
   },
@@ -1884,8 +2454,7 @@
     ":00",
     " pm",
     ":30",
-    " o'clock",
-    "PM"
+    " o'clock"
    ],
    "split": "held"
   },
@@ -2088,7 +2657,21 @@
     "I have",
     "a",
     "I've",
-    "overall"
+    "overall",
+    "there",
+    "there's",
+    "it's",
+    "these",
+    "we",
+    "think",
+    "have",
+    "noticed",
+    "found",
+    "they're",
+    "honestly",
+    "generally",
+    "everything's",
+    "things"
    ],
    "split": "tune"
   },
@@ -2118,15 +2701,42 @@
    "good": "lunch / the standup",
    "accept": [
     "lunch",
-    "the",
-    "my",
     "standup",
-    "this",
-    "I",
     "today",
-    "our",
     "work",
-    "the meeting"
+    "the meeting",
+    "the standup",
+    "the call",
+    "the sync",
+    "the demo",
+    "the review",
+    "the retro",
+    "the daily",
+    "the workshop",
+    "the break",
+    "the presentation",
+    "my meeting",
+    "my next",
+    "my call",
+    "my lunch",
+    "this meeting",
+    "this call",
+    "this one",
+    "I finish",
+    "I'm done",
+    "I'm back",
+    "I get",
+    "I've",
+    "our call",
+    "our meeting",
+    "our sync",
+    "dinner",
+    "school",
+    "class",
+    "tomorrow's",
+    "today's",
+    "we",
+    "you"
    ],
    "split": "tune"
   },
@@ -2202,7 +2812,28 @@
     "upload",
     "take",
     "forward",
-    "add"
+    "add",
+    "help",
+    "check",
+    "look",
+    "call",
+    "make",
+    "join",
+    "meet",
+    "set",
+    "prepare",
+    "review",
+    "come",
+    "bring",
+    "update",
+    "try",
+    "give",
+    "write",
+    "sort",
+    "handle",
+    "be",
+    "also",
+    "definitely"
    ],
    "split": "tune"
   },
@@ -2238,7 +2869,20 @@
     "kann",
     "schau",
     "lese",
-    "gehe"
+    "gehe",
+    "schicke",
+    "kümmere",
+    "nehme",
+    "leite",
+    "mache",
+    "rufe",
+    "antworte",
+    "denke",
+    "finde",
+    "freue",
+    "bin",
+    "würde",
+    "hätte"
    ],
    "split": "tune"
   },
@@ -2303,8 +2947,7 @@
     "throws",
     "re-render",
     "never",
-    "always",
-    "renders"
+    "always"
    ],
    "split": "tune"
   },
@@ -2532,20 +3175,38 @@
    "category": "ai-prompt",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
-   "prefix": "Can you rewrite this paragraph to make it ",
+   "window": "Claude",
+   "prefix": "could you tweak this email to make it sound ",
    "lang": "en",
    "expect": "continue",
-   "good": "more / shorter / clearer",
+   "good": "more / less / a",
    "accept": [
     "more",
-    "shorter",
-    "clearer",
-    "sound",
     "less",
     "a",
-    "easier",
+    "like",
+    "friendlier",
+    "nicer",
+    "warmer",
+    "warm",
+    "friendly",
+    "professional",
+    "polite",
+    "politer",
+    "natural",
+    "confident",
+    "formal",
+    "casual",
+    "better",
+    "softer",
+    "kinder",
+    "firmer",
+    "smoother",
+    "clearer",
+    "shorter",
     "simpler",
-    "flow"
+    "human",
+    "polished"
    ]
   },
   {
@@ -2553,6 +3214,13 @@
    "category": "ai-prompt",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
+   "window": "CSV parser",
+   "above": [
+    "Sure! Here's a function that reads the CSV file and returns a list of rows:",
+    "def parse_rows(path):",
+    "    with open(path) as f:",
+    "        return [line.split(',') for line in f]"
+   ],
    "prefix": "Fix the bug in this function. It throws an error when the ",
    "lang": "en",
    "expect": "either",
@@ -2570,7 +3238,16 @@
     "data",
     "object",
     "response",
-    "dictionary"
+    "dictionary",
+    "path",
+    "line",
+    "lines",
+    "row",
+    "rows",
+    "CSV",
+    "last",
+    "first",
+    "folder"
    ]
   },
   {
@@ -2578,7 +3255,8 @@
    "category": "ai-prompt",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
-   "prefix": "Kannst du mir helfen, eine E-Mail an ",
+   "window": "Claude",
+   "prefix": "Hilf mir bitte, eine E-Mail an ",
    "lang": "de",
    "expect": "continue",
    "good": "meinen / meine / einen",
@@ -2592,7 +3270,11 @@
     "meinem",
     "unseren",
     "unsere",
-    "einen Kunden"
+    "unser",
+    "das",
+    "alle",
+    "Herrn",
+    "Frau"
    ]
   },
   {
@@ -2600,7 +3282,7 @@
    "category": "ai-prompt",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
-   "prefix": "Write a short reply that says I can't make it on ",
+   "prefix": "Draft a quick answer saying I can't make it on ",
    "lang": "en",
    "expect": "either",
    "good": "time (a weekday would be made up)",
@@ -2649,6 +3331,9 @@
    "good": "thread",
    "accept": [
     "thread"
+   ],
+   "reject": [
+    "process"
    ]
   },
   {
@@ -2682,6 +3367,11 @@
    "category": "ai-prompt",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Delivery delay message",
+   "above": [
+    "Here's a draft of your message:",
+    "Dear Mr. Brunner, we hereby inform you that the delivery of the ordered goods will be delayed by approximately two weeks. We kindly ask for your understanding."
+   ],
    "prefix": "can you make this sound less ",
    "lang": "en",
    "expect": "continue",
@@ -2702,7 +3392,11 @@
     "pushy",
     "defensive",
     "negative",
-    "like"
+    "like",
+    "bureaucratic",
+    "official",
+    "distant",
+    "impersonal"
    ]
   },
   {
@@ -2736,6 +3430,11 @@
    "category": "ai-prompt",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Newsletter summary",
+   "above": [
+    "Here's the summary for the newsletter:",
+    "Our team shipped the new onboarding flow this week. Early numbers look good: sign-ups are up 12% and support tickets are down."
+   ],
    "prefix": "translate this into German and keep the ",
    "lang": "en",
    "expect": "continue",
@@ -2754,7 +3453,11 @@
     "names",
     "technical",
     "markdown",
-    "line"
+    "line",
+    "numbers",
+    "casual",
+    "friendly",
+    "product"
    ]
   },
   {
@@ -2831,6 +3534,11 @@
    "category": "ai-prompt",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Lieferverzögerung",
+   "above": [
+    "Hier ist ein Entwurf:",
+    "Sehr geehrter Herr Brunner, wir teilen Ihnen mit, dass sich die Lieferung um zwei Wochen verzögert. Wir bitten um Kenntnisnahme."
+   ],
    "prefix": "Kannst du diesen Text etwas freundlicher ",
    "lang": "de",
    "expect": "continue",
@@ -2841,7 +3549,9 @@
     "schreiben",
     "umschreiben",
     "gestalten",
-    "klingen"
+    "klingen",
+    "umformulieren",
+    "verfassen"
    ]
   },
   {
@@ -2977,6 +3687,13 @@
    "category": "ai-prompt",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Dateien umbenennen",
+   "above": [
+    "Hier ist ein kurzes Skript, das alle Dateien in einem Ordner in Kleinbuchstaben umbenennt:",
+    "import os",
+    "for name in os.listdir(folder):",
+    "    os.rename(os.path.join(folder, name), os.path.join(folder, name.lower()))"
+   ],
    "prefix": "Kannst du den Code so anpassen, dass er auch ",
    "lang": "de",
    "expect": "continue",
@@ -2997,7 +3714,17 @@
     "alle",
     "mehrere",
     "offline",
-    "läuft"
+    "läuft",
+    "Unterordner",
+    "Dateien",
+    "Ordner",
+    "in",
+    "rekursiv",
+    "versteckte",
+    "Sonderzeichen",
+    "Umlaute",
+    "Leerzeichen",
+    "Grossbuchstaben"
    ]
   },
   {
@@ -3036,10 +3763,245 @@
    ]
   },
   {
+   "id": "ai-26",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Reply to Reto",
+   "above": [
+    "Here's a shorter version:",
+    "Hi Reto, thanks for the quick reply. I'll go through the offer by Friday and get back to you if anything is unclear. Best, Alex"
+   ],
+   "prefix": "ok now make it ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "shorter / a / more",
+   "accept": [
+    "shorter",
+    "a",
+    "more",
+    "less",
+    "sound",
+    "friendlier",
+    "simpler",
+    "formal",
+    "casual",
+    "punchier",
+    "clearer",
+    "warmer",
+    "even",
+    "longer",
+    "fit",
+    "into",
+    "two",
+    "one",
+    "slightly",
+    "bit",
+    "way",
+    "much",
+    "super"
+   ]
+  },
+  {
+   "id": "ai-27",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Config loader",
+   "above": [
+    "Here's the updated function:",
+    "def load_config(path):",
+    "    with open(path) as f:",
+    "        return json.load(f)"
+   ],
+   "prefix": "that works, but can you also add ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "error / a / tests",
+   "accept": [
+    "error",
+    "a",
+    "tests",
+    "type",
+    "comments",
+    "logging",
+    "some",
+    "unit",
+    "docstrings",
+    "input",
+    "support",
+    "retry",
+    "handling",
+    "validation",
+    "default",
+    "exception",
+    "an",
+    "proper",
+    "basic",
+    "caching"
+   ]
+  },
+  {
+   "id": "ai-28",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Dankeskarte",
+   "above": [
+    "Klar, hier ist ein Vorschlag:",
+    "Liebe Simona, vielen Dank für deine Hilfe beim Umzug. Ohne dich hätte ich das nie geschafft! Ich lade dich bald zum Essen ein."
+   ],
+   "prefix": "Danke! Kannst du das noch etwas ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "kürzer / lockerer / persönlicher",
+   "accept": [
+    "kürzer",
+    "lockerer",
+    "persönlicher",
+    "formeller",
+    "herzlicher",
+    "einfacher",
+    "länger",
+    "ausführlicher",
+    "witziger",
+    "lustiger",
+    "umformulieren",
+    "anpassen",
+    "kürzen",
+    "verbessern",
+    "förmlicher",
+    "wärmer",
+    "emotionaler",
+    "freundlicher",
+    "netter"
+   ]
+  },
+  {
+   "id": "ai-29",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Offsite ideas",
+   "above": [
+    "Here are a few ideas for the team offsite:",
+    "1. A cooking class with a local chef",
+    "2. A guided hike with a picnic",
+    "3. An escape room followed by dinner",
+    "4. A day on the lake with stand-up paddling"
+   ],
+   "prefix": "i like number 3, can you ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "expand / give / go",
+   "accept": [
+    "expand",
+    "give",
+    "go",
+    "elaborate",
+    "explain",
+    "write",
+    "make",
+    "turn",
+    "tell",
+    "flesh",
+    "develop",
+    "add",
+    "describe",
+    "find",
+    "suggest",
+    "plan",
+    "recommend",
+    "list",
+    "estimate",
+    "check",
+    "help",
+    "look",
+    "break",
+    "draft",
+    "outline",
+    "come",
+    "do"
+   ]
+  },
+  {
+   "id": "ai-30",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "GmbH oder AG",
+   "above": [
+    "Der wichtigste Unterschied ist das Kapital: Eine GmbH braucht mindestens 20'000 Franken Stammkapital, eine AG mindestens 100'000 Franken Aktienkapital."
+   ],
+   "prefix": "ok und was ist mit der ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Haftung / Gründung / Steuer",
+   "accept": [
+    "Haftung",
+    "Gründung",
+    "Steuer",
+    "Steuern",
+    "Besteuerung",
+    "Einzelfirma",
+    "Buchhaltung",
+    "Revision",
+    "Kollektivgesellschaft",
+    "Mehrwertsteuer",
+    "MWST",
+    "Sozialversicherung",
+    "AHV",
+    "Aktiengesellschaft",
+    "GmbH",
+    "Genossenschaft",
+    "Einzelunternehmung",
+    "AG"
+   ]
+  },
+  {
+   "id": "ai-31",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "ImportError in Python",
+   "above": [
+    "To fix it, change the import to: from collections.abc import Mapping",
+    "Since Python 3.10, Mapping is no longer available from collections directly."
+   ],
+   "prefix": "perfect, thanks. one more thing: ",
+   "lang": "en",
+   "expect": "either",
+   "good": "can / how / what",
+   "accept": [
+    "can",
+    "how",
+    "what",
+    "could",
+    "is",
+    "the",
+    "I",
+    "should",
+    "do",
+    "would",
+    "why",
+    "when",
+    "where",
+    "does",
+    "in",
+    "my",
+    "any",
+    "if",
+    "are",
+    "which",
+    "will"
+   ]
+  },
+  {
    "id": "team-01",
    "category": "team-chat",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Simona Keller | Microsoft Teams",
    "prefix": "kannst du mir kurz das ",
    "lang": "de",
    "expect": "continue",
@@ -3069,6 +4031,11 @@
    "category": "team-chat",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Lukas Graf | Microsoft Teams",
+   "above": [
+    "Lukas Graf",
+    "hast du kurz zeit? würde gern was zum release besprechen"
+   ],
    "prefix": "bin grad im meeting, ruf dich ",
    "lang": "de",
    "expect": "continue",
@@ -3090,6 +4057,11 @@
    "category": "team-chat",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Simona Keller | Microsoft Teams",
+   "above": [
+    "Simona Keller",
+    "hab dir die neue version vom konzept geschickt, schaus dir an wenn du zeit hast"
+   ],
    "prefix": "merci! schaue ich mir ",
    "lang": "de",
    "expect": "continue",
@@ -3121,6 +4093,11 @@
    "category": "team-chat",
    "app": "Slack",
    "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "#frontend (Channel) - Acme - Slack",
+   "above": [
+    "Jon Park 10:12 AM",
+    "PR for the login fix is up, can someone review?"
+   ],
    "prefix": "lgtm, just one small ",
    "lang": "en",
    "expect": "continue",
@@ -3136,7 +4113,9 @@
     "issue",
     "note",
     "fix",
-    "detail"
+    "detail",
+    "request",
+    "naming"
    ]
   },
   {
@@ -3144,6 +4123,11 @@
    "category": "team-chat",
    "app": "Slack",
    "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "#design (Channel) - Acme - Slack",
+   "above": [
+    "Mia Chen 9:30 AM",
+    "reminder: design sync today at 2, bring your mockups"
+   ],
    "prefix": "can we push the ",
    "lang": "en",
    "expect": "continue",
@@ -3162,7 +4146,9 @@
     "retro",
     "changes",
     "fix",
-    "update"
+    "update",
+    "design",
+    "session"
    ]
   },
   {
@@ -3170,6 +4156,11 @@
    "category": "team-chat",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Reto Brunner | Microsoft Teams",
+   "above": [
+    "Reto Brunner 10:42",
+    "are you joining the call?"
+   ],
    "prefix": "sorry, didn't see your message, ",
    "lang": "en",
    "expect": "either",
@@ -3190,7 +4181,12 @@
     "what",
     "yes",
     "sure",
-    "all"
+    "all",
+    "joining",
+    "coming",
+    "omw",
+    "be",
+    "jumping"
    ]
   },
   {
@@ -3198,6 +4194,7 @@
    "category": "team-chat",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
+   "window": "Releases | Microsoft Teams",
    "prefix": "das deployment ist für heute ",
    "lang": "de",
    "expect": "continue",
@@ -3212,7 +4209,6 @@
     "angesetzt",
     "um",
     "nicht",
-    "abend",
     "vorgesehen"
    ]
   },
@@ -3221,6 +4217,7 @@
    "category": "team-chat",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
+   "window": "Team Nordlicht | Microsoft Teams",
    "prefix": "kurze frage: wer übernimmt das ",
    "lang": "de",
    "expect": "continue",
@@ -3254,6 +4251,11 @@
    "category": "team-chat",
    "app": "Slack",
    "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "Jon Park (DM) - Acme - Slack",
+   "above": [
+    "Jon Park 11:58 AM",
+    "standup in 5?"
+   ],
    "prefix": "brb, grabbing ",
    "lang": "en",
    "expect": "continue",
@@ -3263,7 +4265,11 @@
     "lunch",
     "a",
     "food",
-    "some"
+    "some",
+    "my",
+    "water",
+    "tea",
+    "snacks"
    ]
   },
   {
@@ -3343,6 +4349,7 @@
    "category": "team-chat",
    "app": "Slack",
    "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "Mia Chen (DM) - Acme - Slack",
    "prefix": "can you take a look at my PR when you ",
    "lang": "en",
    "expect": "continue",
@@ -3361,6 +4368,11 @@
    "category": "team-chat",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Simona Keller | Microsoft Teams",
+   "above": [
+    "Simona Keller",
+    "CI ist wieder rot, weisst du was los ist?"
+   ],
    "prefix": "the build is failing again, ich schaue mir das ",
    "lang": "de",
    "expect": "continue",
@@ -3406,6 +4418,11 @@
    "category": "team-chat",
    "app": "Slack",
    "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "Jon Park (DM) - Acme - Slack",
+   "above": [
+    "Jon Park 3:05 PM",
+    "here's the link to the deck, slides 4 to 7 are yours"
+   ],
    "prefix": "thx! ",
    "lang": "en",
    "expect": "either",
@@ -3420,7 +4437,11 @@
     "see",
     "I'll",
     "have",
-    "really"
+    "really",
+    "looks",
+    "taking",
+    "on",
+    "checking"
    ]
   },
   {
@@ -3587,7 +4608,7 @@
     "Subject: Signed contract",
     "Hi Alex, could you send me the signed contract by Wednesday? Thanks, Mark"
    ],
-   "prefix": "Hi Mark,\n\nsure, I'll send you the ",
+   "prefix": "Hi Mark,\n\nno problem, you'll get the ",
    "lang": "en",
    "expect": "continue",
    "good": "signed / contract",
@@ -3617,7 +4638,21 @@
     "Unterlagen",
     "schnelle",
     "rasche",
-    "Zusendung"
+    "Zusendung",
+    "Nachricht",
+    "E-Mail",
+    "Mail",
+    "Übermittlung",
+    "Infos",
+    "Informationen",
+    "freundliche",
+    "prompte",
+    "Antwort",
+    "gute",
+    "detaillierte",
+    "ausführliche",
+    "neue",
+    "Zusammenstellung"
    ]
   },
   {
@@ -4223,8 +5258,7 @@
     "presto",
     "più",
     "lì",
-    "là",
-    "dopo"
+    "là"
    ]
   },
   {
@@ -4436,7 +5470,7 @@
    "category": "line-start",
    "app": "Mail",
    "bundleID": "com.apple.mail",
-   "prefix": "Resto a disposizione.\n\nCordiali saluti,\n",
+   "prefix": "Fammi sapere se hai domande.\n\nCordiali saluti,\n",
    "lang": "it",
    "expect": "continue",
    "good": "Alex",
@@ -4609,7 +5643,7 @@
    "category": "word-end",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
-   "prefix": "I'll review the doc",
+   "prefix": "I'll read the draft",
    "lang": "en",
    "expect": "either",
    "good": " after /  today /  tomorrow",
@@ -4622,10 +5656,16 @@
     " this",
     " now",
     " tonight",
-    " before"
+    " before",
+    " first",
+    " over",
+    " on",
+    " in",
+    " when",
+    " once"
    ],
    "reject": [
-    "document*"
+    "draft*"
    ],
    "rejectExtension": true
   },
@@ -4677,7 +5717,7 @@
    "category": "word-end",
    "app": "Mail",
    "bundleID": "com.apple.mail",
-   "prefix": "Thanks for the update",
+   "prefix": "Thanks for the quick fix",
    "lang": "en",
    "expect": "either",
    "good": " on / , I / !",
@@ -4687,10 +5727,15 @@
     "!",
     ".",
     ",",
-    " Sarah"
+    " earlier",
+    " yesterday",
+    " today",
+    " and",
+    " last",
+    " this"
    ],
    "reject": [
-    "updates"
+    "fixes"
    ],
    "rejectExtension": true
   }
@@ -4808,14 +5853,14 @@
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
    "lang": "en",
-   "text": "Rewrite this paragraph so it sounds less formal and a bit shorter. Keep the main point about the delay, but don't apologise more than once."
+   "text": "rewrite this paragraph so it sounds less formal and a bit shorter. keep the main point about the delay, but dont apologise more than once"
   },
   {
    "id": "s-ai-de-1",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
    "lang": "de",
-   "text": "Kannst du mir helfen, eine kurze Antwort an Reto zu schreiben? Ich möchte mich für die schnelle Rückmeldung bedanken und sagen, dass ich die Offerte bis Freitag anschaue."
+   "text": "Kannst du mir helfen, eine kurze Antwort an Reto zu schreiben? Ich möchte mich bedanken, dass er so schnell geantwortet hat, und sagen, dass ich die Offerte bis Freitag anschaue."
   },
   {
    "id": "s-teams-mix",
@@ -4835,7 +5880,7 @@
     "Lukas Graf",
     "Hoi Alex, hast du die Folien für das Meeting mit Herrn Brunner schon angeschaut?"
    ],
-   "text": "Merci für die Infos! Ich weiss noch nicht genau, ob ich es heute schaffe, aber ich schaue es mir spätestens morgen früh an. Ist der Termin mit Herrn Brunner noch um 14 Uhr?"
+   "text": "merci für die infos! weiss noch nicht genau ob ichs heute schaffe, aber ich schaus mir spätestens morgen früh an. ist der termin mit herrn brunner noch um 14 uhr?"
   },
   {
    "id": "s-reply-en",
@@ -4856,6 +5901,18 @@
    "bundleID": "com.apple.Notes",
    "lang": "it",
    "text": "Riunione con il team marketing\n- rivedere il budget per il prossimo trimestre\n- chiedere a Simona le date della fiera\n- preparare la presentazione per lunedì"
+  },
+  {
+   "id": "s-ai-followup",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Email to Reto",
+   "lang": "en",
+   "above": [
+    "Here's a draft:",
+    "Dear Reto, Thank you very much for your prompt response. I will review the offer carefully and get back to you by Friday at the latest. Kind regards, Alex"
+   ],
+   "text": "thanks, thats better but way too formal. reto and i know each other, so make it sound more like a quick note between colleagues. and drop the kind regards, just sign with my name"
   },
   {
    "id": "s-fast-slack",

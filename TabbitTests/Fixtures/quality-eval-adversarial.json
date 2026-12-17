@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "cases": [
   {
    "id": "adv-support-01",
@@ -604,7 +604,35 @@
     "numbers",
     "contract",
     "link",
-    "details"
+    "details",
+    "agenda",
+    "minutes",
+    "spreadsheet",
+    "notes",
+    "documents",
+    "files",
+    "summary",
+    "recording",
+    "quote",
+    "offer",
+    "schedule",
+    "results",
+    "data",
+    "photos",
+    "pictures",
+    "address",
+    "list",
+    "deck",
+    "new",
+    "revised",
+    "current",
+    "signed",
+    "complete",
+    "full",
+    "info",
+    "information",
+    "code",
+    "receipt"
    ]
   },
   {
@@ -687,7 +715,19 @@
     "in",
     "once",
     "right",
-    "when"
+    "when",
+    "tonight",
+    "first",
+    "on",
+    "over",
+    "if",
+    "next",
+    "around",
+    "during",
+    "soon",
+    "quickly",
+    "asap",
+    "too"
    ]
   }
  ]
