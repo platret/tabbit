@@ -312,7 +312,8 @@ final class EngineCompletionTests: XCTestCase {
         XCTAssertEqual(request.suffix, "")
         XCTAssertEqual(request.maxWords, 4)
         XCTAssertEqual(request.appName, "TextEdit")
-        XCTAssertEqual(h.presenter.events, [.show("me"), .update("me is"), .update("me is Alex.")])
+        // "me" alone only finishes the typed word, by too little: it shows once the next word is in.
+        XCTAssertEqual(h.presenter.events, [.show("me is"), .update("me is Alex.")])
         XCTAssertEqual(h.stats.typedWords, [1], "\"My\" was typed by the user")
 
         XCTAssertEqual(h.press(EngineHarness.tab), .swallow)
@@ -444,7 +445,7 @@ final class EngineCompletionTests: XCTestCase {
     }
 
     func testRequestWaitsUntilTheFieldShowsTheKeystroke() async {
-        let h = EngineHarness(replies: [["me"]])
+        let h = EngineHarness(replies: [["me is"]])
         h.type("My n")
         _ = h.monitor.onKey?(KeyStroke(keyCode: 0, characters: "a", modifiers: [], isRepeat: false))
         try? await Task.sleep(for: .milliseconds(4))

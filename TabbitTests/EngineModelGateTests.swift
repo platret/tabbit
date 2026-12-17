@@ -109,13 +109,13 @@ final class EngineModelGateTests: XCTestCase {
     func testAHalfTypedWordMustBeFinishedIntoARealOne() async {
         let typed = LanguageSamples.english + " I will be out of the of"
         let known: Set<String> = ["office", "of", "the", "out", "be", "will", "i"]
-        let made = EngineHarness(replies: [["ft"]], knownWords: known)
+        let made = EngineHarness(replies: [["fice"]], knownWords: known)
         made.focus.before = typed
         made.type("f")
         await made.waitUntil("asked") { made.backend.requests.count == 1 }
         XCTAssertEqual(made.backend.requests[0].language, .english)
         await made.settle()
-        XCTAssertFalse(made.presenter.isVisible, "\"offft\" is no word")
+        XCTAssertFalse(made.presenter.isVisible, "\"offfice\" is no word")
 
         let real = EngineHarness(replies: [["ice"]], knownWords: known)
         real.focus.before = typed
@@ -169,9 +169,9 @@ final class EngineWordCheckTests: XCTestCase {
     }
 
     func testTabbitIsAWord() async {
-        let h = harness(["it"], known: [])
-        let text = await shown(h, typing: "I love Tabb")
-        XCTAssertEqual(text, "it")
+        let h = harness(["bit"], known: [])
+        let text = await shown(h, typing: "I love Tab")
+        XCTAssertEqual(text, "bit")
     }
 
     func testAChatReplyThatFinishesTheTypedWordIsJoinedToIt() async {

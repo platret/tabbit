@@ -524,15 +524,18 @@ final class InferenceLocalServerTests: XCTestCase {
             _ = monitor.onKey?(KeyStroke(keyCode: 0, characters: String(character), modifiers: [], isRepeat: false))
             focus.before += String(character)
         }
+        func latestText() -> String? {
+            switch presenter.events.last {
+            case .show(let text)?, .update(let text)?: return text
+            default: return nil
+            }
+        }
         let deadline = Date().addingTimeInterval(3)
-        while !presenter.events.contains(where: { $0 == .show("me") || $0 == .update("me is Alex.") }), Date() < deadline {
+        while latestText() != "me is Alex.", Date() < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
-        while presenter.events.last != .update("me is Alex."), Date() < deadline {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        XCTAssertEqual(presenter.events.last, .update("me is Alex."))
-        XCTAssertTrue(presenter.events.contains(.show("me")))
+        XCTAssertEqual(latestText(), "me is Alex.")
+        XCTAssertFalse(presenter.events.contains(.show("me")), "\"me\" alone only finishes the typed word, by too little")
         let lastPrompt = try XCTUnwrap(transport.requestBody(transport.requests.count - 1)["prompt"] as? String)
         XCTAssertTrue(lastPrompt.hasSuffix("Text:\nMy na"), "the typed text ends the raw prompt")
         XCTAssertTrue(lastPrompt.hasPrefix("A person is writing the text below in TextEdit."), "the same header as the built-in model")

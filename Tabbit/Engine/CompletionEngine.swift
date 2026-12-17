@@ -766,6 +766,10 @@ final class CompletionEngine {
         var suggestionID: UUID?
         /// A chat model's reply that finishes the typed word but came with a space ("invo" + " ice.") loses it.
         var joinsTypedWord = false
+        /// The first word is checked once, as it comes in: the words streamed after it never change it.
+        var checkedFirstWord = false
+        /// The text so far only finishes the typed word, by too little to show (`ValueFloor`).
+        var isBelowFloor = false
         do {
             for try await piece in backend.complete(request) {
                 guard isCurrent(generation) else { return }
@@ -776,7 +780,7 @@ final class CompletionEngine {
                 var text = cleaned.text
                 // Only Apple Intelligence answers as a chat (`ReplyJoiner`); the other backends continue the text and
                 // finish the typed word themselves.
-                if suggestionID == nil, backend.kind == .apple {
+                if !checkedFirstWord, backend.kind == .apple {
                     switch chatWordJoin(text, request: request) {
                     case .keep: break
                     case .join: joinsTypedWord = true
@@ -786,16 +790,22 @@ final class CompletionEngine {
                     }
                 }
                 if joinsTypedWord { text = String(text.drop(while: \.isWhitespace)) }
-                if let suggestionID {
-                    guard active?.id == suggestionID else { return }
-                    extendActiveSuggestion(to: text)
-                } else {
+                if !checkedFirstWord {
                     guard finishesARealWord(text, request: request) else {
                         logger.debug("No suggestion: it would not finish the typed word into a known one")
                         return
                     }
+                    checkedFirstWord = true
+                }
+                if let suggestionID {
+                    guard active?.id == suggestionID else { return }
+                    extendActiveSuggestion(to: text)
+                } else if ValueFloor.isWorthShowing(spelled(text), after: request.prefix) {
                     guard let shownID = showCompletion(text, requestedFor: field) else { return }
                     suggestionID = shownID
+                } else {
+                    // Not shown yet, so nothing flashes: it may still grow past the floor as the next word comes in.
+                    isBelowFloor = true
                 }
                 if cleaned.isFinal { break }
             }
@@ -803,6 +813,9 @@ final class CompletionEngine {
             return
         } catch {
             logger.error("Completion failed: \(error.localizedDescription)")
+        }
+        if suggestionID == nil, isBelowFloor, isCurrent(generation) {
+            logger.debug("No suggestion: it only finishes the typed word, by too little")
         }
         guard isCurrent(generation), let suggestionID, active?.id == suggestionID else { return }
         recordShownIfNeeded()
