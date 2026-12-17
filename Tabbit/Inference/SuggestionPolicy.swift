@@ -20,6 +20,9 @@ struct CaretPosition: Equatable, Sendable {
         /// Right after a letter or digit, and the model chose to start a new word (the typed word was complete).
         /// Only known once the model's first piece is in.
         case afterWord
+        /// Right after a word known to be finished: the end of a suggestion the user just used up
+        /// (`CompletionRequest.typedWordIsComplete`). The suggestion has to start a new word.
+        case afterCompleteWord
         /// After a space (or other punctuation) in the middle of a sentence.
         case afterSpace
         /// After ", ", "; ", ": " or a dash.
@@ -37,10 +40,12 @@ struct CaretPosition: Equatable, Sendable {
     static let sentenceEnders: Set<Character> = [".", "!", "?", "…", "。", "！", "？"]
     static let clauseMarks: Set<Character> = [",", ";", ":", "—", "–"]
 
-    static func classify(prefix: String, suffix: String) -> CaretPosition {
+    /// `typedWordIsComplete`: the word before the caret is known to be finished (`CompletionRequest.typedWordIsComplete`).
+    static func classify(prefix: String, suffix: String, typedWordIsComplete: Bool = false) -> CaretPosition {
         let midLine = suffix.prefix { !$0.isNewline }.contains { $0.isLetter || $0.isNumber }
         guard let last = prefix.last else { return CaretPosition(kind: .sentenceStart, midLine: midLine) }
         if PromptBuilder.isWordCharacter(last) {
+            if typedWordIsComplete { return CaretPosition(kind: .afterCompleteWord, midLine: midLine) }
             let opening = wordCount(prefix: prefix, suffix: suffix, upTo: 2) < 2
             return CaretPosition(kind: .midWord, midLine: midLine, openingWord: opening)
         }
@@ -77,6 +82,10 @@ struct SuggestionPolicy {
         // about half the time.
         var midWord: Float = 0.50
         var afterWord: Float = 0.90
+        /// Below `afterWord`: the word before is known to be finished, and no forced healing token is multiplied in.
+        /// Kept well above `afterSpace`: in the shadow evaluation, the word after a used-up suggestion was right 11 of
+        /// 13 times at 0.85, but only 19 of 32 at 0.65.
+        var afterCompleteWord: Float = 0.85
         var afterSpace: Float = 0.65
         var afterClause: Float = 0.80
         var sentenceStart: Float = 0.90
@@ -120,6 +129,7 @@ struct SuggestionPolicy {
             switch kind {
             case .midWord: return midWord
             case .afterWord: return afterWord
+            case .afterCompleteWord: return afterCompleteWord
             case .afterSpace: return afterSpace
             case .afterClause: return afterClause
             case .sentenceStart: return sentenceStart
@@ -319,7 +329,8 @@ struct SuggestionGuard {
         prefixGrams = Self.fourGrams(typedWords)
         prefixGrams3 = Self.grams(Array(typedWords.suffix(40)), length: 3)
         checksNames = request.language == nil || request.language == .english || request.language == .french
-        let endsInWord = request.prefix.last.map(PromptBuilder.isWordCharacter) ?? false
+        // A word known to be finished counts as typed, like one with a space after it.
+        let endsInWord = !request.typedWordIsComplete && (request.prefix.last.map(PromptBuilder.isWordCharacter) ?? false)
         lastTypedWord = endsInWord ? nil : prefixWords.last
         lastTypedWordAsWritten = endsInWord ? nil : tail.split(whereSeparator: \.isWhitespace).last.map(String.init)
         writerNameWords = Set(Self.words(request.writerName).filter { $0.count >= 2 })

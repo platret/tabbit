@@ -240,6 +240,11 @@ struct CompletionRequest {
     /// word checks do not cut them. Never put into a prompt or sent anywhere: `PromptBuilder` and
     /// `ChatCompletionAdapter` must not read it.
     var ownFacts: [String] = []
+    /// The word right before the caret is finished: it ends a suggestion the user just used up (accepted, or typed
+    /// through to its end), and the model only ever suggests whole words. Set by `CompletionEngine` for the request it
+    /// chains after that, never for text the user typed on their own. The prompt then ends on the word instead of
+    /// having the model write it again, and the suggestion has to start a new word (`CaretPosition.Kind.afterCompleteWord`).
+    var typedWordIsComplete = false
 }
 
 // MARK: - Blocklist

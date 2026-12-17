@@ -38,7 +38,8 @@ struct PromptBuilder {
 
     func completionPrompt(for request: CompletionRequest) -> CompletionPrompt {
         let window = Self.visibleWindow(of: request.prefix, maxCharacters: maxPrefixCharacters, stride: windowStride)
-        let (body, healing) = Self.splitHealingTail(window, maxCharacters: maxHealingCharacters)
+        let (body, healing) = Self.splitHealingTail(window, maxCharacters: maxHealingCharacters,
+                                                    wordIsComplete: request.typedWordIsComplete)
         return CompletionPrompt(header: header(for: request, typedWindow: window), body: String(body), healing: String(healing))
     }
 
@@ -154,8 +155,11 @@ struct PromptBuilder {
     /// - trailing spaces (`"I will "` → `"I will"` + `" "`), because a prompt that ends in a lone space
     ///   tokenizes unlike anything the model saw in training;
     /// - a trailing word, with the space before it (`"move the mee"` → `"move the"` + `" mee"`), so the model
-    ///   can finish the word with its natural tokens.
-    static func splitHealingTail(_ text: Substring, maxCharacters: Int) -> (body: Substring, healing: Substring) {
+    ///   can finish the word with its natural tokens. Not a word known to be finished (`wordIsComplete`, see
+    ///   `CompletionRequest.typedWordIsComplete`): the prompt ends on it, so it is neither written again nor counted
+    ///   against the next word.
+    static func splitHealingTail(_ text: Substring, maxCharacters: Int,
+                                 wordIsComplete: Bool = false) -> (body: Substring, healing: Substring) {
         let horizontalSpace: (Character) -> Bool = { $0 == " " || $0 == "\t" }
 
         if let last = text.last, horizontalSpace(last) {
@@ -163,7 +167,7 @@ struct PromptBuilder {
             return (text[..<start], text[start...])
         }
 
-        guard let last = text.last, isWordCharacter(last) else { return (text, "") }
+        guard !wordIsComplete, let last = text.last, isWordCharacter(last) else { return (text, "") }
         var start = text.endIndex
         while start > text.startIndex, isWordCharacter(text[text.index(before: start)]) {
             start = text.index(before: start)

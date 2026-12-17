@@ -10,23 +10,28 @@ import Foundation
 /// - anything else is new words and gets a space if the text does not end with one.
 ///
 /// The model cannot tell whether a last word like "to" is finished, so `"to"` + `"tomorrow"` reads as a
-/// completion. Plain continuation with token healing (`LlamaBackend`) does not have this ambiguity.
+/// completion. Plain continuation with token healing (`LlamaBackend`) does not have this ambiguity. When the last word
+/// is known to be finished (`wordIsComplete`), an echo has to end where a word ends, so `"to"` + `"tomorrow"` is the
+/// new word `" tomorrow"`.
 struct ReplyJoiner {
     private let typed: String
     private let endsInWord: Bool
+    private let wordIsComplete: Bool
     /// Endings of the typed text at word boundaries, longest first: what a model may echo before continuing.
     private let echoes: [Substring]
 
-    init(typed: String) {
+    /// `wordIsComplete`: the typed text ends on a finished word (`CompletionRequest.typedWordIsComplete`).
+    init(typed: String, wordIsComplete: Bool = false) {
         self.typed = typed
         endsInWord = typed.last.map(PromptBuilder.isWordCharacter) ?? false
+        self.wordIsComplete = wordIsComplete
         echoes = Self.wordEndings(of: typed, maxCharacters: 120)
     }
 
     /// The text to insert at the caret for the reply received so far, or nil while that cannot be decided yet.
     func continuation(from reply: String) -> String? {
         let reply = Substring(reply).drop(while: \.isWhitespace)
-        if let echo = echoes.first(where: { reply.hasPrefix($0) }) {
+        if let echo = echoes.first(where: { reply.hasPrefix($0) && !(wordIsComplete && Self.runsOn(reply, after: $0)) }) {
             let rest = reply.dropFirst(echo.count)
             if endsInWord, let next = rest.first, PromptBuilder.isWordCharacter(next) {
                 return String(rest)
@@ -37,6 +42,11 @@ struct ReplyJoiner {
             return nil
         }
         return Self.joining(reply, after: typed)
+    }
+
+    /// The reply goes on with a letter or digit right after `echo`: the echo is the start of a longer word.
+    private static func runsOn(_ reply: Substring, after echo: Substring) -> Bool {
+        reply.dropFirst(echo.count).first.map(PromptBuilder.isWordCharacter) ?? false
     }
 
     /// New words need a space unless the text ends with one or the reply starts with punctuation.
@@ -72,7 +82,7 @@ struct ChatCompletionAdapter {
     private var visible = ""
 
     init(request: CompletionRequest, typedText: String) {
-        joiner = ReplyJoiner(typed: typedText)
+        joiner = ReplyJoiner(typed: typedText, wordIsComplete: request.typedWordIsComplete)
         echo = InstructionEcho(typed: typedText)
         // No token scores here: only the structural and content rules apply.
         filter = ContinuationFilter(request: request)

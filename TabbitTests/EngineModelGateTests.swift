@@ -22,6 +22,23 @@ final class RequestGateModelTests: XCTestCase {
         XCTAssertEqual(RequestGate.modelRejection(prefix: "the ", suffix: "\nis down again"), .tooShort, "only on the same line")
     }
 
+    func testAFinishedFirstWordIsTooShort() {
+        XCTAssertEqual(RequestGate.modelRejection(prefix: "Hello", typedWordIsComplete: true), .tooShort,
+                       "nothing left to finish, and one word says too little")
+        XCTAssertNil(RequestGate.modelRejection(prefix: "Hi there", typedWordIsComplete: true))
+    }
+
+    func testOnlyAWholeUsedUpSuggestionEndsOnAFinishedWord() {
+        XCTAssertTrue(TextRules.endsWithFinishedWord("Can we move the meeting", suggestion: "eting"))
+        XCTAssertTrue(TextRules.endsWithFinishedWord("Can we move the meeting", suggestion: " the meeting"))
+        XCTAssertTrue(TextRules.endsWithFinishedWord("I don\u{2019}t", suggestion: "'t"), "smart quotes fold")
+        XCTAssertFalse(TextRules.endsWithFinishedWord("Can we move the meetings", suggestion: "eting"),
+                       "the field went on after the suggestion")
+        XCTAssertFalse(TextRules.endsWithFinishedWord("My name is Alex,", suggestion: " is Alex,"), "no word at the caret")
+        XCTAssertFalse(TextRules.endsWithFinishedWord("明天开会", suggestion: "开会"), "no word ends in a script without spaces")
+        XCTAssertFalse(TextRules.endsWithFinishedWord("Can we move the meeting", suggestion: ""))
+    }
+
     func testTheFirstWordMayOnlyBeFinished() {
         var finishing = ContinuationFilter(request: Self.request("Tha"))
         XCTAssertEqual(finishing.feed("nks for").text, "nks")
@@ -225,5 +242,95 @@ final class EngineWordCheckTests: XCTestCase {
         let h = harness([" Is", " correct"], known: ["num", "numis"], chat: true)
         let text = await shown(h, typing: "Can you check the num")
         XCTAssertEqual(text, " Is", "\"numIs\" is no word")
+    }
+}
+
+/// The request chained after a used-up suggestion says the word before the caret is finished
+/// (`CompletionRequest.typedWordIsComplete`); a request for text the user typed never does.
+@MainActor
+final class EngineFinishedWordTests: XCTestCase {
+    func testAcceptingTheWholeSuggestionMarksTheChainedRequest() async {
+        let h = EngineHarness(replies: [["me is"], [" Alex"]])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
+        await h.waitUntil("chained") { h.backend.requests.count == 2 }
+        XCTAssertFalse(h.backend.requests[0].typedWordIsComplete, "typed by the user")
+        XCTAssertEqual(h.backend.requests[1].prefix, "My name is")
+        XCTAssertTrue(h.backend.requests[1].typedWordIsComplete, "\"is\" ended the suggestion")
+    }
+
+    func testTabbingThroughTheWholeSuggestionMarksTheChainedRequest() async {
+        let h = EngineHarness(replies: [["me is"], []])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.tab), .swallow)
+        await h.waitUntil("the rest follows the caret") { h.presenter.events.last == .update(" is") }
+        XCTAssertEqual(h.backend.requests.count, 1)
+        XCTAssertEqual(h.press(EngineHarness.tab), .swallow)
+        await h.waitUntil("chained") { h.backend.requests.count == 2 }
+        XCTAssertEqual(h.backend.requests[1].prefix, "My name is")
+        XCTAssertTrue(h.backend.requests[1].typedWordIsComplete)
+    }
+
+    func testTypingThroughToTheEndMarksTheChainedRequest() async {
+        let h = EngineHarness(replies: [["me is"], []])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.type("me is"), Array(repeating: .passThrough, count: 5))
+        await h.waitUntil("chained") { h.backend.requests.count == 2 }
+        XCTAssertEqual(h.backend.requests[1].prefix, "My name is")
+        XCTAssertTrue(h.backend.requests[1].typedWordIsComplete)
+    }
+
+    func testTextTheUserTypesIsNeverMarked() async {
+        let h = EngineHarness(replies: [["me is"], [], []])
+        h.type("Thanks for the meeting")
+        await h.waitUntil("asked") { !h.backend.requests.isEmpty }
+        XCTAssertTrue(h.backend.requests.allSatisfy { !$0.typedWordIsComplete }, "a word the user typed may go on")
+
+        let chained = EngineHarness(replies: [["me is"], [], []])
+        chained.type("My na")
+        await chained.waitUntil("shown") { chained.presenter.isVisible }
+        XCTAssertEqual(chained.press(EngineHarness.grave), .swallow)
+        await chained.waitUntil("chained") { chained.backend.requests.count == 2 }
+        chained.type("n")
+        await chained.waitUntil("asked again") { chained.backend.requests.count == 3 }
+        XCTAssertEqual(chained.backend.requests[2].prefix, "My name isn")
+        XCTAssertFalse(chained.backend.requests[2].typedWordIsComplete, "the user went on typing the word")
+    }
+
+    func testNoMarkWhenTheFieldNoLongerEndsWithTheSuggestion() async {
+        let h = EngineHarness(replies: [["me is"], []])
+        h.type("My na")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        h.type("me is")
+        // The app changed the text as the last key arrived (an autocorrection): it still ends with the key typed.
+        h.focus.before = "My name iss"
+        await h.waitUntil("chained") { h.backend.requests.count == 2 }
+        XCTAssertEqual(h.backend.requests[1].prefix, "My name iss")
+        XCTAssertFalse(h.backend.requests[1].typedWordIsComplete)
+    }
+
+    func testAFinishedFirstWordDoesNotAskTheModel() async {
+        let h = EngineHarness(replies: [["lo"], [" there"]], knownWords: ["hello"])
+        h.type("Hel")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
+        await h.waitUntil("accepted") { h.focus.before == "Hello" }
+        await h.settle()
+        XCTAssertEqual(h.backend.requests.count, 1, "nothing left to finish, and one word says too little")
+    }
+
+    func testAChatReplyIsNotJoinedToAFinishedWord() async {
+        let h = EngineHarness(replies: [["kubectl"], [" apply"]])
+        h.preferences.swissSpelling = false
+        h.backend.kind = .apple
+        h.type("Please run ")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
+        await h.waitUntil("the next word shows") { h.presenter.events.last == .show(" apply") }
+        XCTAssertTrue(h.backend.requests[1].typedWordIsComplete,
+                      "\"kubectl\" is no known word, but it is finished: \" apply\" is not taken for the rest of it")
     }
 }

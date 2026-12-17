@@ -38,6 +38,28 @@ final class InferenceCaretPositionTests: XCTestCase {
         XCTAssertEqual(opening.wordCap, 1, "finish the word, nothing more")
     }
 
+    func testAFinishedWordIsNoLongerMidWord() {
+        let finished = CaretPosition.classify(prefix: "Can we move the meeting", suffix: "", typedWordIsComplete: true)
+        XCTAssertEqual(finished.kind, .afterCompleteWord)
+        XCTAssertEqual(CaretPosition.classify(prefix: "Can we move the meeting", suffix: "").kind, .midWord, "typed: may go on")
+        XCTAssertFalse(CaretPosition.classify(prefix: "Hello", suffix: "", typedWordIsComplete: true).openingWord,
+                       "nothing left to finish")
+        XCTAssertTrue(CaretPosition.classify(prefix: "the meeting", suffix: " on Friday", typedWordIsComplete: true).midLine)
+        // Only a word is finished: after punctuation or a space the mark changes nothing.
+        XCTAssertEqual(CaretPosition.classify(prefix: "Hi Tom,", suffix: "", typedWordIsComplete: true).kind, .afterClause)
+        XCTAssertEqual(CaretPosition.classify(prefix: "I will ", suffix: "", typedWordIsComplete: true).kind, .afterSpace)
+
+        let defaults = SuggestionPolicy.Thresholds.default
+        XCTAssertEqual(defaults.afterCompleteWord, 0.85)
+        let policy = SuggestionPolicy(thresholds: defaults, position: finished, scored: true, userCap: 4)
+        XCTAssertEqual(policy.firstWordThreshold(startsNewWord: true), 0.85, "below the 0.90 for a word that may go on")
+        XCTAssertEqual(policy.firstWordThreshold(startsNewWord: false), 0.85, "punctuation first is judged the same")
+        XCTAssertEqual(policy.wordCap, 4)
+        let midLine = SuggestionPolicy(thresholds: defaults, position: .init(kind: .afterCompleteWord, midLine: true), scored: true, userCap: 4)
+        XCTAssertEqual(midLine.firstWordThreshold(startsNewWord: true), defaults.afterCompleteWord + defaults.midLineExtra,
+                       accuracy: 1e-6)
+    }
+
     func testPolicyCapsAndThresholdsByPosition() {
         let defaults = SuggestionPolicy.Thresholds.default
         let start = SuggestionPolicy(thresholds: defaults, position: .init(kind: .sentenceStart, midLine: false), scored: true, userCap: 6)

@@ -570,15 +570,17 @@ final class CompletionEngine {
     // MARK: Requests
 
     /// Asks for the next suggestion once the last one is used up, unless it ended a sentence: what follows ". " is a
-    /// guess, so the next suggestion waits for the next key.
+    /// guess, so the next suggestion waits for the next key. The request is told which suggestion it follows, so it
+    /// can tell that the word before the caret is finished (`CompletionRequest.typedWordIsComplete`).
     private func scheduleChainedRequest(after completion: String) {
         guard let last = completion.last, !CaretPosition.sentenceEnders.contains(last) else { return }
-        scheduleRequest()
+        scheduleRequest(usedUp: completion)
     }
 
     /// `movingFocus`: Tab or Shift-Tab passed through, so focus may be on its way to another field. The field is then
     /// read a little later (`Timing.focusSettle`), but only while About me has something to offer.
-    private func scheduleRequest(movingFocus: Bool = false) {
+    /// `usedUp`: the suggestion just accepted or typed through to its end, for the request chained after it.
+    private func scheduleRequest(movingFocus: Bool = false, usedUp: String? = nil) {
         cancelPendingWork()
         guard preferences.isActive else {
             pendingTypedWords.removeAll()
@@ -587,7 +589,9 @@ final class CompletionEngine {
         }
         let extraDelay: Duration = movingFocus && AboutMeFacts(preferences: preferences).hasAny ? timing.focusSettle : .zero
         let generation = generation
-        requestTask = Task { [weak self] in await self?.runRequest(generation: generation, extraDelay: extraDelay) }
+        requestTask = Task { [weak self] in
+            await self?.runRequest(generation: generation, extraDelay: extraDelay, usedUp: usedUp)
+        }
     }
 
     private func cancelPendingWork() {
@@ -600,7 +604,7 @@ final class CompletionEngine {
         generation == self.generation && !Task.isCancelled
     }
 
-    private func runRequest(generation: Int, extraDelay: Duration = .zero) async {
+    private func runRequest(generation: Int, extraDelay: Duration = .zero, usedUp: String? = nil) async {
         let delay = timing.settle + .milliseconds(max(0, preferences.triggerDelayMs)) + extraDelay
         guard await pause(delay), isCurrent(generation) else { return }
 
@@ -664,12 +668,15 @@ final class CompletionEngine {
         flushSentences()
         // A learned phrase is known for sure: offer it at once, even with no model loaded.
         if showPhrase(for: field) { return }
+        // Right after a used-up suggestion, the word it ends on is finished: the model wrote it whole. Only while the
+        // field still ends with that suggestion, so never for text the user typed on their own.
+        let typedWordIsComplete = usedUp.map { TextRules.endsWithFinishedWord(field.textBeforeCaret, suggestion: $0) } ?? false
         // Where the model mostly guesses (a line start, finished text, a single word), it is not asked.
-        if let rejection = RequestGate.modelRejection(for: field) {
+        if let rejection = RequestGate.modelRejection(for: field, typedWordIsComplete: typedWordIsComplete) {
             logger.debug("No model suggestion: \(rejection.rawValue, privacy: .public)")
             return
         }
-        await streamCompletion(for: field, generation: generation)
+        await streamCompletion(for: field, generation: generation, typedWordIsComplete: typedWordIsComplete)
     }
 
     /// The rest of the learned phrase the user is typing, through the same path as a model's suggestion (so the
@@ -744,7 +751,7 @@ final class CompletionEngine {
         stats.recordTypoOffered(app: field.appName)
     }
 
-    private func streamCompletion(for field: FieldSnapshot, generation: Int) async {
+    private func streamCompletion(for field: FieldSnapshot, generation: Int, typedWordIsComplete: Bool = false) async {
         guard let backend = backend(), backend.isReady else {
             logger.debug("No suggestion: no model is ready")
             return
@@ -760,6 +767,7 @@ final class CompletionEngine {
         )
         request.language = languageDetector.language(for: field)
         request.swissSpelling = preferences.swissSpelling
+        request.typedWordIsComplete = typedWordIsComplete
         // Only for the content rules: the details never go into a prompt.
         request.ownFacts = AboutMeFacts(preferences: preferences).guardExemptions
         var raw = ""
@@ -775,8 +783,8 @@ final class CompletionEngine {
                 }
                 var text = cleaned.text
                 // Only Apple Intelligence answers as a chat (`ReplyJoiner`); the other backends continue the text and
-                // finish the typed word themselves.
-                if suggestionID == nil, backend.kind == .apple {
+                // finish the typed word themselves. A finished word is not joined to the reply's first word.
+                if suggestionID == nil, backend.kind == .apple, !request.typedWordIsComplete {
                     switch chatWordJoin(text, request: request) {
                     case .keep: break
                     case .join: joinsTypedWord = true

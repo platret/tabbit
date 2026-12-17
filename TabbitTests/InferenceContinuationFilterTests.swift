@@ -272,3 +272,43 @@ extension InferenceContinuationFilterTests {
         XCTAssertEqual(number.feed(".", score: score(0.99)).text, "", "\"3.\" may still become \"3.5\"")
     }
 }
+
+/// The request chained after a used-up suggestion: the word before the caret is finished (`typedWordIsComplete`).
+extension InferenceContinuationFilterTests {
+    private func finished(_ prefix: String, suffix: String = "") -> CompletionRequest {
+        var finished = request(prefix, suffix: suffix)
+        finished.typedWordIsComplete = true
+        return finished
+    }
+
+    func testAfterAFinishedWordTheNextWordNeedsLessThanAfterATypedOne() {
+        let pieces: [(String, Float)] = [(" tomorrow", 0.87), (".", 0.99)]
+        XCTAssertEqual(scored(pieces, finished("See you at the meeting")), " tomorrow.", "0.86 reaches the 0.85 needed")
+        XCTAssertEqual(scored([(" tomorrow", 0.84), (".", 0.99)], finished("See you at the meeting")), "", "0.83 does not")
+        // Typed by the user, the same word is healed: the forced " meeting" counts too, and a new word needs 0.90.
+        XCTAssertEqual(scored([("", 0.95)] + pieces, request("See you at the meeting"), healing: " meeting"), "")
+    }
+
+    func testAFinishedWordIsNeverLengthened() {
+        var filter = ContinuationFilter(request: finished("Thanks for the meeting"), scored: true)
+        XCTAssertEqual(filter.feed("s", score: score(0.99)), ContinuationFilter.Output(text: "", isFinished: true),
+                       "decided at the first letter")
+        XCTAssertEqual(filter.stopReason, .notShown)
+        XCTAssertEqual(scored([("-", 0.99), ("up", 0.99), (" call", 0.99)], finished("Let's set up a follow")), "")
+        XCTAssertEqual(unscored(["s for", " the", " notes"], finished("Thanks for the meeting")), "", "without scores too")
+        XCTAssertEqual(scored([("s", 0.99), (" for", 0.99)], request("Thanks for the meeting")), "s for",
+                       "a word the user typed may go on")
+    }
+
+    func testPunctuationAndNewWordsMayFollowAFinishedWord() {
+        XCTAssertEqual(scored([(",", 0.95), (" then", 0.95), (".", 0.99)], finished("See you at the meeting")), ", then.")
+        XCTAssertEqual(unscored([" with", " the", " team"], finished("Can we move the meeting")), " with the team")
+    }
+
+    func testTheContentRulesSeeTheFinishedWord() {
+        XCTAssertEqual(scored([(" meeting", 0.99), (" today", 0.99)], finished("Can we move the meeting")), "",
+                       "a repeat of the word before")
+        XCTAssertEqual(scored([(" Alex", 0.95), (".", 0.99)], finished("Hi Sam, this is")), " Alex.",
+                       "the writer's name after \"this is\", as when typed with a space")
+    }
+}

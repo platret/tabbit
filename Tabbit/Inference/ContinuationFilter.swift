@@ -11,7 +11,8 @@ import Foundation
 ///   caret is, later words have to stay likely; a sure word whose own punctuation is unsure is shown without it;
 /// - content (`SuggestionGuard`): placeholders, made-up numbers and names, emoji, loops, copied context.
 /// A suggestion that was cut (not finished by the model) does not end on "the", "for", "und", … (the end of the word
-/// being typed is never such a word), and a suggestion with no letter or digit in it is no suggestion. A word whose
+/// being typed is never such a word), and a suggestion with no letter or digit in it is no suggestion. Neither is one
+/// that lengthens a word known to be finished ("meeting" + "s", `CompletionRequest.typedWordIsComplete`). A word whose
 /// punctuation is still coming in ("eration" + ".") may be released before the next token. These rules only cut; they never change what the model generates.
 struct ContinuationFilter {
     struct Output: Equatable {
@@ -85,7 +86,8 @@ struct ContinuationFilter {
     /// Every rule. `scored`: the backend feeds a `TokenScore` with each piece (llama.cpp); without scores the
     /// confidence rules are skipped and the suggestion is kept shorter.
     init(request: CompletionRequest, healing: String = "", thresholds: SuggestionPolicy.Thresholds = .default, scored: Bool = false) {
-        let position = CaretPosition.classify(prefix: request.prefix, suffix: request.suffix)
+        let position = CaretPosition.classify(prefix: request.prefix, suffix: request.suffix,
+                                              typedWordIsComplete: request.typedWordIsComplete)
         let policy = SuggestionPolicy(thresholds: thresholds, position: position, scored: scored, userCap: request.maxWords)
         self.policy = policy
         suggestionGuard = thresholds.guards.isEmpty ? nil : SuggestionGuard(request: request, rules: thresholds.guards)
@@ -146,6 +148,7 @@ struct ContinuationFilter {
         let wordOfCharacter = Self.wordIndexByCharacter(words, count: received.count)
 
         provisional = nil
+        if kept.isEmpty, extendsFinishedWord(words) { return .notShown }
         var index = kept.count
         while index < words.count {
             var word = words[index]
@@ -202,6 +205,16 @@ struct ContinuationFilter {
     private var continuesTypedWord: Bool {
         guard let policy, policy.position.kind == .midWord, let first = received.first else { return false }
         return !first.isWhitespace
+    }
+
+    /// After a word known to be finished (`CaretPosition.Kind.afterCompleteWord`), word 0 goes on from it with a letter
+    /// or digit ("meeting" + "s", "follow" + "-up"): that is no new word, and nothing is shown. Punctuation alone
+    /// ("meeting" + ",") is fine. Decided as soon as the first letter or digit comes in.
+    private func extendsFinishedWord(_ words: [Word]) -> Bool {
+        guard let policy, policy.position.kind == .afterCompleteWord, let first = received.first, !first.isWhitespace else {
+            return false
+        }
+        return received[..<(words.first?.end ?? received.count)].contains { $0.isLetter || $0.isNumber }
     }
 
     /// `endingAt`: leave out the word's tokens that start at or after this position (its trailing punctuation).

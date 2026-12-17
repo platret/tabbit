@@ -148,6 +148,21 @@ final class InferencePromptBuilderTests: XCTestCase {
         XCTAssertEqual(PromptBuilder().completionPrompt(for: request("I don't")).healing, " don't")
     }
 
+    func testAFinishedWordIsNotHealed() {
+        var finished = request("Can we move the meeting")
+        finished.typedWordIsComplete = true
+        let prompt = PromptBuilder().completionPrompt(for: finished)
+        XCTAssertTrue(prompt.text.hasSuffix("Text:\nCan we move the meeting"), "the prompt ends on the word")
+        XCTAssertEqual(prompt.healing, "", "nothing is forced, so nothing counts against the next word")
+        XCTAssertEqual(prompt.typedText, "Can we move the meeting")
+        XCTAssertEqual(PromptBuilder().completionPrompt(for: request("Can we move the meeting")).healing, " meeting",
+                       "a word the user typed may still go on")
+
+        var spaces = request("Thanks, I will ")
+        spaces.typedWordIsComplete = true
+        XCTAssertEqual(PromptBuilder().completionPrompt(for: spaces).healing, " ", "trailing spaces are still healed")
+    }
+
     // MARK: Stability for KV-cache reuse
 
     func testPromptOnlyGrowsWhileTyping() {

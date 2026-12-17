@@ -52,12 +52,13 @@ enum RequestGate {
 
     /// Spots where the model mostly guesses, so it is not asked at all. Checked after text shortcuts, typo fixes and
     /// learned phrases, which are known for sure and still work there.
-    static func modelRejection(for field: FieldSnapshot) -> GateRejection? {
-        modelRejection(prefix: field.textBeforeCaret, suffix: field.textAfterCaret)
+    static func modelRejection(for field: FieldSnapshot, typedWordIsComplete: Bool = false) -> GateRejection? {
+        modelRejection(prefix: field.textBeforeCaret, suffix: field.textAfterCaret, typedWordIsComplete: typedWordIsComplete)
     }
 
     /// `suffix`: words after the caret on the same line count towards the two words ("the | is down again").
-    nonisolated static func modelRejection(prefix: String, suffix: String = "") -> GateRejection? {
+    /// `typedWordIsComplete`: the word before the caret is finished (`CompletionRequest.typedWordIsComplete`).
+    nonisolated static func modelRejection(prefix: String, suffix: String = "", typedWordIsComplete: Bool = false) -> GateRejection? {
         let trimmed = prefix.reversed().drop { CaretPosition.isHorizontalSpace($0) }
         if let last = trimmed.first, last.isNewline { return .lineStart }
         if let last = prefix.last {
@@ -65,8 +66,9 @@ enum RequestGate {
             if last.unicodeScalars.contains(where: SuggestionGuard.isEmoji) { return .finishedText }
         }
         if CaretPosition.wordCount(prefix: prefix, suffix: suffix, upTo: 2) >= 2 { return nil }
-        // Inside the first word: the filter lets the model finish that word, and nothing more.
-        if let last = prefix.last, PromptBuilder.isWordCharacter(last) { return nil }
+        // Inside the first word: the filter lets the model finish that word, and nothing more. A finished one has
+        // nothing left to finish.
+        if !typedWordIsComplete, let last = prefix.last, PromptBuilder.isWordCharacter(last) { return nil }
         return .tooShort
     }
 }
@@ -93,6 +95,16 @@ enum TextRules {
 
     static func sameEnding(_ a: String, _ b: String) -> Bool {
         normalized(a.suffix(comparisonLength)) == normalized(b.suffix(comparisonLength))
+    }
+
+    /// `text` ends with the whole of a suggestion that was just used up, and the suggestion ends in a word: that word is
+    /// finished, since a suggestion only ever holds whole words. Not in scripts written without spaces, where nothing
+    /// marks a word's end.
+    static func endsWithFinishedWord(_ text: String, suggestion: String) -> Bool {
+        guard let last = suggestion.last, PromptBuilder.isWordCharacter(last), !WordChunker.isUnspacedScript(last) else {
+            return false
+        }
+        return self.text(text, endsWith: suggestion)
     }
 
     static func isBlank<S: StringProtocol>(_ text: S) -> Bool {

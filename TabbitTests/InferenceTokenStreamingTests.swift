@@ -119,6 +119,16 @@ final class InferenceTokenStreamingTests: XCTestCase {
         XCTAssertEqual(joined("Please ask Tim ", "Tim about it"), "about it")
     }
 
+    func testAfterAFinishedWordAnEchoMustEndWhereAWordEnds() {
+        func finished(_ typed: String, _ reply: String) -> String? {
+            ReplyJoiner(typed: typed, wordIsComplete: true).continuation(from: reply)
+        }
+        XCTAssertEqual(joined("Can we move it to", "tomorrow"), "morrow", "read as the rest of \"to\"")
+        XCTAssertEqual(finished("Can we move it to", "tomorrow"), " tomorrow", "\"to\" is finished: a new word")
+        XCTAssertEqual(finished("Can we move it to", "to Friday"), " Friday", "a whole echo is still removed")
+        XCTAssertEqual(finished("Thanks for the meeting", ", see you"), ", see you")
+    }
+
     func testReplyIsUndecidedWhileItCouldStillBeAnEcho() {
         XCTAssertNil(joined("Thanks for your email, I will", "Thanks for"))
         XCTAssertNil(joined("Thanks, I will", ""))
