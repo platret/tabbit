@@ -11,7 +11,8 @@ import os
 final class ContextService: ContextProviding {
     struct Timing {
         /// The longest `context(for:)` waits for its sources. The engine waits a little longer than this for the
-        /// answer (`CompletionEngine.Timing.contextTimeout`), so the time-boxed answer is never lost to a tie.
+        /// answer (`CompletionEngine.Timing.contextTimeout`), so the time-boxed answer is rarely lost to a tie: only
+        /// when the main thread is held up for longer than the margin right then. The next request gets it anyway.
         var budget: Duration = .milliseconds(120)
         var pageTextLifetime: TimeInterval = 5
         var screenTextLifetime: TimeInterval = 3

@@ -45,11 +45,11 @@ final class EngineContextCacheTests: XCTestCase {
         XCTAssertEqual(provider.calls, 1)
     }
 
-    func testPartialAnswerIsAskedForAgainAndJoinsAtThePause() async {
+    func testTheFirstCompleteAnswerJoinsAtOnceWhileTheTextIsShort() async {
         var clock = Date(timeIntervalSince1970: 0)
         let provider = FakeContextProvider(reply: "Window: Chat")
         provider.isComplete = false
-        let cache = ContextCache(provider: provider, timeout: .seconds(1), lifetime: 20, pause: 1, now: { clock })
+        let cache = makeCache(provider) { clock }
         let field = focus.snapshot()!
 
         let first = await cache.context(for: field)
@@ -57,33 +57,83 @@ final class EngineContextCacheTests: XCTestCase {
         XCTAssertEqual(provider.calls, 1)
 
         // The slow source has come in since.
-        provider.reply = "Window: Chat\nVisible text:\nLunch at noon?"
+        provider.reply = Self.withMessage
         provider.isComplete = true
         clock.addTimeInterval(0.2)
         let typing = await cache.context(for: field)
-        XCTAssertEqual(typing, "Window: Chat", "the prompt keeps its context while the user types")
+        XCTAssertEqual(typing, "Window: Chat", "the request does not wait for the answer it asks for")
         await settle()
         XCTAssertEqual(provider.calls, 2, "a partial answer is asked for again")
 
         clock.addTimeInterval(0.2)
         let stillTyping = await cache.context(for: field)
-        XCTAssertEqual(stillTyping, "Window: Chat")
+        XCTAssertEqual(stillTyping, Self.withMessage, "a short reply gets the message it answers without a pause")
+        clock.addTimeInterval(0.2)
+        let next = await cache.context(for: field)
+        XCTAssertEqual(next, Self.withMessage)
         XCTAssertEqual(provider.calls, 2, "a complete answer is not asked for again")
+    }
+
+    func testInALongTextALaterAnswerWaitsForThePause() async {
+        var clock = Date(timeIntervalSince1970: 0)
+        let provider = FakeContextProvider(reply: "Window: Chat")
+        provider.isComplete = false
+        let cache = makeCache(provider) { clock }
+        focus.before = String(repeating: "x", count: ContextCache.shortTextLimit)
+        let field = focus.snapshot()!
+
+        _ = await cache.context(for: field)
+        provider.reply = Self.withMessage
+        provider.isComplete = true
+        for _ in 0..<5 {
+            clock.addTimeInterval(0.2)
+            let typing = await cache.context(for: field)
+            XCTAssertEqual(typing, "Window: Chat", "the whole prompt is read again only at a pause")
+            await settle()
+        }
 
         clock.addTimeInterval(1.5)
         let afterPause = await cache.context(for: field)
-        XCTAssertEqual(afterPause, "Window: Chat\nVisible text:\nLunch at noon?")
-        clock.addTimeInterval(0.2)
-        let next = await cache.context(for: field)
-        XCTAssertEqual(next, "Window: Chat\nVisible text:\nLunch at noon?")
+        XCTAssertEqual(afterPause, Self.withMessage)
         XCTAssertEqual(provider.calls, 2)
+    }
+
+    func testKeysThatBringNoRequestAreTypingToo() async {
+        var clock = Date(timeIntervalSince1970: 0)
+        let provider = FakeContextProvider(reply: "Window: Chat")
+        provider.isComplete = false
+        let cache = makeCache(provider) { clock }
+        focus.before = String(repeating: "x", count: ContextCache.shortTextLimit)
+        let field = focus.snapshot()!
+
+        _ = await cache.context(for: field)
+        provider.reply = Self.withMessage
+        provider.isComplete = true
+        clock.addTimeInterval(0.2)
+        _ = await cache.context(for: field)
+        await settle()
+
+        // Typing through a suggestion: a key every 0.2 s, and no request until a key does not match.
+        for _ in 0..<8 {
+            clock.addTimeInterval(0.2)
+            cache.noteTyping()
+        }
+        clock.addTimeInterval(0.2)
+        let typing = await cache.context(for: field)
+        XCTAssertEqual(typing, "Window: Chat", "the user never stopped, although the last request was long ago")
+
+        clock.addTimeInterval(1.5)
+        cache.noteTyping()
+        clock.addTimeInterval(0.05)
+        let afterPause = await cache.context(for: field)
+        XCTAssertEqual(afterPause, Self.withMessage, "the request after the key that ended the pause")
     }
 
     func testTheSameTextFromALaterAskNeedsNoPause() async {
         var clock = Date(timeIntervalSince1970: 0)
         let provider = FakeContextProvider(reply: "Window: Chat")
         provider.isComplete = false
-        let cache = ContextCache(provider: provider, timeout: .seconds(1), lifetime: 20, pause: 1, now: { clock })
+        let cache = makeCache(provider) { clock }
         let field = focus.snapshot()!
 
         _ = await cache.context(for: field)
@@ -99,56 +149,127 @@ final class EngineContextCacheTests: XCTestCase {
         XCTAssertEqual(provider.calls, 2, "once the slow source had nothing to add, the answer is complete")
     }
 
-    func testARequestAfterAPauseWaitsForTheLaterAnswer() async {
+    func testARequestAfterAPauseDoesNotWaitForALookup() async {
         var clock = Date(timeIntervalSince1970: 0)
         let provider = FakeContextProvider(reply: "Window: Chat")
         provider.isComplete = false
-        let cache = ContextCache(provider: provider, timeout: .seconds(1), lifetime: 20, pause: 1, now: { clock })
+        let cache = makeCache(provider) { clock }
         let field = focus.snapshot()!
 
         _ = await cache.context(for: field)
-        provider.reply = "Window: Chat\nVisible text:\nLunch at noon?"
+        provider.reply = Self.withMessage
         provider.isComplete = true
+        provider.delay = .milliseconds(300)
         clock.addTimeInterval(3)
+        let started = ContinuousClock.now
         let afterPause = await cache.context(for: field)
-        XCTAssertEqual(afterPause, "Window: Chat\nVisible text:\nLunch at noon?",
-                       "the first request after a pause asks again and takes the answer at once")
+
+        XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(100), "only the first request in a field waits")
+        XCTAssertEqual(afterPause, "Window: Chat")
+        await settle()
+        XCTAssertEqual(provider.calls, 2, "it asks again in the background")
+    }
+
+    func testALateAnswerIsAskedForWhileNoRequestDoes() async {
+        var clock = Date(timeIntervalSince1970: 0)
+        let provider = FakeContextProvider(reply: "Window: Chat")
+        provider.isComplete = false
+        let cache = makeCache(provider, retryDelay: .milliseconds(20)) { clock }
+        let field = focus.snapshot()!
+
+        _ = await cache.context(for: field)
+        provider.reply = Self.withMessage
+        provider.isComplete = true
+        try? await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(provider.calls, 2, "asked again once, and the answer was complete")
+
+        clock.addTimeInterval(3)
+        let started = ContinuousClock.now
+        let afterPause = await cache.context(for: field)
+        XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(20))
+        XCTAssertEqual(afterPause, Self.withMessage, "the complete answer was in before the user came back")
         XCTAssertEqual(provider.calls, 2)
     }
 
-    func testAnswersRunOutWithTheirLifetimeEvenWhileTyping() async {
-        let start = Date(timeIntervalSince1970: 0)
-        var clock = start
+    func testAPartialAnswerIsAskedForAgainOnlyAFewTimesWithoutRequests() async {
         let provider = FakeContextProvider(reply: "Window: Chat")
         provider.isComplete = false
-        let cache = ContextCache(provider: provider, timeout: .seconds(1), lifetime: 10, pause: 1, now: { clock })
+        let cache = makeCache(provider, retryDelay: .milliseconds(10)) { Date(timeIntervalSince1970: 0) }
+
+        _ = await cache.context(for: focus.snapshot()!)
+        try? await Task.sleep(for: .milliseconds(300))
+
+        XCTAssertEqual(provider.calls, 4, "three more times, then only when a request comes")
+    }
+
+    func testAnAnswerIsRenewedBeforeItRunsOut() async {
+        let start = Date(timeIntervalSince1970: 0)
+        var clock = start
+        let provider = FakeContextProvider(reply: Self.withMessage)
+        let cache = makeCache(provider, lifetime: 10) { clock }
         let field = focus.snapshot()!
 
-        _ = await cache.context(for: field)
-        provider.reply = "Window: Chat\nVisible text:\nOld message"
-        provider.isComplete = true
-        clock = start + 0.2
-        _ = await cache.context(for: field)
-        await settle()
+        for time in stride(from: 0.0, through: 24, by: 0.5) {  // typing without a pause, past several lifetimes
+            clock = start + time
+            let started = ContinuousClock.now
+            let context = await cache.context(for: field)
+            XCTAssertEqual(context, Self.withMessage, "at \(time) s")
+            if time > 0 { XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(20), "at \(time) s") }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(provider.calls, 4, "asked again at 7.5, 15 and 22.5 s, three quarters into each lifetime")
+    }
 
-        // Typing without a pause: the later answer waits.
-        provider.reply = "Window: Chat\nVisible text:\nNew message"
-        for time in stride(from: 0.4, through: 9.8, by: 0.2) {
+    func testARenewedAnswerThatDiffersJoinsWhenTheOldOneRunsOut() async {
+        let start = Date(timeIntervalSince1970: 0)
+        var clock = start
+        let provider = FakeContextProvider(reply: "Window: Chat\nVisible text:\nOld message")
+        let cache = makeCache(provider, lifetime: 10) { clock }
+        let field = focus.snapshot()!
+
+        var seen: [(time: Double, context: String?)] = []
+        for time in stride(from: 0.0, through: 14, by: 0.5) {  // typing without a pause
+            if time == 7.5 { provider.reply = "Window: Chat\nVisible text:\nNew message" }
             clock = start + time
             let context = await cache.context(for: field)
-            XCTAssertEqual(context, "Window: Chat")
+            seen.append((time, context))
+            try? await Task.sleep(for: .milliseconds(5))
         }
-        // The answer in the prompt runs out 10 s after it was asked for; the waiting one takes its place.
-        clock = start + 10.1
-        let replaced = await cache.context(for: field)
-        XCTAssertEqual(replaced, "Window: Chat\nVisible text:\nOld message")
-        XCTAssertEqual(provider.calls, 2)
 
-        // That one runs out 10 s after its own lookup, and the provider is asked afresh.
-        clock = start + 10.3
-        let renewed = await cache.context(for: field)
-        XCTAssertEqual(renewed, "Window: Chat\nVisible text:\nNew message")
-        XCTAssertEqual(provider.calls, 3)
+        let changes = zip(seen, seen.dropFirst()).filter { $0.context != $1.context }.map { $1.time }
+        XCTAssertEqual(changes, [10], "one change, when the answer in the prompt runs out")
+        XCTAssertEqual(seen.last?.context, "Window: Chat\nVisible text:\nNew message")
+        XCTAssertEqual(provider.calls, 2)
+    }
+
+    func testAPartialRenewalNeverPushesOutACompleteAnswer() async {
+        let start = Date(timeIntervalSince1970: 0)
+        var clock = start
+        let provider = FakeContextProvider(reply: Self.withMessage)
+        let cache = makeCache(provider, lifetime: 10) { clock }
+        let field = focus.snapshot()!
+
+        // The screen is slow when the answer is renewed, and still slow after a pause.
+        var script: [(time: Double, isComplete: Bool)] = stride(from: 0.0, through: 7, by: 0.5).map { ($0, true) }
+        script += [(7.5, false), (9, false), (9.2, true)]
+        script += stride(from: 9.4, through: 12, by: 0.2).map { ($0, true) }
+        for (time, isComplete) in script {
+            provider.isComplete = isComplete
+            provider.reply = isComplete ? Self.withMessage : "Window: Chat"
+            clock = start + time
+            let context = await cache.context(for: field)
+            XCTAssertEqual(context, Self.withMessage, "at \(time) s")
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
+    private static let withMessage = "Window: Chat\nVisible text:\nLunch at noon?"
+
+    /// Partial answers are asked for again only by requests, unless a test says otherwise.
+    private func makeCache(_ provider: FakeContextProvider, lifetime: TimeInterval = 20,
+                           retryDelay: Duration = .seconds(60), now: @escaping () -> Date) -> ContextCache {
+        ContextCache(provider: provider, timeout: .seconds(1), lifetime: lifetime, pause: 1, retryDelay: retryDelay,
+                     now: now)
     }
 
     /// Lets a lookup that no request waited for finish and store its answer.

@@ -19,13 +19,16 @@ final class CompletionEngine {
         /// Wait between re-reads while the field does not show the expected text yet.
         var resync: Duration = .milliseconds(30)
         var resyncAttempts = 3
-        /// The longest a request waits for context. A little longer than the context service's own time box
-        /// (`ContextService.Timing.budget`), so its answer is not lost to a tie.
-        var contextTimeout: Duration = .milliseconds(150)
+        /// The longest the first request in a field waits for context. A little longer than the context service's
+        /// own time box (`ContextService.Timing.budget`), so its answer is not lost to a tie; the service answers at
+        /// the end of its time box, so the margin is only waited for when the main thread is held up.
+        var contextTimeout: Duration = .milliseconds(160)
         var contextLifetime: TimeInterval = 20
         /// Context that comes in while the user types joins the prompt once they stop this long (or in the next
         /// field): a different context makes the model read the whole prompt again.
         var contextPause: TimeInterval = 1
+        /// Context that is still partial (a slow source missed the time box) is asked for again this much later.
+        var contextRetry: Duration = .milliseconds(400)
         /// How long after an accept (or the previous undo) the undo key still takes it back.
         var undoLifetime: TimeInterval = 5
         /// After Tab, Shift-Tab or a click, focus may move to another field a little later (Chromium and WebKit
@@ -145,7 +148,7 @@ final class CompletionEngine {
         self.backend = backend
         self.contextCache = context.map {
             ContextCache(provider: $0, timeout: timing.contextTimeout, lifetime: timing.contextLifetime,
-                         pause: timing.contextPause)
+                         pause: timing.contextPause, retryDelay: timing.contextRetry)
         }
         self.stats = stats
         self.vocabulary = vocabulary
@@ -183,6 +186,8 @@ final class CompletionEngine {
     // MARK: Keys (inside the event tap)
 
     private func handle(_ key: KeyStroke) -> KeyDecision {
+        // Any key is typing, also one that brings no request (typing through a suggestion): context waits for a pause.
+        contextCache?.noteTyping()
         let isUndoKey = KeyClassifier.matches(key, preferences.undoKey)
         let intent = KeyClassifier.intent(of: key, acceptWord: preferences.acceptWordKey, acceptAll: preferences.acceptAllKey,
                                           arrowAccepts: preferences.acceptWithArrowKeys && !isUndoKey)

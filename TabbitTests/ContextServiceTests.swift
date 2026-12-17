@@ -203,32 +203,95 @@ final class ContextServiceTests: XCTestCase {
         XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(300))
     }
 
-    func testLateScreenTextReachesThePromptAtThePause() async {
+    func testLateScreenTextReachesAShortReplyTypedWithoutAPause() async {
         let screen = FakeScreenReader(VisibleText(above: ["Lunch at noon?"]))
         screen.delay = .milliseconds(150)
         let service = makeService(web: FakeWebReader(nil), screen: screen, budget: .milliseconds(40))
-        let start = Date(timeIntervalSince1970: 0)
-        var typedAt = start
         let cache = ContextCache(provider: service, timeout: .milliseconds(200), lifetime: 20, pause: 1,
-                                 now: { typedAt })
+                                 now: { [clock] in clock!.now })
+
+        var seen: [String?] = []
+        for _ in 0..<16 {  // a reply typed in 4 s without stopping
+            seen.append(await cache.context(for: field()))
+            try? await Task.sleep(for: .milliseconds(60))
+            clock.advance(0.25)
+        }
+
+        XCTAssertEqual(seen.first, "App: Mail\nWindow: Re: Friday launch")
+        let joined = seen.firstIndex(of: Self.withScreenText)
+        XCTAssertNotNil(joined, "the message being answered reaches the prompt of this reply")
+        if let joined {
+            XCTAssertLessThanOrEqual(joined, 4)
+            XCTAssertEqual(Set(seen[joined...]), [Self.withScreenText], "once in, it stays")
+        }
+        XCTAssertEqual(screen.calls.count, 1, "asking again reads the service's cache, not the screen")
+    }
+
+    func testTheHeaderStaysPutAcrossTheLifetimeWhileTheUserTypes() async {
+        let screen = FakeScreenReader(VisibleText(above: ["Lunch at noon?"]))
+        screen.delay = .milliseconds(60)
+        let service = makeService(web: FakeWebReader(nil), screen: screen, budget: .milliseconds(20))
+        let cache = ContextCache(provider: service, timeout: .milliseconds(200), lifetime: 20, pause: 1,
+                                 retryDelay: .milliseconds(30), now: { [clock] in clock!.now })
+
+        _ = await cache.context(for: field())
+        try? await Task.sleep(for: .milliseconds(150))
+        var seen: [String?] = []
+        var longestWait = Duration.zero
+        for _ in 0..<120 {  // a key every 0.2 s for 24 s, never a pause: past the 20 s lifetime of every answer
+            clock.advance(0.2)
+            let started = ContinuousClock.now
+            seen.append(await cache.context(for: field()))
+            longestWait = max(longestWait, ContinuousClock.now - started)
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+
+        XCTAssertEqual(Set(seen), [Self.withScreenText],
+                       "the screen text neither drops out nor changes when the answer in the prompt runs out")
+        XCTAssertLessThan(longestWait, .milliseconds(30), "no request waits for a lookup while the user types")
+        XCTAssertEqual(screen.calls.count, 2, "the screen is read again once, to renew the answer before it runs out")
+    }
+
+    func testTheFirstKeyAfterAPauseDoesNotWaitForTheScreen() async {
+        let screen = FakeScreenReader(VisibleText(above: ["Lunch at noon?"]))
+        screen.delay = .milliseconds(400)
+        let service = makeService(web: FakeWebReader(nil), screen: screen, budget: ContextService.Timing().budget)
+        let timing = CompletionEngine.Timing()
+        let cache = ContextCache(provider: service, timeout: timing.contextTimeout, lifetime: timing.contextLifetime,
+                                 pause: timing.contextPause, retryDelay: .seconds(60), now: { [clock] in clock!.now })
+
+        _ = await cache.context(for: field())
+        try? await Task.sleep(for: .milliseconds(450))
+        clock.advance(4)  // past the service's cache of the screen text: asking again reads the screen again
+        let started = ContinuousClock.now
+        let afterPause = await cache.context(for: field())
+
+        XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(30), "only the first request in a field waits")
+        XCTAssertEqual(afterPause, "App: Mail\nWindow: Re: Friday launch")
+    }
+
+    func testLateScreenTextIsInBeforeTheUserComesBack() async {
+        let screen = FakeScreenReader(VisibleText(above: ["Lunch at noon?"]))
+        screen.delay = .milliseconds(400)
+        let service = makeService(web: FakeWebReader(nil), screen: screen, budget: ContextService.Timing().budget)
+        let timing = CompletionEngine.Timing()
+        let cache = ContextCache(provider: service, timeout: timing.contextTimeout, lifetime: timing.contextLifetime,
+                                 pause: timing.contextPause, retryDelay: timing.contextRetry,
+                                 now: { [clock] in clock!.now })
 
         let first = await cache.context(for: field())
         XCTAssertEqual(first, "App: Mail\nWindow: Re: Friday launch")
-
-        try? await Task.sleep(for: .milliseconds(250))
-        typedAt = start + 0.3
-        let typing = await cache.context(for: field())
-        try? await Task.sleep(for: .milliseconds(50))
-        typedAt = start + 0.5
-        let stillTyping = await cache.context(for: field())
-        XCTAssertEqual(typing, "App: Mail\nWindow: Re: Friday launch")
-        XCTAssertEqual(stillTyping, "App: Mail\nWindow: Re: Friday launch")
-
-        typedAt = start + 2
+        try? await Task.sleep(for: .milliseconds(700))
+        clock.advance(4)
+        let started = ContinuousClock.now
         let afterPause = await cache.context(for: field())
-        XCTAssertEqual(afterPause, "App: Mail\nWindow: Re: Friday launch\nVisible text:\nLunch at noon?")
-        XCTAssertEqual(screen.calls.count, 1, "asking again reads the service's cache, not the screen")
+
+        XCTAssertLessThan(ContinuousClock.now - started, .milliseconds(30))
+        XCTAssertEqual(afterPause, Self.withScreenText, "asked again while the user was away")
+        XCTAssertEqual(screen.calls.count, 1)
     }
+
+    private static let withScreenText = "App: Mail\nWindow: Re: Friday launch\nVisible text:\nLunch at noon?"
 
     func testPageTextExpiresAfterFiveSeconds() async {
         let web = FakeWebReader(VisibleText(above: ["Page"]))
