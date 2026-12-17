@@ -43,9 +43,29 @@ final class ValueFloorTests: XCTestCase {
         XCTAssertTrue(worth("She said '", "no"), "an opening quote is no word being typed")
     }
 
+    func testAHyphenOrColonInsideAWordDoesNotEndIt() {
+        XCTAssertFalse(worth("Let me re-", "do"))
+        XCTAssertFalse(worth("a co-", "op"))
+        XCTAssertFalse(worth("See you at 10:", "30"))
+        XCTAssertTrue(worth("See you at 10:", "30 tomorrow"))
+        XCTAssertTrue(worth("a well-", "known"))
+        XCTAssertTrue(worth("Sam -", "ok"), "a dash between words")
+    }
+
     func testWordsInScriptsWithoutSpacesCountAsNextWords() {
-        XCTAssertFalse(worth("你好", "吗？"))
-        XCTAssertTrue(worth("我们明天", "见面吧"))
+        XCTAssertTrue(worth("你好", "吗？"))
+        XCTAssertTrue(worth("我们明天", "见面"))
+        XCTAssertTrue(worth("今日は", "雨"))
+        XCTAssertTrue(worth("I love Tabbit", "的"))
+    }
+
+    func testAfterAnElidedWordComesTheNextWord() {
+        XCTAssertTrue(worth("Hier j’", "ai"))
+        XCTAssertTrue(worth("Je pense qu'", "il"))
+        XCTAssertTrue(worth("Qui c’", "è"))
+        XCTAssertFalse(worth("I don'", "t"), "an English contraction finishes the word")
+        XCTAssertFalse(worth("I’", "m"))
+        XCTAssertFalse(worth("Wie geht’", "s"))
     }
 }
 
@@ -63,6 +83,8 @@ final class EngineValueFloorTests: XCTestCase {
         XCTAssertEqual(h.press(EngineHarness.tab), .passThrough, "nothing to accept: Tab is the app's again")
     }
 
+    /// `FakeBackend` sends each piece as it is. The real backends hold a dangling word such as " is" back until the word
+    /// after it is in (`ContinuationFilter`), so there "me is Alex." shows at once (`InferenceLocalServerTests`).
     func testAShortEndingShowsOnceTheNextWordStreamsIn() async {
         let h = EngineHarness(replies: [["me", " is", " Alex."]])
         h.backend.delayBeforeEachPiece = .milliseconds(20)
@@ -102,6 +124,24 @@ final class EngineValueFloorTests: XCTestCase {
         await h.waitUntil("asked") { h.backend.requests.count == 1 }
         await h.settle()
         XCTAssertTrue(h.presenter.events.isEmpty, "\"na\" + \" me\" is \"name\": two letters, no next word")
+    }
+
+    func testAChatReplyJoinedOnAHeldBackEndingStaysJoinedAsTheNextWordComesIn() async {
+        let h = EngineHarness(replies: [[" me", " is", " Alex."]])
+        h.backend.kind = .apple
+        h.type("My na")
+        await h.waitUntil("the stream finished") { h.stats.shownWords == [3] }
+        XCTAssertEqual(h.presenter.events, [.show("me is"), .update("me is Alex.")])
+    }
+
+    func testAHeldBackEndingThatMakesNoWordStaysHiddenAsTheNextWordComesIn() async {
+        let h = EngineHarness(replies: [["ft", " is", " closed."]],
+                              knownWords: ["office", "of", "the", "out", "be", "will", "i", "is", "closed"])
+        h.focus.before = LanguageSamples.english + " I will be out of the of"
+        h.type("f")
+        await h.waitUntil("asked") { h.backend.requests.count == 1 }
+        await h.settle()
+        XCTAssertTrue(h.presenter.events.isEmpty, "\"offft\" is no word, however much comes after it")
     }
 
     func testAGhostOnScreenStaysWhileTypedThroughAndPartlyAccepted() async {

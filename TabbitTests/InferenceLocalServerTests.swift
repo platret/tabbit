@@ -497,48 +497,93 @@ final class InferenceLocalServerTests: XCTestCase {
 
     // MARK: - Engine
 
-    func testASuggestionArrivesThroughTheServerBackend() async throws {
-        let transport = StubLocalServerTransport(
-            scripts: [.init(chunks: [Data(#"{"models":[{"name":"llama3.2:3b"}]}"#.utf8)])], fallback: .ollama(["me", " is", " Alex."]))
-        let backend = LocalServerBackend(provider: .ollama, address: "", model: "llama3.2:3b", transport: transport)
-        try await backend.prepare()
-        let preferences = Preferences(defaults: UserDefaults(suiteName: "LocalServerEngine-\(UUID().uuidString)")!)
-        let monitor = FakeKeyMonitor()
-        let focus = FakeFocus()
-        let presenter = FakePresenter()
-        let spellChecker = FakeSpellChecker(known: ["my", "name", "is", "alex"])
-        var timing = CompletionEngine.Timing()
-        timing.settle = .zero
-        timing.resync = .milliseconds(5)
-        timing.resyncAttempts = 5
-        let engine = CompletionEngine(
-            preferences: preferences, keyMonitor: monitor, focus: focus, inserter: FakeInserter(focus: focus),
-            presenter: presenter, backend: { backend }, context: nil, stats: FakeStats(),
-            vocabulary: VocabularyStore(preferences: preferences, spellChecker: spellChecker),
-            phrases: PhraseStore(preferences: preferences), typoDetector: TypoDetector(spellChecker: spellChecker), timing: timing
-        )
-        engine.start()
-        defer { engine.stop() }
+    /// An engine with Ollama behind it, whose server answers every completion with `reply`.
+    @MainActor
+    private struct ServerEngine {
+        let engine: CompletionEngine
+        let monitor: FakeKeyMonitor
+        let focus: FakeFocus
+        let presenter: FakePresenter
+        let transport: StubLocalServerTransport
 
-        for character in "My na" {
-            _ = monitor.onKey?(KeyStroke(keyCode: 0, characters: String(character), modifiers: [], isRepeat: false))
-            focus.before += String(character)
+        init(reply: [String]) async throws {
+            let transport = StubLocalServerTransport(
+                scripts: [.init(chunks: [Data(#"{"models":[{"name":"llama3.2:3b"}]}"#.utf8)])], fallback: .ollama(reply))
+            let monitor = FakeKeyMonitor()
+            let focus = FakeFocus()
+            let presenter = FakePresenter()
+            let backend = LocalServerBackend(provider: .ollama, address: "", model: "llama3.2:3b", transport: transport)
+            try await backend.prepare()
+            let preferences = Preferences(defaults: UserDefaults(suiteName: "LocalServerEngine-\(UUID().uuidString)")!)
+            let spellChecker = FakeSpellChecker(known: ["my", "name", "is", "alex"])
+            var timing = CompletionEngine.Timing()
+            timing.settle = .zero
+            timing.resync = .milliseconds(5)
+            timing.resyncAttempts = 5
+            let engine = CompletionEngine(
+                preferences: preferences, keyMonitor: monitor, focus: focus, inserter: FakeInserter(focus: focus),
+                presenter: presenter, backend: { backend }, context: nil, stats: FakeStats(),
+                vocabulary: VocabularyStore(preferences: preferences, spellChecker: spellChecker),
+                phrases: PhraseStore(preferences: preferences), typoDetector: TypoDetector(spellChecker: spellChecker), timing: timing
+            )
+            engine.start()
+            self.engine = engine
+            self.transport = transport
+            self.monitor = monitor
+            self.focus = focus
+            self.presenter = presenter
         }
-        func latestText() -> String? {
-            switch presenter.events.last {
-            case .show(let text)?, .update(let text)?: return text
-            default: return nil
+
+        func type(_ text: String) {
+            for character in text {
+                _ = monitor.onKey?(KeyStroke(keyCode: 0, characters: String(character), modifiers: [], isRepeat: false))
+                focus.before += String(character)
             }
         }
-        let deadline = Date().addingTimeInterval(3)
-        while latestText() != "me is Alex.", Date() < deadline {
-            try await Task.sleep(for: .milliseconds(5))
+
+        /// Waits until the ghost shows `text`, or a few seconds have passed.
+        func waitUntilShowing(_ text: String) async throws {
+            let deadline = Date().addingTimeInterval(3)
+            while !(presenter.events.last == .show(text) || presenter.events.last == .update(text)), Date() < deadline {
+                try await Task.sleep(for: .milliseconds(5))
+            }
         }
-        XCTAssertEqual(latestText(), "me is Alex.")
-        XCTAssertFalse(presenter.events.contains(.show("me")), "\"me\" alone only finishes the typed word, by too little")
-        let lastPrompt = try XCTUnwrap(transport.requestBody(transport.requests.count - 1)["prompt"] as? String)
-        XCTAssertTrue(lastPrompt.hasSuffix("Text:\nMy na"), "the typed text ends the raw prompt")
+
+        var lastPrompt: String? { transport.requestBody(transport.requests.count - 1)["prompt"] as? String }
+    }
+
+    func testASuggestionArrivesThroughTheServerBackend() async throws {
+        let server = try await ServerEngine(reply: ["ame", " is", " Alex."])
+        defer { server.engine.stop() }
+        server.type("My n")
+        try await server.waitUntilShowing("ame is Alex.")
+        XCTAssertEqual(server.presenter.events, [.show("ame"), .update("ame is Alex.")], "shown at once, then word by word")
+        let lastPrompt = try XCTUnwrap(server.lastPrompt)
+        XCTAssertTrue(lastPrompt.hasSuffix("Text:\nMy n"), "the typed text ends the raw prompt")
         XCTAssertTrue(lastPrompt.hasPrefix("A person is writing the text below in TextEdit."), "the same header as the built-in model")
+    }
+
+    func testAShortEndingThroughTheServerShowsWithTheNextWord() async throws {
+        // The server's stream holds " is" back until " Alex." is in, so "me" alone is all there is until then.
+        let server = try await ServerEngine(reply: ["me", " is", " Alex."])
+        defer { server.engine.stop() }
+        server.type("My na")
+        try await server.waitUntilShowing("me is Alex.")
+        XCTAssertEqual(server.presenter.events, [.show("me is Alex.")], "\"me\" alone never flashes first")
+
+        let alone = try await ServerEngine(reply: ["me"])
+        defer { alone.engine.stop() }
+        let asked = alone.transport.requests.count
+        alone.type("My na")
+        let deadline = Date().addingTimeInterval(3)
+        while alone.transport.requests.count == asked || alone.transport.terminations < alone.transport.requests.count,
+              Date() < deadline {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        XCTAssertEqual(alone.transport.requests.count, asked + 1, "asked once")
+        XCTAssertEqual(alone.transport.terminations, alone.transport.requests.count, "and answered")
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertTrue(alone.presenter.events.isEmpty, "\"me\" alone only finishes the typed word, by too little")
     }
 
     // MARK: - Settings
