@@ -83,14 +83,17 @@ struct SuggestionPolicy {
         /// Added to the first-word threshold when text follows the caret on the same line: what is put in there has
         /// to fit the text on both sides, so it has to be surer.
         var midLineExtra: Float = 0.15
-        /// The highest the mid-line extra raises a threshold. After a finished word and at a sentence start (0.90) the
-        /// sum would be 1.05, which no score reaches; mid-line, only a near-certain first word shows there.
-        var midLineCeiling: Float = 0.97
+        /// Mid-line, nothing is shown at these positions, however sure the model is: after a finished word and at a
+        /// sentence start. In 0.4.0 that came about by accident (0.90 + the extra is 1.05, out of reach); now it is
+        /// on purpose. No measured case says a sure word helps there, and a new word after a finished one tends to
+        /// repeat the text after the caret ("Please send me the| report by Friday." + " report,").
+        var midLineSilent: Set<CaretPosition.Kind> = [.afterWord, .sentenceStart]
         /// Word k ≥ 2: its own score, the running product over all tokens so far, its weakest token and its first
         /// token's margin must all reach these.
         var nextWord: Float = 0.85
-        /// Word 2, when word 1 is a function word ("the", "pour") that would dangle on its own: its score needs only
-        /// this much (the other later-word rules still apply), so a sure "the" is not lost to a slightly unsure noun.
+        /// Word 2, when word 1 is a function word ("the", "pour") that would dangle on its own (`relaxingWords`): its
+        /// score needs only this much (the other later-word rules still apply), so a sure "the" is not lost to a
+        /// slightly unsure noun.
         var afterDanglingWord: Float = 0.55
         var runningProduct: Float = 0.50
         var minimumToken: Float = 0.25
@@ -114,7 +117,7 @@ struct SuggestionPolicy {
 
         /// Lets everything through (structural stops only, up to 8 words), for recording what the model would say.
         static let permissive = Thresholds(
-            midWord: 0, afterWord: 0, afterSpace: 0, afterClause: 0, sentenceStart: 0, midLineExtra: 0,
+            midWord: 0, afterWord: 0, afterSpace: 0, afterClause: 0, sentenceStart: 0, midLineExtra: 0, midLineSilent: [],
             nextWord: 0, afterDanglingWord: 0, runningProduct: 0, minimumToken: 0, firstTokenMargin: 0, clauseCrossing: 0, allowedMass: 0,
             sentenceStartCap: 8, midLineCap: 8, unscoredCap: 8, maxCharacters: 400, maxWordsOverride: 8,
             guards: [], trimDanglingWords: false
@@ -145,7 +148,7 @@ struct SuggestionPolicy {
         var startsNewWord: Bool
         /// The word before this one ends in ", ; : —".
         var followsClauseMark: Bool
-        /// Word 1 only: word 0 is a function word that a cut suggestion would trim away.
+        /// Word 1 only: word 0 is one of `relaxingWords`.
         var followsDanglingWord = false
     }
 
@@ -174,8 +177,9 @@ struct SuggestionPolicy {
         let kind: CaretPosition.Kind = position.kind == .midWord && startsNewWord ? .afterWord : position.kind
         let threshold = thresholds.showThreshold(kind)
         guard position.midLine else { return threshold }
-        // Mid-line asks for more, up to the ceiling; a threshold already above the ceiling stays as it is.
-        return max(threshold, min(threshold + thresholds.midLineExtra, thresholds.midLineCeiling))
+        // No score reaches it: nothing is shown here.
+        if thresholds.midLineSilent.contains(kind) { return .infinity }
+        return threshold + thresholds.midLineExtra
     }
 
     /// Whether the word may be shown, as far as the model's confidence goes.
@@ -245,13 +249,27 @@ struct SuggestionPolicy {
     ]
     /// While the language is unknown: English, German and French. The Italian and Spanish lists wait for the language,
     /// because many of their words end a phrase in German or Swiss German ("bin gleich da", "frög mi", "ich gseh di").
+    /// So do French words that end phrases elsewhere: Bernese "ou" ("mir göh ou"), "up to par", "ma", "ta".
     private static let danglingUnknownLanguage = danglingByLanguage[.english, default: []]
         .union(danglingByLanguage[.german, default: []])
         .union(danglingByLanguage[.french, default: []])
+        .subtracting(["ou", "par", "ma", "ta"])
 
     static func danglingWords(for language: WritingLanguage?) -> Set<String> {
         guard let language else { return danglingUnknownLanguage }
         return danglingByLanguage[language, default: []]
+    }
+
+    /// Word 1 after one of these needs only `afterDanglingWord`. These are the lists that bar was tuned with; the
+    /// longer lists above only trim, as lowering the bar after "not", "zum" or "per" is not measured. Italian and
+    /// Spanish keep the English list here, as before.
+    static func relaxingWords(for language: WritingLanguage?) -> Set<String> {
+        switch language {
+        case .english, .italian, .spanish: return danglingEnglish
+        case .german: return danglingGerman
+        case .french: return danglingFrench
+        case nil: return shortFunctionWords
+        }
     }
 }
 
@@ -276,9 +294,9 @@ struct SuggestionGuard {
         static let writerName = Rules(rawValue: 1 << 6)
         /// Letters outside the alphabets of the supported languages ("zięki") that the writer has not used.
         static let foreignLetters = Rules(rawValue: 1 << 7)
-        /// The narrow form of `unknownNames`: in a list or notes (`readsAsList`), a capitalised word right after
-        /// "for", "with" or "to" ("pour", "avec", "à") that is no known name ("Buy a present for Sarah"). English,
-        /// French or undetected text only.
+        /// The narrow form of `unknownNames`: in a list or notes (`readsAsList`), a word shaped like a first name
+        /// right after "for", "with" or "to" ("pour", "avec", "à") that is no known name ("Buy a present for Sarah").
+        /// English, French or undetected text only.
         static let namesInLists = Rules(rawValue: 1 << 8)
 
         static let all: Rules = [.markup, .emoji, .specifics, .unknownNames, .repetition, .contextCopy, .writerName, .foreignLetters,
@@ -324,8 +342,14 @@ struct SuggestionGuard {
     private let checksNames: Bool
     /// The typed text reads as a list or notes (`readsAsList`).
     private let typesList: Bool
-    /// Spelled-out numbers and ordinals of the text's language (`numberWords(for:)`).
-    private let numberWords: Set<String>
+    /// The words typed on the caret's line, as written, without a list marker.
+    private let caretLineWords: [String]
+    /// Spelled-out numbers and ordinals of the text's language, with their value (`numberWords(for:)`).
+    private let cardinals: [String: Int]
+    private let ordinals: [String: Int]
+    /// The values of the spelled-out numbers in the typed text and the context ("four" → "4"), so a number written
+    /// there one way may be suggested the other way.
+    private let evidenceNumberWordValues: Set<String>
     /// Months that are ordinary words elsewhere ("mayo" in English, "mai" in Italian) but months in this text's
     /// language, where they count in lower case too.
     private let monthsInAnyCase: Set<String>
@@ -376,7 +400,14 @@ struct SuggestionGuard {
         prefixGrams3 = Self.grams(Array(typedWords.suffix(40)), length: 3)
         checksNames = request.language == nil || request.language == .english || request.language == .french
         typesList = Self.readsAsList(tail)
-        numberWords = Self.numberWords(for: request.language)
+        let caretLine = tail.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).last ?? ""
+        caretLineWords = Self.dropListMarker(caretLine).split(whereSeparator: \.isWhitespace).map(String.init)
+        let numberWords = Self.numberWords(for: request.language)
+        cardinals = numberWords.cardinals
+        ordinals = numberWords.ordinals
+        evidenceNumberWordValues = Set((typedWords + Self.words(context)).compactMap { word in
+            (numberWords.cardinals[word] ?? numberWords.ordinals[word]).map(String.init)
+        })
         monthsInAnyCase = request.language.flatMap { Self.ambiguousMonths[$0] } ?? []
         let endsInWord = request.prefix.last.map(PromptBuilder.isWordCharacter) ?? false
         lastTypedWord = endsInWord ? nil : prefixWords.last
@@ -401,9 +432,9 @@ struct SuggestionGuard {
             return Stop(rule: .emoji, beforeWord: index)
         }
         if rules.contains(.specifics), !ownFact, !termsLower.contains(wholeNorm) {
-            if typedOn ? madeUpNumber(continuing: whole, generatedFrom: typedToken.count) : isMadeUpSpecific(word, normalized: norm) {
-                return Stop(rule: .specifics, beforeWord: index)
-            }
+            let madeUp = typedOn ? madeUpNumber(continuing: whole, generatedFrom: typedToken.count)
+                : isMadeUpSpecific(word, normalized: norm, after: wordBefore(words, index: index, continuesTypedWord: continuesTypedWord))
+            if madeUp { return Stop(rule: .specifics, beforeWord: index) }
         }
         if rules.contains(.foreignLetters), !ownFact, hasForeignLetters(whole) {
             return Stop(rule: .foreignLetters, beforeWord: index)
@@ -416,7 +447,7 @@ struct SuggestionGuard {
             return Stop(rule: .unknownName, beforeWord: index)
         }
         if rules.contains(.namesInLists), checksNames, typesList, !typedOn, !ownFact,
-           isMadeUpNameInList(words, index: index, normalized: norm) {
+           isMadeUpNameInList(words, index: index, continuesTypedWord: continuesTypedWord, normalized: norm) {
             return Stop(rule: .nameInList, beforeWord: index)
         }
         if rules.contains(.repetition) {
@@ -513,10 +544,17 @@ struct SuggestionGuard {
         return nil
     }
 
-    private func isMadeUpSpecific(_ word: String, normalized norm: String) -> Bool {
-        if Self.numbers(in: word).contains(where: { !evidenceNumbers.contains($0.text) }) { return true }
-        // A spelled-out number counts as written only as a whole word: "often" holds no "ten".
-        if numberWords.contains(norm), !knownWords.contains(norm) { return true }
+    /// `previous`: the word before, as it will read (`wordBefore`).
+    private func isMadeUpSpecific(_ word: String, normalized norm: String, after previous: String?) -> Bool {
+        // "4" is written where "four" is.
+        if Self.numbers(in: word).contains(where: { !evidenceNumbers.contains($0.text) && !evidenceNumberWordValues.contains($0.text) }) {
+            return true
+        }
+        // A spelled-out number counts as written only as a whole word ("often" holds no "ten"), or as digits.
+        if let value = cardinals[norm] ?? ordinals[norm], !knownWords.contains(norm), !evidenceNumbers.contains(String(value)) {
+            let loose = cardinals[norm] != nil && isLooseNumber(value, after: previous)
+            if !loose { return true }
+        }
         guard !norm.isEmpty, !evidence.contains(norm) else { return false }
         if Self.calendarWords.contains(norm) || monthsInAnyCase.contains(norm) { return true }
         // "May" and "March" are months only with a capital (and the ambiguous ones are left alone otherwise).
@@ -524,6 +562,24 @@ struct SuggestionGuard {
         let bare = word.trimmingCharacters(in: .punctuationCharacters)
         if ["AM", "PM", "a.m", "p.m", "A.M", "P.M"].contains(bare) { return true }
         return false
+    }
+
+    /// A spelled-out number that states no fact: "two" meaning both or a few ("the two of us", "tous les deux",
+    /// "los dos", "a day or two", "ein oder zwei"), and counting ("one two three", "ein, zwei Tage").
+    private func isLooseNumber(_ value: Int, after previous: String?) -> Bool {
+        guard let previous else { return false }
+        let before = Self.normalized(previous)
+        if value == 2, Self.bothLeads.contains(before) || Self.orWords.contains(before) { return true }
+        guard let previousValue = cardinals[before] ?? Self.oneWords[before] else { return false }
+        return previousValue + 1 == value
+    }
+
+    /// The word before `words[index]` as it will read: the suggestion's word before it, the typed word that word 0
+    /// finishes ("wit" + "h"), or the last word typed. Nil for word 0 when it finishes the typed word.
+    private func wordBefore(_ words: [String], index: Int, continuesTypedWord: Bool) -> String? {
+        if index == 0 { return continuesTypedWord ? nil : lastTypedWordAsWritten ?? typedToken }
+        if index == 1, continuesTypedWord { return typedToken + words[0] }
+        return words[index - 1]
     }
 
     /// Word 0 goes on from what is typed at the caret: a number it adds digits to ("079 1" + "23", "2026-0" + "01")
@@ -559,24 +615,30 @@ struct SuggestionGuard {
     }
 
     /// `words[index]` follows "for", "with" or "to" ("pour", "avec", "à") and reads as a first name: a capital and
-    /// then only small letters ("Sarah", "Sarah's"), unknown to the typed text, the screen and the learned terms.
-    /// Acronyms ("HR"), product-style names ("GitHub"), weekdays, months, holidays, languages and family words
-    /// ("Mom") are left alone.
-    private func isMadeUpNameInList(_ words: [String], index: Int, normalized norm: String) -> Bool {
-        // Word 0 that starts a new word goes after the last word typed, with or without a space ("for" + " Sarah").
-        let previous = index > 0 ? words[index - 1] : lastTypedWordAsWritten ?? typedToken
-        guard previous.last?.isLetter == true, Self.nameLeads.contains(Self.normalized(previous)) else {
+    /// then only small letters, three or more ("Sarah", "Sarah's"), unknown to the typed text, the screen and the
+    /// learned terms. Acronyms ("HR"), product-style names ("GitHub"), weekdays, months, holidays, languages, family
+    /// words ("Mom"), teams ("Legal") and "Today" are left alone, and so is a line in Title Case ("Weekly Sync with
+    /// Marketing"), where a capital says nothing.
+    private func isMadeUpNameInList(_ words: [String], index: Int, continuesTypedWord: Bool, normalized norm: String) -> Bool {
+        // The lead word is typed ("for " + "Sarah", "for" + " Sarah"), finished by word 0 ("fo" + "r Sarah") or
+        // suggested ("for Sarah").
+        guard let previous = wordBefore(words, index: index, continuesTypedWord: continuesTypedWord),
+              previous.last?.isLetter == true, Self.nameLeads.contains(Self.normalized(previous)) else {
             return false
         }
         let word = words[index]
         let letters = word.filter(\.isLetter)
-        guard word.first?.isLetter == true, letters.count >= 2, letters.first?.isUppercase == true,
+        guard word.first?.isLetter == true, letters.count >= 3, letters.first?.isUppercase == true,
               letters.dropFirst().allSatisfy(\.isLowercase) else { return false }
         let name = norm.hasSuffix("'s") ? String(norm.dropLast(2)) : norm
         // "Lena's birthday" on screen knows "Lena".
         if [name, norm, name + "'s"].contains(where: { knownWords.contains($0) }) { return false }
         if Self.calendarWords.contains(name) || Self.capitalisedCalendarWords.contains(name) { return false }
-        return !Self.ordinaryCapitalisedWords.contains(name)
+        if Self.ordinaryCapitalisedWords.contains(name) { return false }
+        // The words of the line before the lead word: typed, then suggested (word 0 that finishes the typed word is
+        // part of it).
+        let suggested = words[..<index].dropFirst(continuesTypedWord ? 1 : 0)
+        return !Self.readsAsTitle(Array((caretLineWords + suggested).dropLast()))
     }
 
     private func repetition(_ words: [String], index: Int, continuesTypedWord: Bool) -> Stop? {
@@ -635,103 +697,157 @@ struct SuggestionGuard {
     /// In their own language these are months in any case ("en mai", "en mayo"); elsewhere only with a capital.
     private static let ambiguousMonths: [WritingLanguage: Set<String>] = [.french: ["mai", "mars"], .spanish: ["mayo"]]
 
-    /// Spelled-out numbers and ordinals, by language. Left out: words that are just as often ordinary words, so a
-    /// made-up number could not be told from them: articles and pronouns ("un", "une", "ein", "eine", "eins", "one",
-    /// "uno"), "first" in every language, "second" where it is also an ordinary word ("a second", "secondo me",
-    /// "un segundo"), "third" and the like ("third party", "Dritte", "terzi", "tercero"), "neuf" (new), "sept"
-    /// ("Sept."), "cent" and "seize" (English words), "elf" and "acht" ("Acht geben"), "due", "sei" ("you are") and
-    /// "otto", "once", "quarto" and "cuarto" (a quarter, a room), and round numbers people use loosely ("a hundred
-    /// percent", "mille mercis").
-    private static let numberWordsEnglish: Set<String> = [
-        "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
-        "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty",
-        "sixty", "seventy", "eighty", "ninety",
-        "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth",
-        "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth", "thirtieth",
+    /// Spelled-out numbers (cardinals) and ordinals by language, with their value. Left out: words that are just as
+    /// often ordinary words, so a made-up number could not be told from them: articles and pronouns ("un", "une",
+    /// "ein", "eine", "eins", "one", "uno"), "first" in every language, "second" where it is also an ordinary word
+    /// ("a second", "secondo me", "un segundo"), "third" where it also means a third party ("third", "Dritte",
+    /// "terzo", "terzi", "tercero"; French says "tiers", so "troisième" counts), "neuf" (new), "sept" ("Sept."),
+    /// "cent" (English), "elf" (English, and a football team), "acht" ("Acht geben"), "due" (English), "sei" ("you
+    /// are"), "otto" (a name), "once" (English), "quarto" and "cuarto" (a quarter, a room), and round numbers people
+    /// use loosely ("a hundred percent", "mille mercis"). Kept: Italian "venti", far more often twenty than winds.
+    private static let cardinals: [WritingLanguage: [String: Int]] = [
+        .english: [
+            "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+            "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+            "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+            "seventy": 70, "eighty": 80, "ninety": 90,
+        ],
+        .german: [
+            "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "neun": 9, "zehn": 10, "zwölf": 12,
+            "dreizehn": 13, "vierzehn": 14, "fünfzehn": 15, "sechzehn": 16, "siebzehn": 17, "achtzehn": 18,
+            "neunzehn": 19, "zwanzig": 20, "dreissig": 30, "dreißig": 30, "vierzig": 40, "fünfzig": 50, "sechzig": 60,
+            "siebzig": 70, "achtzig": 80, "neunzig": 90,
+        ],
+        .french: [
+            "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "huit": 8, "dix": 10, "onze": 11, "douze": 12,
+            "treize": 13, "quatorze": 14, "quinze": 15, "seize": 16, "vingt": 20, "trente": 30, "quarante": 40,
+            "cinquante": 50, "soixante": 60,
+        ],
+        .italian: [
+            "tre": 3, "quattro": 4, "cinque": 5, "sette": 7, "nove": 9, "dieci": 10, "undici": 11, "dodici": 12,
+            "tredici": 13, "quattordici": 14, "quindici": 15, "sedici": 16, "diciassette": 17, "diciotto": 18,
+            "diciannove": 19, "venti": 20, "trenta": 30, "quaranta": 40, "cinquanta": 50, "sessanta": 60,
+            "settanta": 70, "ottanta": 80, "novanta": 90,
+        ],
+        .spanish: [
+            "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10,
+            "doce": 12, "trece": 13, "catorce": 14, "quince": 15, "dieciséis": 16, "dieciseis": 16, "diecisiete": 17,
+            "dieciocho": 18, "diecinueve": 19, "veinte": 20, "treinta": 30, "cuarenta": 40, "cincuenta": 50,
+            "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90,
+        ],
     ]
-    private static let numberWordsGerman: Set<String> = {
-        let cardinals: Set<String> = [
-            "zwei", "drei", "vier", "fünf", "sechs", "sieben", "neun", "zehn", "zwölf", "dreizehn", "vierzehn",
-            "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn", "zwanzig", "dreissig", "dreißig", "vierzig",
-            "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig",
-        ]
+    private static let ordinals: [WritingLanguage: [String: Int]] = [
+        .english: [
+            "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10, "eleventh": 11,
+            "twelfth": 12, "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16, "seventeenth": 17,
+            "eighteenth": 18, "nineteenth": 19, "twentieth": 20, "thirtieth": 30,
+        ],
         // "am fünften", "der zweite": every ending.
-        let ordinalStems = [
-            "zweit", "viert", "fünft", "sechst", "siebt", "neunt", "zehnt", "elft", "zwölft", "dreizehnt", "vierzehnt",
-            "fünfzehnt", "sechzehnt", "siebzehnt", "achtzehnt", "neunzehnt", "zwanzigst", "dreissigst", "dreißigst",
-        ]
-        return cardinals.union(ordinalStems.flatMap { stem in ["e", "en", "er", "es", "em"].map { stem + $0 } })
-    }()
-    private static let numberWordsFrench: Set<String> = [
-        "deux", "trois", "quatre", "cinq", "six", "huit", "dix", "onze", "douze", "treize", "quatorze", "quinze",
-        "seize", "vingt", "trente", "quarante", "cinquante", "soixante",
-        "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième",
-        "onzième", "douzième", "treizième", "quatorzième", "quinzième", "seizième", "vingtième", "trentième",
+        .german: {
+            let stems: [String: Int] = [
+                "zweit": 2, "viert": 4, "fünft": 5, "sechst": 6, "siebt": 7, "neunt": 9, "zehnt": 10, "elft": 11,
+                "zwölft": 12, "dreizehnt": 13, "vierzehnt": 14, "fünfzehnt": 15, "sechzehnt": 16, "siebzehnt": 17,
+                "achtzehnt": 18, "neunzehnt": 19, "zwanzigst": 20, "dreissigst": 30, "dreißigst": 30,
+            ]
+            var words: [String: Int] = [:]
+            for (stem, value) in stems {
+                for ending in ["e", "en", "er", "es", "em"] { words[stem + ending] = value }
+            }
+            return words
+        }(),
+        .french: [
+            "deuxième": 2, "troisième": 3, "quatrième": 4, "cinquième": 5, "sixième": 6, "septième": 7, "huitième": 8,
+            "neuvième": 9, "dixième": 10, "onzième": 11, "douzième": 12, "treizième": 13, "quatorzième": 14,
+            "quinzième": 15, "seizième": 16, "vingtième": 20, "trentième": 30,
+        ],
+        .italian: [
+            "quinto": 5, "quinta": 5, "sesto": 6, "sesta": 6, "settimo": 7, "settima": 7, "ottavo": 8, "ottava": 8,
+            "nono": 9, "nona": 9, "decimo": 10, "decima": 10,
+        ],
+        .spanish: [
+            "quinto": 5, "quinta": 5, "sexto": 6, "sexta": 6, "séptimo": 7, "séptima": 7, "octavo": 8, "octava": 8,
+            "noveno": 9, "novena": 9, "décimo": 10, "décima": 10,
+        ],
     ]
-    private static let numberWordsItalian: Set<String> = [
-        "tre", "quattro", "cinque", "sette", "nove", "dieci", "undici", "dodici", "tredici", "quattordici", "quindici",
-        "sedici", "diciassette", "diciotto", "diciannove", "venti", "trenta", "quaranta", "cinquanta", "sessanta",
-        "settanta", "ottanta", "novanta",
-        "terzo", "terza", "quinto", "quinta", "sesto", "sesta", "settimo", "settima", "ottavo", "ottava", "nono", "nona",
-        "decimo", "decima",
-    ]
-    private static let numberWordsSpanish: Set<String> = [
-        "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "doce", "trece", "catorce", "quince",
-        "dieciséis", "dieciseis", "diecisiete", "dieciocho", "diecinueve", "veinte", "treinta", "cuarenta", "cincuenta",
-        "sesenta", "setenta", "ochenta", "noventa",
-        "quinto", "quinta", "sexto", "sexta", "séptimo", "séptima", "octavo", "octava", "noveno", "novena", "décimo",
-        "décima",
-    ]
-    /// While the language is unknown, every list but the words that are ordinary words in another of the languages:
-    /// "dos" (French: back), "tres" (French "très" typed without the accent), "ten" (Spanish: have), "quince" and
-    /// "seize" (English).
-    private static let numberWordsUnknownLanguage = numberWordsEnglish.union(numberWordsGerman).union(numberWordsFrench)
-        .union(numberWordsItalian).union(numberWordsSpanish).subtracting(["dos", "tres", "ten", "quince", "seize"])
+    /// Only in their own language: "dos" (French: back), "tres" (French "très" typed without the accent), "ten"
+    /// (Spanish: have), "quince" and "seize" (English words). While the language is unknown, every other number word
+    /// counts.
+    private static let numberWordsOfOneLanguage: Set<String> = ["dos", "tres", "ten", "quince", "seize"]
+    private static let cardinalsUnknownLanguage = mergedForUnknownLanguage(cardinals)
+    private static let ordinalsUnknownLanguage = mergedForUnknownLanguage(ordinals)
 
-    static func numberWords(for language: WritingLanguage?) -> Set<String> {
-        switch language {
-        case .english: return numberWordsEnglish
-        case .german: return numberWordsGerman
-        case .french: return numberWordsFrench
-        case .italian: return numberWordsItalian
-        case .spanish: return numberWordsSpanish
-        case nil: return numberWordsUnknownLanguage
-        }
+    private static func mergedForUnknownLanguage(_ byLanguage: [WritingLanguage: [String: Int]]) -> [String: Int] {
+        byLanguage.values.reduce(into: [String: Int]()) { $0.merge($1) { first, _ in first } }
+            .filter { !numberWordsOfOneLanguage.contains($0.key) }
     }
+
+    static func numberWords(for language: WritingLanguage?) -> (cardinals: [String: Int], ordinals: [String: Int]) {
+        guard let language else { return (cardinalsUnknownLanguage, ordinalsUnknownLanguage) }
+        return (cardinals[language, default: [:]], ordinals[language, default: [:]])
+    }
+
+    /// Words for one, which are left out above, for counting ("one two three", "ein, zwei Tage").
+    private static let oneWords: [String: Int] = ["one": 1, "un": 1, "une": 1, "ein": 1, "eins": 1, "uno": 1, "una": 1]
+    /// "Two" after these means both ("the two of us", "tous les deux", "los dos").
+    private static let bothLeads: Set<String> = ["the", "these", "those", "les", "ces", "los", "las", "die", "diese"]
+    /// "Two" after these means a few ("a day or two", "un ou deux", "ein oder zwei", "uno o dos").
+    private static let orWords: Set<String> = ["or", "ou", "oder", "o"]
 
     /// A name may follow these in a list ("Lunch with", "present for", "send to"; "avec", "pour", "à").
     private static let nameLeads: Set<String> = ["for", "with", "to", "pour", "avec", "à"]
-    /// Capitalised after "for", "with" or "to", and no one's name.
+    /// Capitalised after "for", "with" or "to", and no one's name: family, holidays, languages, teams and roles
+    /// ("send it to Legal", "call with Client"), and days.
     private static let ordinaryCapitalisedWords: Set<String> = [
         "mom", "mum", "mommy", "mummy", "dad", "daddy", "mama", "mamma", "papa", "grandma", "grandpa", "granny",
         "grandad", "granddad", "nana", "maman", "mamie", "papi", "papy", "god",
         "christmas", "xmas", "easter", "halloween", "thanksgiving", "noël", "noel", "pâques", "paques",
         "english", "french", "german", "italian", "spanish", "swiss",
+        "team", "client", "clients", "customer", "customers", "legal", "support", "sales", "marketing", "finance",
+        "accounting", "engineering", "design", "product", "management", "operations", "security", "compliance",
+        "procurement", "admin", "reception", "office", "staff", "boss", "manager", "board", "everyone", "everybody",
+        "équipe", "direction", "comptabilité", "compta",
+        "today", "tomorrow", "tonight", "yesterday", "aujourd'hui", "demain",
     ]
 
     private static let bullets: Set<Character> = ["-", "*", "•", "–", "·", "◦", "▪", "‣"]
 
-    /// The text reads as a list or notes, where a name has nothing to go on: the caret's line is a list item (`isListItem`),
-    /// or no line is longer than 60 characters and none ends a sentence (a to-do, an event title, notes without bullets).
+    /// The text reads as a list or notes, where a name has nothing to go on: the caret's line is a list item
+    /// (`isListItem`), or three lines or more and none reads as prose: none is longer than 60 characters, ends a
+    /// sentence or ends in a comma ("Hi Tom,"). One or two short lines may be the start of a message ("Can you
+    /// forward the invoice to"), so they are no list.
     static func readsAsList(_ text: String) -> Bool {
         let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         if let caretLine = lines.last, isListItem(caretLine) { return true }
-        return lines.allSatisfy { line in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard trimmed.count <= 60 else { return false }
-            if let last = trimmed.last, CaretPosition.sentenceEnders.contains(last) { return false }
-            return !zip(trimmed, trimmed.dropFirst()).contains { CaretPosition.sentenceEnders.contains($0) && $1 == " " }
+        let filled = lines.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard filled.count >= 3 else { return false }
+        return filled.allSatisfy { line in
+            guard line.count <= 60, line.last != "," else { return false }
+            if let last = line.last, CaretPosition.sentenceEnders.contains(last) { return false }
+            return !zip(line, line.dropFirst()).contains { CaretPosition.sentenceEnders.contains($0) && $1 == " " }
         }
     }
 
+    /// Two or more words of four letters or more before the lead word, all of them capitalised: an event title or a
+    /// heading ("Weekly Sync with", "Team Lunch at Mario's with").
+    static func readsAsTitle(_ words: [String]) -> Bool {
+        let long = words.filter { $0.filter(\.isLetter).count >= 4 }
+        return long.count >= 2 && long.allSatisfy { $0.first(where: \.isLetter)?.isUppercase == true }
+    }
+
     /// "- milk", "• milk", "* milk", "[ ] milk", "1. milk", "2) milk", "a) milk" (and "- [ ] milk", a bullet).
-    static func isListItem(_ line: Substring) -> Bool {
+    static func isListItem(_ line: Substring) -> Bool { listItemText(line) != nil }
+
+    /// The line without its list marker, or the line itself when it is no list item.
+    private static func dropListMarker(_ line: Substring) -> Substring { listItemText(line) ?? line }
+
+    /// What follows the list marker of a list item (`isListItem`); nil for any other line.
+    private static func listItemText(_ line: Substring) -> Substring? {
         var item = line.drop(while: CaretPosition.isHorizontalSpace)
-        guard let first = item.first else { return false }
+        guard let first = item.first else { return nil }
         if bullets.contains(first) {
             item = item.dropFirst()
         } else if first == "[" {
-            guard item.count >= 3, item.dropFirst(2).first == "]" else { return false }
+            guard item.count >= 3, item.dropFirst(2).first == "]" else { return nil }
             item = item.dropFirst(3)
         } else {
             let marker = item.prefix(while: \.isNumber)
@@ -740,10 +856,10 @@ struct SuggestionGuard {
             } else if first.isLetter, item.dropFirst().first == ")" {
                 item = item.dropFirst(2)
             } else {
-                return false
+                return nil
             }
         }
-        return item.first.map(CaretPosition.isHorizontalSpace) ?? false
+        return item.first.map(CaretPosition.isHorizontalSpace) == true ? item : nil
     }
 
     /// Lower-case letters of English, German, French, Italian and Spanish.

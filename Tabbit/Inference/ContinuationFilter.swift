@@ -55,6 +55,8 @@ struct ContinuationFilter {
     private let maxCharacters: Int
     private let trimsDanglingWords: Bool
     private let danglingWords: Set<String>
+    /// After one of these, the next word may be less sure (`SuggestionPolicy.relaxingWords`).
+    private let relaxingWords: Set<String>
     /// The first words of the text after the caret. Generating them means the suggestion is complete.
     private let suffixAnchor: [Character]
 
@@ -79,6 +81,7 @@ struct ContinuationFilter {
         maxCharacters = .max
         trimsDanglingWords = false
         danglingWords = []
+        relaxingWords = []
         suffixAnchor = Self.anchor(of: suffix)
     }
 
@@ -93,6 +96,7 @@ struct ContinuationFilter {
         maxCharacters = thresholds.maxCharacters
         trimsDanglingWords = thresholds.trimDanglingWords
         danglingWords = SuggestionPolicy.danglingWords(for: request.language)
+        relaxingWords = SuggestionPolicy.relaxingWords(for: request.language)
         suffixAnchor = Self.anchor(of: request.suffix)
         if policy.showsNothing {
             isFinished = true
@@ -225,7 +229,7 @@ struct ContinuationFilter {
             index: index, score: score, minimumToken: minimum, firstTokenMargin: margin, runningProduct: running,
             minimumAllowedMass: allowedMass, startsNewWord: received.first?.isWhitespace ?? false,
             followsClauseMark: followsClauseMark,
-            followsDanglingWord: index == 1 && trimsDanglingWords && isDangling(words[0], index: 0)
+            followsDanglingWord: index == 1 && trimsDanglingWords && isListed(words[0], index: 0, in: relaxingWords)
         )
     }
 
@@ -309,12 +313,14 @@ struct ContinuationFilter {
         return Self.hasLetterOrDigit(received[..<end]) ? end : 0
     }
 
+    private func isDangling(_ word: Word, index: Int) -> Bool { isListed(word, index: index, in: danglingWords) }
+
     /// Word 0 that finishes the typed word ("f" + "or") is never a dangling "or".
-    private func isDangling(_ word: Word, index: Int) -> Bool {
+    private func isListed(_ word: Word, index: Int, in list: Set<String>) -> Bool {
         if index == 0, continuesTypedWord { return false }
         let text = String(received[word.start..<word.end])
         guard text.last.map({ $0.isLetter }) ?? false else { return false }
-        return danglingWords.contains(text.lowercased())
+        return list.contains(text.lowercased())
     }
 
     // MARK: - Text
