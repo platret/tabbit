@@ -37,6 +37,13 @@ final class CompletionEngine {
         var formField: FieldKind?
         /// When it appeared in an empty field, for the Tab grace.
         var shownInEmptyFieldAt: Date?
+        /// The writer's name on the line after a sign-off (`SignOffName`). Turned down like a form field's detail: Esc
+        /// and undo stop it in that field for the session.
+        var isSignOff = false
+
+        /// What Esc and undo turn down in the field it was shown in, for the rest of the session. The sign-off name
+        /// is kept as `.fullName`: a mail body is never a form field that asks for it.
+        var declinedKind: FieldKind? { isSignOff ? .fullName : formField }
     }
 
     private struct ActiveSuggestion {
@@ -105,6 +112,8 @@ final class CompletionEngine {
     private var pendingSentences: [String] = []
     /// Text the last keystroke or insertion puts before the caret; a request waits until the field shows it.
     private var expectedTail: String?
+    /// The last key was Return or Enter passing through: a request may wait for its line break (`isBehind`).
+    private var expectsLineBreak = false
     /// Lower-cased words whose typo fix the user dismissed this session.
     private var declinedTypos: Set<String> = []
     /// Accepts the undo key can take back; cleared by anything else the user does.
@@ -113,7 +122,8 @@ final class CompletionEngine {
     private var undoGeneration = 0
     /// The undo in flight. Each undo waits for the previous one, so quick presses walk back in order.
     private var undoTask: Task<Void, Never>?
-    /// Form fields (element and kind) whose About me offer the user turned down this session, with Esc or by undoing it.
+    /// Form fields (element and kind) whose About me offer the user turned down this session, with Esc or by undoing it,
+    /// and fields where they turned down the name after a sign-off (as `.fullName`).
     private var declinedAboutMe: [(element: AXUIElement, kind: FieldKind)] = []
     private static let maximumDeclinedAboutMe = 32
 
@@ -188,6 +198,7 @@ final class CompletionEngine {
             showing = nil
         }
         let plan = KeyPolicy.plan(for: intent, showing: showing, undoRequested: undoRequested)
+        expectsLineBreak = plan == .restart && intent == .other && KeyClassifier.endsLine(key)
         trackTyping(key, intent: intent, plan: plan)
         trackSentences(key, intent: intent, plan: plan)
 
@@ -209,8 +220,9 @@ final class CompletionEngine {
         case .advance(let typed):
             advance(by: typed)
         case .dismiss:
-            // Esc on a form field's About me offer: that field is left alone for the rest of the session.
-            if intent == .escape, let active, let kind = active.aboutMe?.formField {
+            // Esc on a form field's About me offer or on the sign-off name: that field is left alone for the rest of
+            // the session.
+            if intent == .escape, let active, let kind = active.aboutMe?.declinedKind {
                 declineAboutMe(kind, in: active.field)
             }
             dismissSuggestion()
@@ -303,7 +315,7 @@ final class CompletionEngine {
         if active.progress.remaining.isEmpty {
             endSession()
             expectedTail = typed
-            scheduleChainedRequest(after: active.progress.text)
+            scheduleChainedRequest(after: active)
         } else {
             self.active?.isFieldStale = true
             scheduleRefresh()
@@ -374,6 +386,7 @@ final class CompletionEngine {
         sentenceTracker.reset()
         pendingSentences.removeAll()
         expectedTail = nil
+        expectsLineBreak = false
         languageDetector.forget()
     }
 
@@ -393,7 +406,7 @@ final class CompletionEngine {
         if active.progress.remaining.isEmpty {
             endSession()
             expectedTail = chunk
-            scheduleChainedRequest(after: active.progress.text)
+            scheduleChainedRequest(after: active)
         } else {
             scheduleRefresh()
         }
@@ -478,8 +491,9 @@ final class CompletionEngine {
             return
         }
         recordUndone(edit, suggestion: suggestion, app: field.appName)
-        // A form field's detail taken back: the field stays as the user left it, and is left alone from now on.
-        if let kind = suggestion.aboutMe?.formField {
+        // A form field's detail or the sign-off name taken back: the field stays as the user left it, and is left alone
+        // from now on.
+        if let kind = suggestion.aboutMe?.declinedKind {
             declineAboutMe(kind, in: field)
             return
         }
@@ -570,9 +584,11 @@ final class CompletionEngine {
     // MARK: Requests
 
     /// Asks for the next suggestion once the last one is used up, unless it ended a sentence: what follows ". " is a
-    /// guess, so the next suggestion waits for the next key.
-    private func scheduleChainedRequest(after completion: String) {
-        guard let last = completion.last, !CaretPosition.sentenceEnders.contains(last) else { return }
+    /// guess, so the next suggestion waits for the next key. So does what follows the name under a sign-off (a title,
+    /// a phone number: a guess about the user).
+    private func scheduleChainedRequest(after suggestion: ActiveSuggestion) {
+        guard suggestion.aboutMe?.isSignOff != true, let last = suggestion.progress.text.last,
+              !CaretPosition.sentenceEnders.contains(last) else { return }
         scheduleRequest()
     }
 
@@ -652,6 +668,8 @@ final class CompletionEngine {
         if showShortcut(for: field) { flushSentences(); return }
         // So is the user's own detail after "my email is", or the rest of their email: no model either.
         if purpose == .unknown, showAboutMeText(in: field, facts: facts) { flushSentences(); return }
+        // And their name on the line after "Best regards," in mail, a line start the model is never asked at.
+        if purpose == .unknown, showSignOffName(in: field, facts: facts) { flushSentences(); return }
         if preferences.fixTypos,
            let match = typoDetector.fix(prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
                                         vocabulary: vocabulary.words + phrases.terms, declined: declinedTypos,
@@ -695,15 +713,23 @@ final class CompletionEngine {
             // Secure fields are never read, so the typed text never shows up in them. Hand the snapshot over at once
             // so the eligibility check turns it down and drops what was typed there.
             if field.isSecure { return field }
-            guard let expected = expectedTail, !TextRules.text(field.textBeforeCaret, endsWith: expected) else {
-                return field
-            }
+            guard isBehind(field) else { return field }
             if attempt < timing.resyncAttempts {
                 guard await pause(timing.resync) else { return nil }
             }
         }
         logger.debug("No suggestion: the field did not show the typed text in time")
         return nil
+    }
+
+    /// The field does not show the last keystroke yet: the typed text, or the line break of a Return after a sign-off
+    /// in mail, where the name is offered on the new line (Chromium web mail may apply it a little later). Other line
+    /// breaks are not waited for: nothing is offered at a line start.
+    private func isBehind(_ field: FieldSnapshot) -> Bool {
+        if let expected = expectedTail { return !TextRules.text(field.textBeforeCaret, endsWith: expected) }
+        return expectsLineBreak && AppCatalog.isMail(bundleID: field.appBundleID, host: field.browserHost)
+            && AboutMeFacts(preferences: preferences).value(for: .fullName) != nil
+            && SignOffName.isAtEndOfSignOff(field.textBeforeCaret)
     }
 
     /// Forgets the words and sentences waiting for a request to show their field is eligible.
@@ -1004,6 +1030,21 @@ final class CompletionEngine {
         return true
     }
 
+    /// In mail, on the line after a sign-off ("Best regards,", "Liebe Grüsse"): the writer's name, or the rest of it
+    /// once its start is typed. Not again in a field where the user turned it down. False when nothing fits.
+    private func showSignOffName(in field: FieldSnapshot, facts: AboutMeFacts) -> Bool {
+        guard AppCatalog.isMail(bundleID: field.appBundleID, host: field.browserHost),
+              let name = facts.value(for: .fullName), !isAboutMeDeclined(.fullName, in: field),
+              let rest = SignOffName.rest(of: name, prefix: field.textBeforeCaret, suffix: field.textAfterCaret),
+              let cleaned = CompletionCleaner.clean(rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+                                                    maxWords: max(1, WordChunker.wordCount(rest))),
+              showCompletion(cleaned.text, requestedFor: field,
+                             aboutMe: AboutMeOffer(formField: nil, shownInEmptyFieldAt: nil, isSignOff: true)) != nil
+        else { return false }
+        recordShownIfNeeded()
+        return true
+    }
+
     /// A left click may have put the caret in an empty form field: offer its detail without waiting for a key.
     /// Costs nothing (no Accessibility read at all) while About me is off or has nothing to offer, and one batched
     /// read (`FocusReading.glance()`) for a click into text or into a field that asks for nothing.
@@ -1011,6 +1052,7 @@ final class CompletionEngine {
         guard preferences.isActive, AboutMeFacts(preferences: preferences).hasAny else { return }
         cancelPendingWork()
         expectedTail = nil
+        expectsLineBreak = false
         let generation = generation
         requestTask = Task { [weak self] in await self?.runFocusRequest(generation: generation) }
     }
