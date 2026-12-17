@@ -35,19 +35,24 @@ final class OnboardingPlaygroundTests: XCTestCase {
         XCTAssertEqual(press(&script, keys.acceptAll), .ignored, "nothing left to take")
     }
 
-    func testUndoPutsTheLastTakeBackAsGhostTextAndTabRetakesIt() {
+    func testUndoTakesTheLastTakeBackAndOffersNothingInItsPlace() {
         var script = PlaygroundScript(lesson: .undo)
         XCTAssertEqual(press(&script, keys.undo), .undone)
         XCTAssertEqual(script.committed, PlaygroundScript.opening + " final")
-        XCTAssertEqual(script.ghost, " draft by Friday.")
+        XCTAssertEqual(script.ghost, "", "like the app: what was taken back is not offered again")
         XCTAssertTrue(script.isLessonDone)
-        XCTAssertEqual(press(&script, keys.acceptWord), .acceptedWord(lessonDone: true))
-        XCTAssertEqual(script.ghost, " by Friday.")
+        XCTAssertEqual(press(&script, keys.acceptWord), .ignored, "nothing to take")
         // walks back chunk by chunk
         XCTAssertEqual(press(&script, keys.undo), .undone)
-        XCTAssertEqual(press(&script, keys.undo), .undone)
         XCTAssertEqual(script.committed, PlaygroundScript.opening)
+        XCTAssertEqual(script.ghost, "")
         XCTAssertEqual(press(&script, keys.undo), .ignored, "nothing left to undo")
+
+        var word = PlaygroundScript(lesson: .word)
+        XCTAssertEqual(press(&word, keys.acceptWord), .acceptedWord(lessonDone: true))
+        XCTAssertEqual(press(&word, keys.undo), .undone)
+        XCTAssertEqual(word.committed, PlaygroundScript.opening)
+        XCTAssertEqual(word.ghost, "", "the rest goes too, as in the app")
     }
 
     func testUndoKeyIsIgnoredWhenNothingWasTaken() {
@@ -111,8 +116,8 @@ final class OnboardingPlaygroundTests: XCTestCase {
         var script = PlaygroundScript(lesson: .word)
         XCTAssertEqual(script.handle(keyCode: 48, modifiers: [], keys: custom), .ignored, "Tab is not bound")
         XCTAssertEqual(script.handle(keyCode: 124, modifiers: [], keys: custom), .acceptedWord(lessonDone: true))
-        XCTAssertEqual(script.handle(keyCode: 6, modifiers: .command, keys: custom), .undone)
         XCTAssertEqual(script.handle(keyCode: 124, modifiers: option, keys: custom), .acceptedLine)
+        XCTAssertEqual(script.handle(keyCode: 6, modifiers: .command, keys: custom), .undone)
         XCTAssertNil(custom.expected(for: .tone))
     }
 

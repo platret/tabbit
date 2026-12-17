@@ -53,9 +53,15 @@ final class CachedLoader<Key: Hashable, Value: Sendable> {
     }
 
     func value(for key: Key, timeout: Duration, load: @escaping @Sendable () async -> Value?) async -> Value? {
-        if let cached = store.value(for: key) { return cached }
+        await lookup(for: key, timeout: timeout, load: load).value
+    }
+
+    /// Like `value(for:timeout:load:)`, but also says whether the load missed the deadline and is still running.
+    func lookup(for key: Key, timeout: Duration, load: @escaping @Sendable () async -> Value?) async -> TimeBoxed<Value> {
+        if let cached = store.value(for: key) { return TimeBoxed(value: cached) }
         let task = inFlight[key] ?? start(key: key, load: load)
-        return await TaskDeadline.value(of: task, within: timeout)
+        guard let value = await TaskDeadline.outcome(of: task, within: timeout) else { return TimeBoxed(isPending: true) }
+        return TimeBoxed(value: value)
     }
 
     private func start(key: Key, load: @escaping @Sendable () async -> Value?) -> Task<Value?, Never> {
@@ -74,9 +80,22 @@ final class CachedLoader<Key: Hashable, Value: Sendable> {
     }
 }
 
+/// What a lookup with a deadline found.
+struct TimeBoxed<Value> {
+    var value: Value?
+    /// The load missed the deadline and is still running; it fills the cache when it finishes.
+    var isPending = false
+}
+
 enum TaskDeadline {
     /// Waits for `task` at most `timeout`, then returns nil. The task itself is not cancelled.
     static func value<T: Sendable>(of task: Task<T?, Never>, within timeout: Duration) async -> T? {
+        await outcome(of: task, within: timeout) ?? nil
+    }
+
+    /// The task's result, or nil when it is not ready within `timeout` (a task that returns nil in time gives
+    /// `.some(nil)`). The task itself is not cancelled.
+    static func outcome<T: Sendable>(of task: Task<T, Never>, within timeout: Duration) async -> T? {
         await withCheckedContinuation { continuation in
             let gate = ResumeOnce(continuation)
             let timer = Task {

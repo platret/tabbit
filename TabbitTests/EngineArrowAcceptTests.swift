@@ -159,15 +159,12 @@ final class EngineArrowAcceptTests: XCTestCase {
         XCTAssertTrue(h.engine.canUndo)
 
         XCTAssertEqual(h.press(EngineHarness.escape), .swallow)
-        await h.waitUntil("the sentence is back as ghost text") {
-            h.presenter.events.last == .show("me is Alex. Nice to meet you.")
-        }
-        XCTAssertEqual(h.focus.before, "My na")
+        await h.waitUntil("the sentence is taken back") { h.focus.before == "My na" && h.stats.undone.count == 1 }
         XCTAssertEqual(h.inserter.deletedCounts, ["me is Alex.".count])
         XCTAssertEqual(h.stats.undone, [.init(words: 3, keystrokesSaved: 10)])
+        XCTAssertFalse(h.presenter.isVisible)
 
-        XCTAssertEqual(h.press(EngineHarness.rightArrow), .swallow, "→ takes it again")
-        await h.waitUntil("re-accepted") { h.focus.before == "My name is Alex." }
+        XCTAssertEqual(h.press(EngineHarness.rightArrow), .passThrough, "nothing is offered again: → moves the caret")
     }
 
     func testARemappedAcceptKeyKeepsItsMeaning() async {

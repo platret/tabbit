@@ -23,6 +23,10 @@ final class FakeFocus: FocusReading {
     var appName = "TextEdit"
     var isSecure = false
     var isFocused = true
+    /// The pretend app; another one stands for another field.
+    var pid: pid_t = 4242
+    /// Another field in the same app; nil for the app's one field.
+    var element: AXUIElement?
     /// The page's host when the pretend field is inside a browser.
     var browserHost: String?
     /// What the pretend field says about itself (placeholder, ids).
@@ -31,15 +35,32 @@ final class FakeFocus: FocusReading {
     var label: String?
     /// False: the app gives no text, so `before` and `after` stand for nothing.
     var isTextReadable = true
+    /// Tells pretend fields apart (another compose window in the same app); the app's pid stays the same.
+    var elementID: pid_t?
     private(set) var snapshotCount = 0
     private(set) var labelReads = 0
     private(set) var glanceCount = 0
+    /// Text the pretend app has not applied yet, and how many more reads leave it out.
+    private var late: (text: String, reads: Int)?
+
+    /// An app slow to apply a key: `text` joins `before` only after `reads` more reads.
+    func applyLate(_ text: String, afterReads reads: Int) {
+        late = (text, reads)
+    }
 
     func snapshot() -> FieldSnapshot? {
         snapshotCount += 1
+        if let pending = late {
+            if pending.reads == 0 {
+                before += pending.text
+                late = nil
+            } else {
+                late?.reads -= 1
+            }
+        }
         guard isFocused else { return nil }
         return FieldSnapshot(
-            appBundleID: bundleID, appName: appName, pid: 4242, element: AXUIElementCreateApplication(4242),
+            appBundleID: bundleID, appName: appName, pid: pid, element: element ?? AXUIElementCreateApplication(elementID ?? pid),
             textBeforeCaret: before, textAfterCaret: after, selectedText: "",
             caretRect: CGRect(x: 100, y: 100, width: 1, height: 16), fieldFrame: CGRect(x: 0, y: 90, width: 400, height: 36),
             fontSize: 13, isSecure: isSecure, browserHost: browserHost, windowTitle: "Untitled", hints: hints,
@@ -58,7 +79,7 @@ final class FakeFocus: FocusReading {
     func glance() -> FieldGlance? {
         glanceCount += 1
         guard isFocused else { return nil }
-        return FieldGlance(element: AXUIElementCreateApplication(4242), hints: hints,
+        return FieldGlance(element: element ?? AXUIElementCreateApplication(elementID ?? pid), hints: hints,
                            characterCount: isTextReadable ? (before + after).count : nil, isSecure: isSecure)
     }
 }
@@ -187,6 +208,8 @@ final class FakeStats: StatsUndoRecording {
 @MainActor
 final class FakeContextProvider: ContextProviding {
     var reply: String?
+    /// False: the reply stands for a lookup where a source missed the time box.
+    var isComplete = true
     var delay: Duration = .zero
     private(set) var calls = 0
 
@@ -194,10 +217,10 @@ final class FakeContextProvider: ContextProviding {
         self.reply = reply
     }
 
-    func context(for field: FieldSnapshot) async -> String? {
+    func context(for field: FieldSnapshot) async -> ContextAnswer {
         calls += 1
         if delay > .zero { try? await Task.sleep(for: delay) }
-        return reply
+        return ContextAnswer(text: reply, isComplete: isComplete)
     }
 }
 
@@ -220,6 +243,8 @@ final class EngineHarness {
     static let tab = KeyStroke(keyCode: 48, characters: "\t", modifiers: [], isRepeat: false)
     static let grave = KeyStroke(keyCode: 50, characters: "`", modifiers: [], isRepeat: false)
     static let escape = KeyStroke(keyCode: 53, characters: "\u{1b}", modifiers: [], isRepeat: false)
+    /// Delete. The pretend app does not apply it: take the character off `focus.before` after pressing it.
+    static let delete = KeyStroke(keyCode: 51, characters: nil, modifiers: [], isRepeat: false)
     static let leftArrow = KeyStroke(keyCode: 123, characters: "\u{F702}", modifiers: [], isRepeat: false)
     static let commandC = KeyStroke(keyCode: 8, characters: "c", modifiers: [.command], isRepeat: false)
     static let f5 = KeyStroke(keyCode: 96, characters: "\u{F708}", modifiers: [], isRepeat: false)
@@ -236,9 +261,11 @@ final class EngineHarness {
     static let controlRightArrow = KeyStroke(keyCode: 124, characters: "\u{F703}", modifiers: [.control, .numericPad, .function],
                                              isRepeat: false)
 
+    /// - Parameter timing: the engine's timing; by default a fast one, so tests do not wait on the app's settle time.
     init(replies: [[String]], knownWords: Set<String> = ["my", "i", "saw", "the", "name", "is", "alex"],
          guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5,
-         focusTabGrace: TimeInterval = 0) {
+         focusTabGrace: TimeInterval = 0, contextPause: TimeInterval = 1,
+         timing customTiming: CompletionEngine.Timing? = nil) {
         spellChecker = FakeSpellChecker(known: knownWords, guesses: guesses)
         backend = FakeBackend(replies: replies)
         inserter = FakeInserter(focus: focus)
@@ -249,6 +276,7 @@ final class EngineHarness {
         timing.resync = .milliseconds(5)
         timing.resyncAttempts = 5
         timing.contextTimeout = .milliseconds(50)
+        timing.contextPause = contextPause
         timing.undoLifetime = undoLifetime
         timing.focusSettle = .zero
         timing.focusTabGrace = focusTabGrace
@@ -256,7 +284,7 @@ final class EngineHarness {
         engine = CompletionEngine(
             preferences: preferences, keyMonitor: monitor, focus: focus, inserter: inserter, presenter: presenter,
             backend: { backend }, context: context, stats: stats, vocabulary: vocabulary, phrases: phrases,
-            typoDetector: TypoDetector(spellChecker: spellChecker), timing: timing
+            typoDetector: TypoDetector(spellChecker: spellChecker), timing: customTiming ?? timing
         )
         engine.start()
     }
@@ -312,7 +340,8 @@ final class EngineCompletionTests: XCTestCase {
         XCTAssertEqual(request.suffix, "")
         XCTAssertEqual(request.maxWords, 4)
         XCTAssertEqual(request.appName, "TextEdit")
-        XCTAssertEqual(h.presenter.events, [.show("me"), .update("me is"), .update("me is Alex.")])
+        // "me" alone only finishes the typed word, by too little: it shows once the next word is in.
+        XCTAssertEqual(h.presenter.events, [.show("me is"), .update("me is Alex.")])
         XCTAssertEqual(h.stats.typedWords, [1], "\"My\" was typed by the user")
 
         XCTAssertEqual(h.press(EngineHarness.tab), .swallow)
@@ -444,7 +473,7 @@ final class EngineCompletionTests: XCTestCase {
     }
 
     func testRequestWaitsUntilTheFieldShowsTheKeystroke() async {
-        let h = EngineHarness(replies: [["me"]])
+        let h = EngineHarness(replies: [["me is"]])
         h.type("My n")
         _ = h.monitor.onKey?(KeyStroke(keyCode: 0, characters: "a", modifiers: [], isRepeat: false))
         try? await Task.sleep(for: .milliseconds(4))
@@ -465,6 +494,57 @@ final class EngineCompletionTests: XCTestCase {
         h.type("x")
         await h.waitUntil("requested again") { h.backend.requests.count == 2 }
         XCTAssertNil(h.backend.requests[1].context)
+    }
+
+    func testContextThatComesInLateReachesAShortReplyWithoutAPause() async {
+        let provider = FakeContextProvider(reply: "Window: Chat")
+        provider.isComplete = false
+        let h = EngineHarness(replies: [], context: provider, contextPause: 0.5)
+        h.type("Hi")
+        await h.waitUntil("requested") { h.backend.requests.count == 1 }
+        XCTAssertEqual(h.backend.requests[0].context, "Window: Chat")
+
+        // The on-screen message the user answers comes in while they type.
+        provider.reply = "Window: Chat\nVisible text:\nLunch at noon?"
+        provider.isComplete = true
+        h.type(" t")
+        await h.waitUntil("requested while typing") { h.backend.requests.count == 2 }
+        await h.settle()
+        h.type("h")
+        await h.waitUntil("requested while still typing") { h.backend.requests.count == 3 }
+        XCTAssertEqual(h.backend.requests[1].context, "Window: Chat", "asked for again, not waited for")
+        XCTAssertEqual(h.backend.requests[2].context, "Window: Chat\nVisible text:\nLunch at noon?",
+                       "the first complete context joins a short reply at once")
+        XCTAssertEqual(provider.calls, 2)
+    }
+
+    func testTypingThroughASuggestionIsNoPause() async {
+        let provider = FakeContextProvider(reply: "Window: Chat")
+        provider.isComplete = false
+        let h = EngineHarness(replies: [[], ["me is Alex."], []], context: provider, contextPause: 0.5)
+        // Further into a long text, context that comes in late waits for a pause.
+        h.focus.before = String(repeating: "I saw the name. ", count: 13)
+        h.type("My n")
+        await h.waitUntil("first request") { h.backend.requests.count == 1 }
+        provider.reply = "Window: Chat\nVisible text:\nLunch at noon?"
+        provider.isComplete = true
+        h.type("a")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.backend.requests[1].context, "Window: Chat")
+
+        for character in "me is Ale" {  // a key every 0.1 s, and no request while they match the suggestion
+            try? await Task.sleep(for: .milliseconds(100))
+            h.type(String(character))
+        }
+        try? await Task.sleep(for: .milliseconds(100))
+        h.type("z")
+        await h.waitUntil("a request for the key that did not match") { h.backend.requests.count == 3 }
+        XCTAssertEqual(h.backend.requests[2].context, "Window: Chat", "keys typed through the suggestion are typing")
+
+        try? await Task.sleep(for: .milliseconds(600))
+        h.type(" ")
+        await h.waitUntil("a request after a pause") { h.backend.requests.count == 4 }
+        XCTAssertEqual(h.backend.requests[3].context, "Window: Chat\nVisible text:\nLunch at noon?")
     }
 
     func testLearnedWordsReachThePrompt() async {

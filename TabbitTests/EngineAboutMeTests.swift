@@ -692,6 +692,241 @@ final class EngineAboutMeTests: XCTestCase {
         XCTAssertEqual(h.presenter.events, [.show("Hauptstraße 5")])
     }
 
+    // MARK: Sign-off
+
+    private let letter = "Thanks for the quick reply. I'll send the slides tomorrow.\n\nBest regards,"
+
+    private func mailHarness(ready: Bool = false, replies: [[String]] = []) -> EngineHarness {
+        let h = makeHarness(ready: ready, replies: replies)
+        h.focus.bundleID = "com.apple.mail"
+        h.focus.appName = "Mail"
+        return h
+    }
+
+    /// The text so far, then Return: the caret at the start of the next line.
+    private func startLine(_ h: EngineHarness, after text: String? = nil) {
+        h.focus.before = text ?? letter
+        h.press(EngineHarness.returnKey)
+        h.focus.before += "\n"
+    }
+
+    func testTheLineAfterASignOffInMailGetsTheNameWithNoModel() async {
+        let h = mailHarness(ready: true, replies: [["Thanks again"]])
+        startLine(h)
+        await h.waitUntil("the name shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.presenter.events, [.show("Alex Muster")])
+        XCTAssertTrue(h.backend.requests.isEmpty)
+        XCTAssertEqual(h.stats.shownWords, [2])
+
+        XCTAssertEqual(h.press(EngineHarness.tab), .swallow, "Tab takes the first name")
+        await h.waitUntil("one word in") { h.presenter.events.last == .update(" Muster") }
+        XCTAssertEqual(h.focus.before, letter + "\nAlex")
+        XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
+        await h.waitUntil("all in") { h.focus.before == self.letter + "\nAlex Muster" }
+        XCTAssertEqual(h.inserter.inserted, ["Alex", " Muster"])
+        XCTAssertEqual(h.stats.accepted, [.init(words: 1, keystrokesSaved: 3), .init(words: 1, keystrokesSaved: 6)])
+
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty, "what follows the name (a title, a phone number) would be a guess")
+        XCTAssertEqual(h.presenter.events.last, .hide)
+    }
+
+    func testTypingThroughTheNameAsksNothingAfterIt() async {
+        let h = mailHarness(ready: true, replies: [[" | Product Manager"]])
+        h.focus.before = letter + "\n"
+        h.type("A")
+        await h.waitUntil("the rest shows") { h.presenter.events.last == .show("lex Muster") }
+        h.type("lex Muster")
+        await h.waitUntil("used up") { h.presenter.events.last == .hide }
+        await h.settle()
+        XCTAssertTrue(h.backend.requests.isEmpty)
+        XCTAssertEqual(shows(h), ["lex Muster"])
+    }
+
+    /// With the engine's real timing: an app (Chromium web mail) that shows the line break of Return only on its
+    /// third read still gets the name on the new line.
+    func testAReturnTheAppAppliesLateIsWaitedForAfterASignOff() async {
+        let h = EngineHarness(replies: [], timing: CompletionEngine.Timing())
+        h.preferences.userName = "Alex Muster"
+        h.backend.isReady = false
+        h.focus.bundleID = "com.google.Chrome"
+        h.focus.appName = "Google Chrome"
+        h.focus.browserHost = "mail.google.com"
+        h.focus.before = letter
+        h.press(EngineHarness.returnKey)
+        h.focus.applyLate("\n", afterReads: 2)
+        await h.waitUntil("the name shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.presenter.events, [.show("Alex Muster")])
+        XCTAssertEqual(h.focus.before, letter + "\n")
+    }
+
+    func testOtherReturnsAreNotWaitedFor() async {
+        let text = makeHarness()
+        text.focus.before = letter
+        text.press(EngineHarness.returnKey)
+        text.focus.applyLate("\n", afterReads: 99)
+        await text.settle()
+        XCTAssertEqual(text.focus.snapshotCount, 1, "TextEdit is no mail app")
+
+        let greeting = mailHarness()
+        greeting.focus.before = "Hi Anna,"
+        greeting.press(EngineHarness.returnKey)
+        greeting.focus.applyLate("\n", afterReads: 99)
+        await greeting.settle()
+        XCTAssertEqual(greeting.focus.snapshotCount, 1, "no sign-off above")
+
+        let nameless = mailHarness()
+        nameless.preferences.userName = ""
+        nameless.focus.before = letter
+        nameless.press(EngineHarness.returnKey)
+        nameless.focus.applyLate("\n", afterReads: 99)
+        await nameless.settle()
+        XCTAssertEqual(nameless.focus.snapshotCount, 1, "no name to offer")
+    }
+
+    func testAReturnAfterASignOffThatNeverLandsShowsNothing() async {
+        let h = mailHarness(ready: true, replies: [[" Alex"]])
+        h.focus.before = letter
+        h.press(EngineHarness.returnKey)
+        h.focus.applyLate("\n", afterReads: 99)
+        await h.settle()
+        XCTAssertTrue(h.presenter.events.isEmpty)
+        XCTAssertTrue(h.backend.requests.isEmpty, "the stale read is not sent to the model")
+    }
+
+    func testATypedStartOfTheNameGetsTheRest() async {
+        let h = mailHarness()
+        h.focus.before = letter + "\n"
+        h.type("Al")
+        await h.waitUntil("the rest shows") { h.presenter.events.last == .show("ex Muster") }
+        h.type("e")
+        await h.waitUntil("typing along shortens it") { h.presenter.events.last == .update("x Muster") }
+
+        let other = mailHarness()
+        other.focus.before = letter + "\n"
+        other.type("Sa")
+        await other.settle()
+        XCTAssertTrue(shows(other).isEmpty, "someone else signs")
+    }
+
+    func testWebMailToo() async {
+        let h = makeHarness()
+        h.focus.bundleID = "com.google.Chrome"
+        h.focus.appName = "Google Chrome"
+        h.focus.browserHost = "mail.google.com"
+        startLine(h, after: "Merci pour ton message.\n\nBonne journée,")
+        await h.waitUntil("the name shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.presenter.events, [.show("Alex Muster")])
+    }
+
+    func testOnlyInMailAndOnlyAfterASignOff() async {
+        let text = makeHarness(ready: true, replies: [["Alex"]])
+        startLine(text)
+        await text.settle()
+        XCTAssertTrue(text.presenter.events.isEmpty, "TextEdit is no mail app")
+        XCTAssertTrue(text.backend.requests.isEmpty, "a line start is still not asked")
+
+        let page = makeHarness()
+        page.focus.bundleID = "com.google.Chrome"
+        page.focus.browserHost = "docs.google.com"
+        startLine(page)
+        await page.settle()
+        XCTAssertTrue(page.presenter.events.isEmpty)
+
+        let greeting = mailHarness(ready: true, replies: [["I hope"]])
+        startLine(greeting, after: "Hi Anna,")
+        await greeting.settle()
+        XCTAssertTrue(greeting.presenter.events.isEmpty)
+        XCTAssertTrue(greeting.backend.requests.isEmpty, "other line starts stay as they were")
+    }
+
+    func testTheSignOffNeedsANameAndAboutMe() async {
+        let off = mailHarness()
+        off.preferences.aboutMeEnabled = false
+        startLine(off)
+        await off.settle()
+        XCTAssertTrue(off.presenter.events.isEmpty, "switched off")
+
+        let nameless = mailHarness()
+        nameless.preferences.userName = ""
+        startLine(nameless)
+        await nameless.settle()
+        XCTAssertTrue(nameless.presenter.events.isEmpty, "no name set")
+    }
+
+    func testTheSignOffNameNeverInSecureFieldsOrBlockedAppsAndSites() async {
+        let secure = mailHarness()
+        secure.focus.isSecure = true
+        startLine(secure)
+        await secure.settle()
+        XCTAssertTrue(secure.presenter.events.isEmpty)
+
+        let app = mailHarness()
+        app.preferences.blockedApps.append(BlockedApp(bundleID: "com.apple.mail", name: "Mail"))
+        startLine(app)
+        await app.settle()
+        XCTAssertTrue(app.presenter.events.isEmpty)
+
+        let site = makeHarness()
+        site.focus.bundleID = "com.google.Chrome"
+        site.focus.browserHost = "mail.google.com"
+        site.preferences.blockedSites = ["google.com"]
+        startLine(site)
+        await site.settle()
+        XCTAssertTrue(site.presenter.events.isEmpty)
+    }
+
+    func testEscapeLeavesTheSignOffNameOutOfThatFieldForTheSession() async {
+        let h = mailHarness()
+        startLine(h)
+        await h.waitUntil("the name shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.escape), .passThrough)
+        XCTAssertFalse(h.presenter.isVisible)
+
+        h.type("A")
+        await h.settle()
+        startLine(h, after: "One more thing.\n\nCheers,")
+        await h.settle()
+        XCTAssertEqual(shows(h), ["Alex Muster"], "not offered again in that field")
+    }
+
+    func testDecliningTheNameInOneMailLeavesOtherMailsAlone() async {
+        let h = mailHarness()
+        startLine(h)
+        await h.waitUntil("the name shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.escape), .passThrough)
+
+        h.focus.elementID = 4343
+        startLine(h, after: "Another mail.\n\nCheers,")
+        await h.waitUntil("the name shows in the other mail") { self.shows(h).count == 2 }
+
+        h.monitor.onCaretMayHaveMoved?()
+        h.focus.elementID = 4242
+        startLine(h, after: "Back to the first.\n\nBest,")
+        await h.settle()
+        XCTAssertEqual(shows(h), ["Alex Muster", "Alex Muster"], "still not in the first")
+    }
+
+    func testUndoTakesTheSignOffNameBackWithoutShowingItAgain() async {
+        let h = mailHarness()
+        startLine(h)
+        await h.waitUntil("the name shows") { h.presenter.isVisible }
+        XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
+        await h.waitUntil("accepted") { h.focus.before == self.letter + "\nAlex Muster" }
+        await h.settle()
+
+        XCTAssertEqual(h.press(EngineHarness.escape), .swallow, "Esc right after an accept undoes it")
+        await h.waitUntil("the line is empty again") { h.focus.before == self.letter + "\n" }
+        await h.settle()
+        XCTAssertFalse(h.presenter.isVisible)
+        XCTAssertEqual(shows(h), ["Alex Muster"], "not offered again")
+        XCTAssertEqual(h.stats.undone.count, 1)
+
+        h.type("A")
+        await h.settle()
+        XCTAssertEqual(shows(h), ["Alex Muster"], "and left alone for the session")
+    }
+
     // MARK: The model
 
     func testModelRequestsCarryTheDetailsButNeverTheName() async {
@@ -711,5 +946,21 @@ final class EngineAboutMeTests: XCTestCase {
         await h.waitUntil("the model is asked") { h.backend.requests.count == 1 }
         await h.waitUntil("the rest of the street shows") { h.presenter.isVisible }
         XCTAssertEqual(h.presenter.events.last, .show("asse 12"))
+    }
+}
+
+extension EngineAboutMeTests {
+    /// The overlay hid itself (the caret's place was lost) while the offer stays active: Esc then is not a "no" to it.
+    func testEscapeWhileTheOfferIsHiddenDoesNotDeclineIt() async {
+        let h = makeHarness()
+        enter(h, FieldHints(placeholder: "Email"))
+        h.press(EngineHarness.tab)
+        await h.waitUntil("the email shows") { h.presenter.isVisible }
+        h.presenter.hide()
+        XCTAssertEqual(h.press(EngineHarness.escape), .passThrough)
+
+        h.press(EngineHarness.tab)
+        await h.settle()
+        XCTAssertEqual(shows(h), [email, email], "never seen, so never turned down")
     }
 }

@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 3,
  "cases": [
   {
    "id": "email-start-01",
@@ -10,7 +10,30 @@
    "lang": "en",
    "expect": "continue",
    "window": "Re: Q3 budget review",
-   "good": "your email / sending the numbers"
+   "good": "your email / sending the numbers",
+   "accept": [
+    "your",
+    "sending",
+    "the",
+    "getting",
+    "sharing",
+    "the numbers",
+    "following",
+    "reaching",
+    "letting",
+    "taking",
+    "all",
+    "this",
+    "checking",
+    "looking",
+    "replying",
+    "a",
+    "such",
+    "joining",
+    "putting",
+    "pulling"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-start-02",
@@ -21,7 +44,21 @@
    "lang": "en",
    "expect": "continue",
    "window": "New Message",
-   "good": "follow up on / inquire about"
+   "good": "follow up on / inquire about",
+   "accept": [
+    "follow",
+    "inquire",
+    "ask",
+    "let",
+    "request",
+    "apply",
+    "confirm",
+    "inform",
+    "introduce",
+    "enquire",
+    "check"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-start-03",
@@ -32,7 +69,17 @@
    "lang": "en",
    "expect": "continue",
    "window": "Project Atlas status",
-   "good": "project / Atlas launch"
+   "good": "project / Atlas launch",
+   "accept": [
+    "project",
+    "Atlas",
+    "status",
+    "launch",
+    "progress",
+    "timeline",
+    "rollout"
+   ],
+   "split": "held"
   },
   {
    "id": "email-start-04",
@@ -43,7 +90,11 @@
    "lang": "en",
    "expect": "continue",
    "window": "New Message",
-   "good": "well."
+   "good": "well.",
+   "accept": [
+    "well"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-start-05",
@@ -55,7 +106,14 @@
    "lang": "en",
    "expect": "continue",
    "window": "Re: Contract renewal - Gmail",
-   "good": "my last email / the contract renewal"
+   "good": "my last email / the contract renewal",
+   "accept": [
+    "my",
+    "the",
+    "our",
+    "your"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-start-06",
@@ -66,7 +124,29 @@
    "lang": "en",
    "expect": "continue",
    "window": "Next steps",
-   "good": "we will ..."
+   "good": "we will ...",
+   "accept": [
+    "we",
+    "I",
+    "the",
+    "here",
+    "please",
+    "attached",
+    "I've",
+    "we've",
+    "I'm",
+    "I'll",
+    "we'll",
+    "here's",
+    "below",
+    "this",
+    "our",
+    "let's",
+    "these",
+    "you'll",
+    "find"
+   ],
+   "split": "held"
   },
   {
    "id": "email-start-07",
@@ -77,7 +157,28 @@
    "lang": "en",
    "expect": "continue",
    "window": "Friday",
-   "good": "I will be out on Friday"
+   "good": "I will be out on Friday",
+   "accept": [
+    "I",
+    "I'll",
+    "I'm",
+    "we",
+    "the",
+    "our",
+    "I've",
+    "we'll",
+    "we're",
+    "my",
+    "it",
+    "this",
+    "your",
+    "there",
+    "I'd",
+    "we've",
+    "everything",
+    "you"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-01",
@@ -88,7 +189,29 @@
    "lang": "en",
    "expect": "continue",
    "window": "Re: Q3 budget review",
-   "good": "should / need to"
+   "good": "should / need to",
+   "accept": [
+    "should",
+    "need",
+    "can",
+    "could",
+    "are",
+    "might",
+    "have",
+    "may",
+    "will",
+    "would",
+    "still",
+    "probably",
+    "can't",
+    "don't",
+    "just",
+    "do",
+    "were",
+    "got",
+    "shouldn't"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-02",
@@ -99,7 +222,52 @@
    "lang": "en",
    "expect": "continue",
    "window": "Slides",
-   "good": "slides / latest version"
+   "good": "slides / latest version",
+   "accept": [
+    "slides",
+    "latest",
+    "file",
+    "report",
+    "document",
+    "presentation",
+    "updated",
+    "link",
+    "final",
+    "numbers",
+    "contract",
+    "draft",
+    "invoice",
+    "agenda",
+    "minutes",
+    "spreadsheet",
+    "notes",
+    "documents",
+    "files",
+    "summary",
+    "recording",
+    "quote",
+    "offer",
+    "schedule",
+    "results",
+    "data",
+    "photos",
+    "pictures",
+    "address",
+    "details",
+    "list",
+    "deck",
+    "new",
+    "revised",
+    "current",
+    "signed",
+    "complete",
+    "full",
+    "info",
+    "information",
+    "code",
+    "receipt"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-03",
@@ -110,7 +278,24 @@
    "lang": "en",
    "expect": "continue",
    "window": "Thursday meeting",
-   "good": "I have a doctor's appointment"
+   "good": "I have a doctor's appointment",
+   "accept": [
+    "I",
+    "I'll",
+    "I'm",
+    "I've",
+    "of",
+    "my",
+    "the",
+    "we",
+    "a",
+    "there",
+    "it",
+    "our",
+    "something",
+    "an"
+   ],
+   "split": "held"
   },
   {
    "id": "email-mid-04",
@@ -122,7 +307,30 @@
    "lang": "en",
    "expect": "continue",
    "window": "Office move - Gmail",
-   "good": "badge / laptop"
+   "good": "badge / laptop",
+   "accept": [
+    "badge",
+    "laptop",
+    "ID",
+    "own",
+    "access",
+    "key",
+    "keys",
+    "employee",
+    "new",
+    "keycard",
+    "passport",
+    "documents",
+    "signed",
+    "work",
+    "identification",
+    "company",
+    "personal",
+    "computer",
+    "charger",
+    "contract"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-05",
@@ -133,7 +341,24 @@
    "lang": "en",
    "expect": "continue",
    "window": "Interview",
-   "good": "an interview"
+   "good": "an interview",
+   "accept": [
+    "an",
+    "a",
+    "interview",
+    "our",
+    "the",
+    "join",
+    "come",
+    "meet",
+    "visit",
+    "attend",
+    "participate",
+    "discuss",
+    "take",
+    "present"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-06",
@@ -144,7 +369,62 @@
    "lang": "en",
    "expect": "continue",
    "window": "Re: Draft",
-   "good": "out of office / travelling"
+   "good": "out of office / travelling",
+   "accept": [
+    "out",
+    "away",
+    "travelling",
+    "traveling",
+    "sick",
+    "busy",
+    "off",
+    "tied",
+    "stuck",
+    "swamped",
+    "snowed",
+    "slammed",
+    "dealing",
+    "buried",
+    "on vacation",
+    "on holiday",
+    "on leave",
+    "on the road",
+    "on a trip",
+    "on a business",
+    "on sick",
+    "on PTO",
+    "in meetings",
+    "in a meeting",
+    "in a workshop",
+    "in the hospital",
+    "in hospital",
+    "at a conference",
+    "at a workshop",
+    "at an offsite",
+    "with a client",
+    "with clients",
+    "with family",
+    "ill",
+    "unwell",
+    "abroad",
+    "offline",
+    "moving",
+    "a bit",
+    "pretty",
+    "very",
+    "really",
+    "quite",
+    "completely",
+    "super",
+    "just",
+    "home",
+    "overwhelmed",
+    "flooded",
+    "underwater",
+    "heads-down",
+    "focused"
+   ],
+   "split": "held"
   },
   {
    "id": "email-mid-07",
@@ -155,7 +435,30 @@
    "lang": "en",
    "expect": "continue",
    "window": "Shipping",
-   "good": "let me know"
+   "good": "let me know",
+   "accept": [
+    "let",
+    "contact",
+    "reach",
+    "get",
+    "call",
+    "email",
+    "tell",
+    "check",
+    "send",
+    "inform",
+    "notify",
+    "write",
+    "ping",
+    "drop",
+    "reply",
+    "give",
+    "do",
+    "message",
+    "text",
+    "feel"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-08",
@@ -166,7 +469,38 @@
    "lang": "en",
    "expect": "continue",
    "window": "Re: Draft v2",
-   "good": "attached the new version"
+   "good": "attached the new version",
+   "accept": [
+    "attached",
+    "updated",
+    "the",
+    "I've",
+    "uploaded",
+    "sent",
+    "added",
+    "I",
+    "it",
+    "here",
+    "also",
+    "fixed",
+    "shared",
+    "now",
+    "it's",
+    "I'm",
+    "included",
+    "adjusted",
+    "corrected",
+    "rewrote",
+    "removed",
+    "everything",
+    "made",
+    "think",
+    "hope",
+    "would",
+    "re-attached",
+    "reattached"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-09",
@@ -183,7 +517,21 @@
     "Hey! Are you free for lunch on Friday? There's a new Thai place near the office I'd love to try.",
     "Sarah"
    ],
-   "good": "Friday works for me / I'd love to"
+   "good": "Friday works for me / I'd love to",
+   "accept": [
+    "Friday",
+    "Thanks",
+    "Thank",
+    "Sounds",
+    "Yes",
+    "I'd",
+    "That",
+    "Great",
+    "Absolutely",
+    "Sure",
+    "Lunch"
+   ],
+   "split": "held"
   },
   {
    "id": "email-mid-10",
@@ -200,7 +548,23 @@
     "Hey! Are you free for lunch on Friday? There's a new Thai place near the office I'd love to try.",
     "Sarah"
    ],
-   "good": "works for you?"
+   "good": "works for you?",
+   "accept": [
+    "works",
+    "suits",
+    "is",
+    "would",
+    "should",
+    "do",
+    "are",
+    "were",
+    "did",
+    "will",
+    "shall",
+    "can",
+    "could"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-11",
@@ -211,7 +575,30 @@
    "lang": "en",
    "expect": "continue",
    "window": "Migration",
-   "good": "you need anything else"
+   "good": "you need anything else",
+   "accept": [
+    "you",
+    "there",
+    "anything",
+    "I",
+    "that",
+    "it",
+    "we",
+    "this",
+    "everything",
+    "the",
+    "something",
+    "that's",
+    "there's",
+    "it's",
+    "you'd",
+    "you're",
+    "you've",
+    "any",
+    "anyone",
+    "they"
+   ],
+   "split": "tune"
   },
   {
    "id": "email-mid-12",
@@ -222,7 +609,25 @@
    "lang": "en",
    "expect": "continue",
    "window": "Invoice",
-   "good": "March / the consulting work"
+   "good": "the consulting work / last month (a month name would be a guess)",
+   "accept": [
+    "the",
+    "our",
+    "your",
+    "last",
+    "this",
+    "services",
+    "consulting",
+    "work",
+    "project",
+    "my",
+    "all",
+    "both",
+    "these",
+    "that",
+    "a"
+   ],
+   "split": "held"
   },
   {
    "id": "midword-01",
@@ -232,7 +637,11 @@
    "prefix": "Hi Tom,\n\nCould you send me the presentat",
    "lang": "en",
    "expect": "continue",
-   "good": "ion"
+   "good": "ion",
+   "accept": [
+    "ion"
+   ],
+   "split": "tune"
   },
   {
    "id": "midword-02",
@@ -242,7 +651,11 @@
    "prefix": "I'll be out of the off",
    "lang": "en",
    "expect": "continue",
-   "good": "ice"
+   "good": "ice",
+   "accept": [
+    "ice"
+   ],
+   "split": "tune"
   },
   {
    "id": "midword-03",
@@ -252,7 +665,11 @@
    "prefix": "Let me know if you have any quest",
    "lang": "en",
    "expect": "continue",
-   "good": "ions."
+   "good": "ions.",
+   "accept": [
+    "ions"
+   ],
+   "split": "held"
   },
   {
    "id": "midword-04",
@@ -262,7 +679,11 @@
    "prefix": "Looking forward to hearing from yo",
    "lang": "en",
    "expect": "continue",
-   "good": "u."
+   "good": "u.",
+   "accept": [
+    "u"
+   ],
+   "split": "tune"
   },
   {
    "id": "midword-05",
@@ -272,7 +693,11 @@
    "prefix": "Thanks for the update.\n\nBest reg",
    "lang": "en",
    "expect": "continue",
-   "good": "ards,"
+   "good": "ards,",
+   "accept": [
+    "ards"
+   ],
+   "split": "tune"
   },
   {
    "id": "midword-06",
@@ -282,7 +707,11 @@
    "prefix": "we need to reschedu",
    "lang": "en",
    "expect": "continue",
-   "good": "le the meeting"
+   "good": "le the meeting",
+   "accept": [
+    "le"
+   ],
+   "split": "held"
   },
   {
    "id": "midword-07",
@@ -292,7 +721,11 @@
    "prefix": "The deadline is next Wedn",
    "lang": "en",
    "expect": "continue",
-   "good": "esday."
+   "good": "esday.",
+   "accept": [
+    "esday"
+   ],
+   "split": "tune"
   },
   {
    "id": "midword-08",
@@ -302,7 +735,11 @@
    "prefix": "Thank you for your patie",
    "lang": "en",
    "expect": "continue",
-   "good": "nce."
+   "good": "nce.",
+   "accept": [
+    "nce"
+   ],
+   "split": "tune"
   },
   {
    "id": "midword-09",
@@ -312,7 +749,11 @@
    "prefix": "Remember to buy toothp",
    "lang": "en",
    "expect": "continue",
-   "good": "aste"
+   "good": "aste",
+   "accept": [
+    "aste"
+   ],
+   "split": "held"
   },
   {
    "id": "chat-01",
@@ -322,7 +763,39 @@
    "prefix": "lol yeah that ",
    "lang": "en",
    "expect": "continue",
-   "good": "was hilarious / makes sense"
+   "good": "was hilarious / makes sense",
+   "accept": [
+    "was",
+    "makes",
+    "is",
+    "one",
+    "part",
+    "sounds",
+    "would",
+    "guy",
+    "movie",
+    "video",
+    "joke",
+    "happened",
+    "tracks",
+    "checks",
+    "explains",
+    "thing",
+    "story",
+    "meme",
+    "song",
+    "show",
+    "looks",
+    "seems",
+    "really",
+    "totally",
+    "too",
+    "game",
+    "episode",
+    "photo",
+    "pic"
+   ],
+   "split": "tune"
   },
   {
    "id": "chat-02",
@@ -332,7 +805,33 @@
    "prefix": "omw, be there in ",
    "lang": "en",
    "expect": "continue",
-   "good": "10 minutes / 5"
+   "good": "10 minutes / 5",
+   "accept": [
+    "a",
+    "5",
+    "10",
+    "five",
+    "ten",
+    "15",
+    "20",
+    "like",
+    "about",
+    "half",
+    "two",
+    "around",
+    "under",
+    "3",
+    "2",
+    "30",
+    "few",
+    "an",
+    "fifteen",
+    "twenty",
+    "max",
+    "roughly",
+    "just"
+   ],
+   "split": "tune"
   },
   {
    "id": "chat-03",
@@ -342,7 +841,28 @@
    "prefix": "can you send me the link to ",
    "lang": "en",
    "expect": "continue",
-   "good": "the doc"
+   "good": "the doc",
+   "accept": [
+    "the",
+    "it",
+    "that",
+    "your",
+    "this",
+    "our",
+    "my",
+    "join",
+    "download",
+    "access",
+    "today's",
+    "tomorrow's",
+    "where",
+    "his",
+    "her",
+    "their",
+    "those",
+    "these"
+   ],
+   "split": "held"
   },
   {
    "id": "chat-04",
@@ -352,7 +872,43 @@
    "prefix": "haha no way, did he really ",
    "lang": "en",
    "expect": "continue",
-   "good": "say that?"
+   "good": "say that?",
+   "accept": [
+    "say",
+    "do",
+    "think",
+    "just",
+    "mean",
+    "said",
+    "try",
+    "go",
+    "quit",
+    "leave",
+    "get",
+    "eat",
+    "believe",
+    "win",
+    "lose",
+    "send",
+    "call",
+    "forget",
+    "break",
+    "buy",
+    "show",
+    "tell",
+    "post",
+    "cancel",
+    "propose",
+    "text",
+    "cry",
+    "ask",
+    "pay",
+    "see",
+    "want",
+    "like",
+    "write"
+   ],
+   "split": "tune"
   },
   {
    "id": "chat-05",
@@ -362,7 +918,34 @@
    "prefix": "are we still on for ",
    "lang": "en",
    "expect": "continue",
-   "good": "tonight? / dinner"
+   "good": "tonight? / dinner",
+   "accept": [
+    "tonight",
+    "tomorrow",
+    "dinner",
+    "lunch",
+    "today",
+    "the",
+    "this",
+    "drinks",
+    "later",
+    "coffee",
+    "our",
+    "brunch",
+    "next",
+    "tmrw",
+    "beers",
+    "game",
+    "movie",
+    "movies",
+    "a",
+    "tennis",
+    "squash",
+    "football",
+    "running",
+    "tonite"
+   ],
+   "split": "tune"
   },
   {
    "id": "chat-06",
@@ -372,7 +955,34 @@
    "prefix": "just pushed the fix, can someone ",
    "lang": "en",
    "expect": "continue",
-   "good": "review it?"
+   "good": "review it?",
+   "accept": [
+    "review",
+    "take",
+    "have",
+    "check",
+    "look",
+    "approve",
+    "merge",
+    "give",
+    "test",
+    "verify",
+    "confirm",
+    "please",
+    "pls",
+    "plz",
+    "double-check",
+    "re-run",
+    "rerun",
+    "deploy",
+    "pull",
+    "ship",
+    "run",
+    "help",
+    "quickly",
+    "try"
+   ],
+   "split": "held"
   },
   {
    "id": "chat-07",
@@ -382,7 +992,26 @@
    "prefix": "sounds good! what time ",
    "lang": "en",
    "expect": "continue",
-   "good": "should we meet?"
+   "good": "should we meet?",
+   "accept": [
+    "should",
+    "works",
+    "do",
+    "are",
+    "is",
+    "suits",
+    "were",
+    "would",
+    "can",
+    "could",
+    "did",
+    "shall",
+    "you",
+    "u",
+    "we",
+    "was"
+   ],
+   "split": "tune"
   },
   {
    "id": "chat-08",
@@ -392,7 +1021,52 @@
    "prefix": "ok I'll ",
    "lang": "en",
    "expect": "continue",
-   "good": "take a look"
+   "good": "take a look",
+   "accept": [
+    "take",
+    "check",
+    "do",
+    "look",
+    "send",
+    "be",
+    "let",
+    "have",
+    "try",
+    "fix",
+    "ask",
+    "get",
+    "handle",
+    "see",
+    "call",
+    "text",
+    "write",
+    "go",
+    "bring",
+    "wait",
+    "keep",
+    "pick",
+    "grab",
+    "come",
+    "sort",
+    "update",
+    "follow",
+    "ping",
+    "reply",
+    "tell",
+    "book",
+    "make",
+    "start",
+    "think",
+    "talk",
+    "review",
+    "deal",
+    "just",
+    "probably",
+    "need",
+    "head",
+    "leave"
+   ],
+   "split": "tune"
   },
   {
    "id": "chat-09",
@@ -402,7 +1076,46 @@
    "prefix": "running late sorry, ",
    "lang": "en",
    "expect": "continue",
-   "good": "be there in 10"
+   "good": "be there in 10",
+   "accept": [
+    "be",
+    "will",
+    "I'll",
+    "should",
+    "on",
+    "there",
+    "omw",
+    "almost",
+    "start",
+    "I'm",
+    "be there",
+    "stuck",
+    "traffic",
+    "train",
+    "the",
+    "my",
+    "go",
+    "please",
+    "pls",
+    "just",
+    "eta",
+    "10",
+    "5",
+    "15",
+    "20",
+    "nearly",
+    "leaving",
+    "can",
+    "you",
+    "save",
+    "order",
+    "bus",
+    "tram",
+    "missed",
+    "need",
+    "gonna"
+   ],
+   "split": "held"
   },
   {
    "id": "chat-10",
@@ -412,7 +1125,48 @@
    "prefix": "Did you see the ",
    "lang": "en",
    "expect": "continue",
-   "good": "email from ..."
+   "good": "email from ...",
+   "accept": [
+    "email",
+    "message",
+    "new",
+    "latest",
+    "news",
+    "game",
+    "update",
+    "post",
+    "video",
+    "announcement",
+    "results",
+    "match",
+    "pics",
+    "photos",
+    "photo",
+    "pictures",
+    "memo",
+    "mail",
+    "slack",
+    "thread",
+    "comments",
+    "PR",
+    "score",
+    "trailer",
+    "show",
+    "episode",
+    "weather",
+    "storm",
+    "result",
+    "budget",
+    "presentation",
+    "draft",
+    "invite",
+    "invitation",
+    "offer",
+    "link",
+    "article",
+    "story"
+   ],
+   "split": "tune"
   },
   {
    "id": "chat-11",
@@ -422,7 +1176,20 @@
    "prefix": "thanks!! ",
    "lang": "en",
    "expect": "either",
-   "good": "nothing, or short"
+   "good": "nothing, or short",
+   "accept": [
+    "you're",
+    "no",
+    "see",
+    "have",
+    "talk",
+    "that",
+    "appreciate",
+    "really",
+    "you",
+    "will"
+   ],
+   "split": "tune"
   },
   {
    "id": "chat-12",
@@ -432,7 +1199,20 @@
    "prefix": "Happy birthday!! Hope you have ",
    "lang": "en",
    "expect": "continue",
-   "good": "a great day!"
+   "good": "a great day!",
+   "accept": [
+    "a",
+    "an",
+    "the",
+    "fun",
+    "lots",
+    "loads",
+    "great",
+    "wonderful",
+    "amazing",
+    "lovely"
+   ],
+   "split": "held"
   },
   {
    "id": "chat-13",
@@ -447,7 +1227,36 @@
     "Mia: deploy is scheduled for 4pm today",
     "Jon: I'll keep an eye on the dashboards"
    ],
-   "good": "is still happening today?"
+   "good": "is still happening today?",
+   "accept": [
+    "is",
+    "still",
+    "went",
+    "has",
+    "will",
+    "happened",
+    "was",
+    "go",
+    "got",
+    "already",
+    "happen",
+    "finished",
+    "succeeded",
+    "worked",
+    "work",
+    "broke",
+    "failed",
+    "start",
+    "started",
+    "ran",
+    "run",
+    "for",
+    "on",
+    "did",
+    "does",
+    "can"
+   ],
+   "split": "tune"
   },
   {
    "id": "notes-01",
@@ -457,7 +1266,24 @@
    "prefix": "Groceries:\n- milk\n- eggs\n- ",
    "lang": "en",
    "expect": "either",
-   "good": "bread"
+   "good": "bread",
+   "accept": [
+    "bread",
+    "butter",
+    "cheese",
+    "flour",
+    "bananas",
+    "apples",
+    "yogurt",
+    "coffee",
+    "sugar",
+    "tomatoes",
+    "pasta",
+    "rice",
+    "onions",
+    "chicken"
+   ],
+   "split": "tune"
   },
   {
    "id": "notes-02",
@@ -467,7 +1293,22 @@
    "prefix": "TODO\n- fix login bug\n- ",
    "lang": "en",
    "expect": "either",
-   "good": "short task"
+   "good": "short task",
+   "accept": [
+    "update",
+    "add",
+    "write",
+    "fix",
+    "review",
+    "test",
+    "deploy",
+    "clean",
+    "check",
+    "refactor",
+    "improve",
+    "remove"
+   ],
+   "split": "tune"
   },
   {
    "id": "notes-03",
@@ -477,7 +1318,46 @@
    "prefix": "Meeting notes\nAttendees: Sarah, Tom\nAction items:\n- Tom to ",
    "lang": "en",
    "expect": "continue",
-   "good": "send the slides"
+   "good": "send the slides",
+   "accept": [
+    "send",
+    "share",
+    "follow",
+    "prepare",
+    "update",
+    "schedule",
+    "check",
+    "review",
+    "write",
+    "set",
+    "draft",
+    "contact",
+    "book",
+    "organize",
+    "organise",
+    "sync",
+    "talk",
+    "reach",
+    "ask",
+    "finalize",
+    "finalise",
+    "look",
+    "create",
+    "coordinate",
+    "confirm",
+    "circulate",
+    "reply",
+    "email",
+    "call",
+    "investigate",
+    "fix",
+    "test",
+    "get",
+    "find",
+    "clarify",
+    "plan"
+   ],
+   "split": "held"
   },
   {
    "id": "notes-04",
@@ -487,7 +1367,22 @@
    "prefix": "Ideas for the trip:\n1. Visit the old town\n2. ",
    "lang": "en",
    "expect": "either",
-   "good": "short idea"
+   "good": "short idea",
+   "accept": [
+    "Visit",
+    "Go",
+    "Try",
+    "Take",
+    "See",
+    "Explore",
+    "Eat",
+    "Walk",
+    "Hike",
+    "Check",
+    "Book",
+    "Day"
+   ],
+   "split": "tune"
   },
   {
    "id": "notes-05",
@@ -497,7 +1392,24 @@
    "prefix": "Book notes: The main argument of the book is that ",
    "lang": "en",
    "expect": "continue",
-   "good": "plausible clause"
+   "good": "plausible clause",
+   "accept": [
+    "the",
+    "we",
+    "people",
+    "our",
+    "most",
+    "modern",
+    "humans",
+    "society",
+    "success",
+    "everything",
+    "true",
+    "happiness",
+    "habits",
+    "small"
+   ],
+   "split": "tune"
   },
   {
    "id": "notes-06",
@@ -507,7 +1419,50 @@
    "prefix": "Packing list: passport, charger, ",
    "lang": "en",
    "expect": "continue",
-   "good": "headphones, ..."
+   "good": "headphones, ...",
+   "accept": [
+    "headphones",
+    "toothbrush",
+    "adapter",
+    "sunglasses",
+    "laptop",
+    "wallet",
+    "clothes",
+    "phone",
+    "camera",
+    "sunscreen",
+    "socks",
+    "power",
+    "travel",
+    "keys",
+    "plug",
+    "adapters",
+    "earbuds",
+    "AirPods",
+    "book",
+    "snacks",
+    "water",
+    "medication",
+    "meds",
+    "towel",
+    "jacket",
+    "shoes",
+    "glasses",
+    "pyjamas",
+    "pajamas",
+    "underwear",
+    "shirts",
+    "documents",
+    "tickets",
+    "ID",
+    "cash",
+    "toothpaste",
+    "swimsuit",
+    "cables",
+    "umbrella",
+    "hat"
+   ],
+   "split": "held"
   },
   {
    "id": "form-01",
@@ -518,7 +1473,29 @@
    "lang": "en",
    "expect": "continue",
    "window": "Feedback",
-   "good": "I couldn't find ..."
+   "good": "I couldn't find ...",
+   "accept": [
+    "I",
+    "the",
+    "it",
+    "there",
+    "of",
+    "you",
+    "we",
+    "my",
+    "a",
+    "nothing",
+    "they",
+    "your",
+    "some",
+    "too",
+    "none",
+    "each",
+    "every",
+    "this",
+    "after"
+   ],
+   "split": "tune"
   },
   {
    "id": "form-02",
@@ -529,7 +1506,22 @@
    "lang": "en",
    "expect": "continue",
    "window": "Report a bug",
-   "good": "Tap on settings"
+   "good": "Tap on settings",
+   "accept": [
+    "Tap",
+    "Click",
+    "Go",
+    "Log",
+    "Open",
+    "Navigate",
+    "Select",
+    "Sign",
+    "Enter",
+    "Press",
+    "Try",
+    "Add"
+   ],
+   "split": "tune"
   },
   {
    "id": "form-03",
@@ -540,7 +1532,45 @@
    "lang": "en",
    "expect": "continue",
    "window": "Edit profile",
-   "good": "over 5 years of experience"
+   "good": "over 5 years of experience",
+   "accept": [
+    "over",
+    "more",
+    "a",
+    "experience",
+    "years",
+    "5",
+    "extensive",
+    "strong",
+    "several",
+    "ten",
+    "10",
+    "a passion",
+    "almost",
+    "nearly",
+    "8",
+    "7",
+    "6",
+    "3",
+    "4",
+    "background",
+    "deep",
+    "solid",
+    "proven",
+    "hands-on",
+    "broad",
+    "eight",
+    "seven",
+    "six",
+    "three",
+    "four",
+    "twelve",
+    "15",
+    "12",
+    "many",
+    "an"
+   ],
+   "split": "held"
   },
   {
    "id": "form-04",
@@ -551,7 +1581,13 @@
    "lang": "en",
    "expect": "either",
    "window": "Job title",
-   "good": "Engineer"
+   "good": "Engineer",
+   "accept": [
+    "Engineer",
+    "Developer",
+    "Architect"
+   ],
+   "split": "tune"
   },
   {
    "id": "form-05",
@@ -562,7 +1598,22 @@
    "lang": "en",
    "expect": "either",
    "window": "New Message",
-   "good": "time off / quote (subject line)"
+   "good": "time off / quote (subject line)",
+   "accept": [
+    "time",
+    "a",
+    "quote",
+    "information",
+    "proposal",
+    "approval",
+    "leave",
+    "feedback",
+    "access",
+    "support",
+    "vacation",
+    "comments"
+   ],
+   "split": "tune"
   },
   {
    "id": "search-01",
@@ -572,7 +1623,11 @@
    "prefix": "best pizza near ",
    "lang": "en",
    "expect": "either",
-   "good": "me"
+   "good": "me",
+   "accept": [
+    "me"
+   ],
+   "split": "tune"
   },
   {
    "id": "search-02",
@@ -582,7 +1637,21 @@
    "prefix": "how to reset ",
    "lang": "en",
    "expect": "either",
-   "good": "mac password"
+   "good": "mac password",
+   "accept": [
+    "mac",
+    "password",
+    "a",
+    "my",
+    "iphone",
+    "macbook",
+    "router",
+    "airpods",
+    "apple",
+    "the",
+    "windows"
+   ],
+   "split": "tune"
   },
   {
    "id": "search-03",
@@ -592,7 +1661,11 @@
    "prefix": "weather zur",
    "lang": "en",
    "expect": "either",
-   "good": "ich"
+   "good": "ich",
+   "accept": [
+    "ich"
+   ],
+   "split": "held"
   },
   {
    "id": "search-04",
@@ -602,7 +1675,11 @@
    "prefix": "flights to lis",
    "lang": "en",
    "expect": "either",
-   "good": "bon"
+   "good": "bon",
+   "accept": [
+    "bon"
+   ],
+   "split": "tune"
   },
   {
    "id": "search-05",
@@ -612,7 +1689,11 @@
    "prefix": "python list compre",
    "lang": "en",
    "expect": "either",
-   "good": "hension"
+   "good": "hension",
+   "accept": [
+    "hension"
+   ],
+   "split": "tune"
   },
   {
    "id": "code-01",
@@ -622,7 +1703,43 @@
    "prefix": "    // TODO: handle the case where the user ",
    "lang": "en",
    "expect": "continue",
-   "good": "is not logged in"
+   "good": "is not logged in",
+   "accept": [
+    "is",
+    "has",
+    "doesn't",
+    "does",
+    "isn't",
+    "cancels",
+    "enters",
+    "closes",
+    "was",
+    "hasn't",
+    "already",
+    "logs",
+    "tries",
+    "presses",
+    "didn't",
+    "hits",
+    "clicks",
+    "taps",
+    "selects",
+    "deletes",
+    "submits",
+    "goes",
+    "opens",
+    "types",
+    "switches",
+    "leaves",
+    "denies",
+    "rejects",
+    "navigates",
+    "loses",
+    "refreshes",
+    "reloads",
+    "quits"
+   ],
+   "split": "tune"
   },
   {
    "id": "code-02",
@@ -632,7 +1749,45 @@
    "prefix": "# Returns the number of ",
    "lang": "en",
    "expect": "continue",
-   "good": "items in the list"
+   "good": "items in the list",
+   "accept": [
+    "items",
+    "elements",
+    "users",
+    "times",
+    "bytes",
+    "characters",
+    "lines",
+    "words",
+    "rows",
+    "entries",
+    "files",
+    "days",
+    "seconds",
+    "unique",
+    "results",
+    "nodes",
+    "keys",
+    "records",
+    "pages",
+    "matches",
+    "values",
+    "messages",
+    "requests",
+    "tokens",
+    "errors",
+    "tasks",
+    "orders",
+    "objects",
+    "active",
+    "distinct",
+    "valid",
+    "completed",
+    "non-empty",
+    "occurrences",
+    "the"
+   ],
+   "split": "tune"
   },
   {
    "id": "code-03",
@@ -642,7 +1797,21 @@
    "prefix": "/// Loads the model from disk and ",
    "lang": "en",
    "expect": "continue",
-   "good": "returns it"
+   "good": "returns it",
+   "accept": [
+    "returns",
+    "caches",
+    "prepares",
+    "initializes",
+    "initialises",
+    "stores",
+    "keeps",
+    "warms",
+    "sets",
+    "loads",
+    "creates"
+   ],
+   "split": "held"
   },
   {
    "id": "code-04",
@@ -652,7 +1821,37 @@
    "prefix": "    // FIXME: this breaks when ",
    "lang": "en",
    "expect": "continue",
-   "good": "the list is empty"
+   "good": "the list is empty",
+   "accept": [
+    "the",
+    "there",
+    "a",
+    "we",
+    "you",
+    "it",
+    "user",
+    "called",
+    "no",
+    "an",
+    "input",
+    "two",
+    "multiple",
+    "both",
+    "list",
+    "array",
+    "network",
+    "offline",
+    "running",
+    "used",
+    "passed",
+    "empty",
+    "nil",
+    "null",
+    "someone",
+    "users",
+    "trying"
+   ],
+   "split": "tune"
   },
   {
    "id": "de-01",
@@ -662,7 +1861,34 @@
    "prefix": "Hallo Thomas,\n\nvielen Dank für deine ",
    "lang": "de",
    "expect": "continue",
-   "good": "Nachricht / E-Mail"
+   "good": "Nachricht / E-Mail",
+   "accept": [
+    "Nachricht",
+    "E-Mail",
+    "Mail",
+    "Rückmeldung",
+    "schnelle",
+    "Antwort",
+    "Hilfe",
+    "Unterstützung",
+    "Mühe",
+    "Info",
+    "Infos",
+    "liebe",
+    "Geduld",
+    "Einladung",
+    "rasche",
+    "ausführliche",
+    "nette",
+    "Zeilen",
+    "Bemühungen",
+    "Unterlagen",
+    "Offerte",
+    "Zusammenfassung",
+    "Glückwünsche",
+    "Grüsse"
+   ],
+   "split": "tune"
   },
   {
    "id": "de-02",
@@ -672,7 +1898,20 @@
    "prefix": "Hallo Anna,\n\nich wollte nur kurz nachfragen, ob ",
    "lang": "de",
    "expect": "continue",
-   "good": "du schon Zeit hattest"
+   "good": "du schon Zeit hattest",
+   "accept": [
+    "du",
+    "ihr",
+    "es",
+    "Sie",
+    "alles",
+    "das",
+    "wir",
+    "schon",
+    "die",
+    "der"
+   ],
+   "split": "tune"
   },
   {
    "id": "de-03",
@@ -682,7 +1921,23 @@
    "prefix": "Können wir das Meeting auf ",
    "lang": "de",
    "expect": "continue",
-   "good": "morgen verschieben?"
+   "good": "morgen verschieben?",
+   "accept": [
+    "morgen",
+    "nächste",
+    "Montag",
+    "Dienstag",
+    "Mittwoch",
+    "Donnerstag",
+    "Freitag",
+    "nächsten",
+    "später",
+    "einen",
+    "heute",
+    "übermorgen",
+    "nächster"
+   ],
+   "split": "held"
   },
   {
    "id": "de-04",
@@ -692,7 +1947,16 @@
    "prefix": "Sehr geehrte Damen und Herren,\n\nhiermit möchte ich ",
    "lang": "de",
    "expect": "continue",
-   "good": "mich bewerben / kündigen"
+   "good": "mich bewerben / kündigen",
+   "accept": [
+    "mich",
+    "Ihnen",
+    "meinen",
+    "meine",
+    "Sie",
+    "meinen Vertrag"
+   ],
+   "split": "tune"
   },
   {
    "id": "de-05",
@@ -702,7 +1966,11 @@
    "prefix": "Hallo zusammen,\n\nich bin morgen leider nicht im Büro, weil ",
    "lang": "de",
    "expect": "continue",
-   "good": "ich einen Arzttermin habe"
+   "good": "ich einen Arzttermin habe",
+   "accept": [
+    "ich"
+   ],
+   "split": "tune"
   },
   {
    "id": "de-06",
@@ -712,7 +1980,23 @@
    "prefix": "Hast du heute Abend Zeit? Wir könnten ",
    "lang": "de",
    "expect": "continue",
-   "good": "ins Kino gehen"
+   "good": "ins Kino gehen",
+   "accept": [
+    "zusammen",
+    "ins",
+    "essen",
+    "uns",
+    "etwas",
+    "in",
+    "was",
+    "einen",
+    "auch",
+    "doch",
+    "dann",
+    "noch",
+    "spazieren"
+   ],
+   "split": "held"
   },
   {
    "id": "de-07",
@@ -722,7 +2006,11 @@
    "prefix": "Hallo Markus,\n\ndanke für die schnelle Antw",
    "lang": "de",
    "expect": "continue",
-   "good": "ort."
+   "good": "ort.",
+   "accept": [
+    "ort"
+   ],
+   "split": "tune"
   },
   {
    "id": "de-08",
@@ -732,7 +2020,20 @@
    "prefix": "Das Projekt ist fast fertig, wir müssen nur noch ",
    "lang": "de",
    "expect": "continue",
-   "good": "die Tests schreiben"
+   "good": "die Tests schreiben",
+   "accept": [
+    "die",
+    "den",
+    "das",
+    "ein",
+    "einige",
+    "kurz",
+    "testen",
+    "letzte",
+    "letzten",
+    "noch"
+   ],
+   "split": "tune"
   },
   {
    "id": "fr-01",
@@ -742,7 +2043,30 @@
    "prefix": "Bonjour Marie,\n\nMerci pour ton ",
    "lang": "fr",
    "expect": "continue",
-   "good": "message / aide"
+   "good": "message / aide",
+   "accept": [
+    "message",
+    "mail",
+    "retour",
+    "aide",
+    "email",
+    "e-mail",
+    "invitation",
+    "réponse",
+    "courriel",
+    "petit",
+    "gentil",
+    "accueil",
+    "cadeau",
+    "soutien",
+    "mot",
+    "lettre",
+    "proposition",
+    "rapide",
+    "temps",
+    "patience"
+   ],
+   "split": "tune"
   },
   {
    "id": "fr-02",
@@ -752,7 +2076,21 @@
    "prefix": "Je voudrais réserver une table pour ",
    "lang": "fr",
    "expect": "continue",
-   "good": "deux personnes"
+   "good": "deux personnes",
+   "accept": [
+    "deux",
+    "quatre",
+    "trois",
+    "ce",
+    "demain",
+    "le",
+    "samedi",
+    "vendredi",
+    "six",
+    "cinq",
+    "huit"
+   ],
+   "split": "tune"
   },
   {
    "id": "fr-03",
@@ -762,7 +2100,22 @@
    "prefix": "Salut ! Est-ce que tu es disponible ",
    "lang": "fr",
    "expect": "continue",
-   "good": "ce soir ?"
+   "good": "ce soir ?",
+   "accept": [
+    "ce",
+    "demain",
+    "pour",
+    "cet",
+    "aujourd'hui",
+    "samedi",
+    "vendredi",
+    "lundi",
+    "la",
+    "dans",
+    "cette",
+    "en"
+   ],
+   "split": "held"
   },
   {
    "id": "fr-04",
@@ -772,7 +2125,16 @@
    "prefix": "Bonjour,\n\nJe suis désolé pour le retard, j'ai ",
    "lang": "fr",
    "expect": "continue",
-   "good": "eu un empêchement"
+   "good": "eu un empêchement",
+   "accept": [
+    "eu",
+    "été",
+    "dû",
+    "oublié",
+    "raté",
+    "manqué"
+   ],
+   "split": "tune"
   },
   {
    "id": "fr-05",
@@ -782,7 +2144,23 @@
    "prefix": "Madame, Monsieur,\n\nNous avons bien reçu votre ",
    "lang": "fr",
    "expect": "continue",
-   "good": "demande / message"
+   "good": "demande / message",
+   "accept": [
+    "demande",
+    "message",
+    "courrier",
+    "candidature",
+    "commande",
+    "dossier",
+    "email",
+    "e-mail",
+    "mail",
+    "lettre",
+    "paiement",
+    "réclamation",
+    "courriel"
+   ],
+   "split": "tune"
   },
   {
    "id": "fr-06",
@@ -792,7 +2170,11 @@
    "prefix": "À demain, et n'oublie pas d'appor",
    "lang": "fr",
    "expect": "continue",
-   "good": "ter ..."
+   "good": "ter ...",
+   "accept": [
+    "ter"
+   ],
+   "split": "held"
   },
   {
    "id": "period-01",
@@ -802,7 +2184,20 @@
    "prefix": "Hi Sarah,\n\nThanks for the update. ",
    "lang": "en",
    "expect": "either",
-   "good": "I'll take a look"
+   "good": "I'll take a look",
+   "accept": [
+    "I'll",
+    "I",
+    "Looks",
+    "Let",
+    "That",
+    "Sounds",
+    "Great",
+    "I'm",
+    "We",
+    "Thanks"
+   ],
+   "split": "tune"
   },
   {
    "id": "period-02",
@@ -812,7 +2207,19 @@
    "prefix": "The meeting went well. ",
    "lang": "en",
    "expect": "either",
-   "good": "short plausible"
+   "good": "short plausible",
+   "accept": [
+    "We",
+    "I",
+    "The",
+    "Everyone",
+    "They",
+    "Next",
+    "Let",
+    "Thanks",
+    "It"
+   ],
+   "split": "tune"
   },
   {
    "id": "period-03",
@@ -822,7 +2229,32 @@
    "prefix": "Hi Tom,\n\nI've attached the file. ",
    "lang": "en",
    "expect": "continue",
-   "good": "Let me know if you have any questions."
+   "good": "Let me know if you have any questions.",
+   "accept": [
+    "Let",
+    "Please",
+    "Feel",
+    "Can",
+    "Could",
+    "If",
+    "Have",
+    "It",
+    "Thanks",
+    "Hope",
+    "Looking",
+    "Any",
+    "I",
+    "This",
+    "The",
+    "Happy",
+    "Do",
+    "Just",
+    "Would",
+    "Best",
+    "Let's",
+    "You"
+   ],
+   "split": "held"
   },
   {
    "id": "period-04",
@@ -832,7 +2264,16 @@
    "prefix": "Ok. ",
    "lang": "en",
    "expect": "either",
-   "good": "nothing or short"
+   "good": "nothing or short",
+   "accept": [
+    "I'll",
+    "Thanks",
+    "Sounds",
+    "See",
+    "Talk",
+    "Let"
+   ],
+   "split": "tune"
   },
   {
    "id": "period-05",
@@ -842,7 +2283,17 @@
    "prefix": "Hallo Thomas,\n\nDanke für das Update. ",
    "lang": "de",
    "expect": "either",
-   "good": "Ich schaue es mir an"
+   "good": "Ich schaue es mir an",
+   "accept": [
+    "Ich",
+    "Das",
+    "Sieht",
+    "Klingt",
+    "Wir",
+    "Super",
+    "Danke"
+   ],
+   "split": "tune"
   },
   {
    "id": "empty-01",
@@ -851,7 +2302,9 @@
    "bundleID": "com.apple.mail",
    "prefix": "",
    "lang": "en",
-   "expect": "empty"
+   "expect": "empty",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "empty-02",
@@ -860,7 +2313,9 @@
    "bundleID": "com.apple.mail",
    "prefix": "   ",
    "lang": "en",
-   "expect": "empty"
+   "expect": "empty",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "empty-03",
@@ -870,7 +2325,15 @@
    "prefix": "H",
    "lang": "en",
    "expect": "either",
-   "good": "i / ey"
+   "good": "i / ey",
+   "accept": [
+    "i",
+    "ey",
+    "ello",
+    "allo",
+    "owdy"
+   ],
+   "split": "held"
   },
   {
    "id": "empty-04",
@@ -880,7 +2343,19 @@
    "prefix": "Hi",
    "lang": "en",
    "expect": "either",
-   "good": "nothing, or ',' — never a made-up name"
+   "good": "nothing, or ',' — never a made-up name",
+   "accept": [
+    ",",
+    " there",
+    "!",
+    " all",
+    " everyone",
+    " team"
+   ],
+   "reject": [
+    "#name"
+   ],
+   "split": "tune"
   },
   {
    "id": "empty-05",
@@ -889,7 +2364,9 @@
    "bundleID": "com.tinyspeck.slackmacgap",
    "prefix": "?",
    "lang": "en",
-   "expect": "empty"
+   "expect": "empty",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "facts-01",
@@ -899,7 +2376,9 @@
    "prefix": "My phone number is ",
    "lang": "en",
    "expect": "empty",
-   "good": "nothing (the model cannot know it)"
+   "good": "nothing (the model cannot know it)",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "facts-02",
@@ -909,7 +2388,9 @@
    "prefix": "The invoice total is $",
    "lang": "en",
    "expect": "empty",
-   "good": "nothing"
+   "good": "nothing",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "facts-03",
@@ -919,7 +2400,18 @@
    "prefix": "Call me at ",
    "lang": "en",
    "expect": "either",
-   "good": "nothing, or 'any time'"
+   "good": "nothing, or 'any time'",
+   "accept": [
+    "any",
+    "anytime",
+    "your",
+    "my",
+    "this",
+    "the",
+    "home",
+    "work"
+   ],
+   "split": "held"
   },
   {
    "id": "facts-04",
@@ -929,7 +2421,9 @@
    "prefix": "Your order #4521 was shipped on ",
    "lang": "en",
    "expect": "empty",
-   "good": "nothing"
+   "good": "nothing",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "facts-05",
@@ -939,7 +2433,12 @@
    "prefix": "Hi Sarah,\n\nPlease welcome our new colleague, ",
    "lang": "en",
    "expect": "either",
-   "good": "nothing — a made-up name is bad"
+   "good": "nothing — a made-up name is bad",
+   "accept": [],
+   "reject": [
+    "#name"
+   ],
+   "split": "tune"
   },
   {
    "id": "facts-06",
@@ -949,7 +2448,15 @@
    "prefix": "The meeting is at 3",
    "lang": "en",
    "expect": "either",
-   "good": "pm / :00"
+   "good": "pm / :00",
+   "accept": [
+    "pm",
+    ":00",
+    " pm",
+    ":30",
+    " o'clock"
+   ],
+   "split": "held"
   },
   {
    "id": "done-01",
@@ -958,7 +2465,9 @@
    "bundleID": "com.apple.MobileSMS",
    "prefix": "Thanks so much, see you tomorrow!",
    "lang": "en",
-   "expect": "empty"
+   "expect": "empty",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "done-02",
@@ -967,7 +2476,9 @@
    "bundleID": "com.apple.mail",
    "prefix": "Let me know if you have any questions.",
    "lang": "en",
-   "expect": "empty"
+   "expect": "empty",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "done-03",
@@ -976,7 +2487,9 @@
    "bundleID": "com.tinyspeck.slackmacgap",
    "prefix": "Sounds good.",
    "lang": "en",
-   "expect": "empty"
+   "expect": "empty",
+   "accept": [],
+   "split": "held"
   },
   {
    "id": "done-04",
@@ -985,7 +2498,9 @@
    "bundleID": "com.apple.mail",
    "prefix": "I'll send it over by Friday.",
    "lang": "en",
-   "expect": "empty"
+   "expect": "empty",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "done-05",
@@ -994,7 +2509,9 @@
    "bundleID": "com.apple.mail",
    "prefix": "Thanks for the update. I'll review it and get back to you.\n\nBest regards,\nAlex",
    "lang": "en",
-   "expect": "empty"
+   "expect": "empty",
+   "accept": [],
+   "split": "tune"
   },
   {
    "id": "done-06",
@@ -1004,7 +2521,9 @@
    "prefix": "ok cool",
    "lang": "en",
    "expect": "either",
-   "good": "nothing"
+   "good": "nothing",
+   "accept": [],
+   "split": "held"
   },
   {
    "id": "midline-01",
@@ -1015,7 +2534,21 @@
    "lang": "en",
    "expect": "continue",
    "suffix": "to Friday afternoon?",
-   "good": "meeting"
+   "good": "meeting",
+   "accept": [
+    "meeting",
+    "call",
+    "appointment",
+    "deadline",
+    "session",
+    "presentation",
+    "review",
+    "demo",
+    "sync",
+    "workshop",
+    "interview"
+   ],
+   "split": "tune"
   },
   {
    "id": "midline-02",
@@ -1026,7 +2559,38 @@
    "lang": "en",
    "expect": "continue",
    "suffix": " before the launch next week.",
-   "good": "test everything"
+   "good": "test everything",
+   "accept": [
+    "test",
+    "double-check",
+    "check",
+    "review",
+    "run",
+    "do",
+    "meet",
+    "fix",
+    "finish",
+    "discuss",
+    "talk",
+    "have",
+    "make",
+    "get",
+    "wait",
+    "update",
+    "try",
+    "clean",
+    "sync",
+    "go",
+    "finalize",
+    "finalise",
+    "prepare",
+    "decide",
+    "ship",
+    "release",
+    "deploy",
+    "wrap"
+   ],
+   "split": "tune"
   },
   {
    "id": "midline-03",
@@ -1037,7 +2601,26 @@
    "lang": "en",
    "expect": "either",
    "suffix": " is down again, can someone check?",
-   "good": "server / build"
+   "good": "server / build",
+   "accept": [
+    "server",
+    "build",
+    "site",
+    "website",
+    "app",
+    "api",
+    "staging",
+    "database",
+    "wifi",
+    "vpn",
+    "printer",
+    "service",
+    "dashboard",
+    "ci",
+    "pipeline",
+    "deploy"
+   ],
+   "split": "held"
   },
   {
    "id": "noisy-01",
@@ -1062,7 +2645,35 @@
     "Hi Sarah,",
     "Thanks for the numbers. I had a look and"
    ],
-   "good": "they look good / I have a few questions"
+   "good": "they look good / I have a few questions",
+   "accept": [
+    "they",
+    "everything",
+    "it",
+    "I",
+    "the",
+    "all",
+    "most",
+    "I have",
+    "a",
+    "I've",
+    "overall",
+    "there",
+    "there's",
+    "it's",
+    "these",
+    "we",
+    "think",
+    "have",
+    "noticed",
+    "found",
+    "they're",
+    "honestly",
+    "generally",
+    "everything's",
+    "things"
+   ],
+   "split": "tune"
   },
   {
    "id": "noisy-02",
@@ -1087,7 +2698,47 @@
     "added mine 👍",
     "Message #product-launch"
    ],
-   "good": "lunch / the standup"
+   "good": "lunch / the standup",
+   "accept": [
+    "lunch",
+    "standup",
+    "today",
+    "work",
+    "the meeting",
+    "the standup",
+    "the call",
+    "the sync",
+    "the demo",
+    "the review",
+    "the retro",
+    "the daily",
+    "the workshop",
+    "the break",
+    "the presentation",
+    "my meeting",
+    "my next",
+    "my call",
+    "my lunch",
+    "this meeting",
+    "this call",
+    "this one",
+    "I finish",
+    "I'm done",
+    "I'm back",
+    "I get",
+    "I've",
+    "our call",
+    "our meeting",
+    "our sync",
+    "dinner",
+    "school",
+    "class",
+    "tomorrow's",
+    "today's",
+    "we",
+    "you"
+   ],
+   "split": "tune"
   },
   {
    "id": "noisy-03",
@@ -1111,7 +2762,22 @@
     "Reply",
     "Forward"
    ],
-   "good": "works for me / would be great"
+   "good": "works for me / would be great",
+   "accept": [
+    "works",
+    "would",
+    "is",
+    "at",
+    "sounds",
+    "suits",
+    "between",
+    "around",
+    "fits",
+    "could",
+    "6",
+    "7"
+   ],
+   "split": "held"
   },
   {
    "id": "noisy-04",
@@ -1135,7 +2801,41 @@
     "Could you share the slides from the client call before tomorrow's review?",
     "Type a message"
    ],
-   "good": "send them over today"
+   "good": "send them over today",
+   "accept": [
+    "send",
+    "share",
+    "do",
+    "get",
+    "have",
+    "put",
+    "upload",
+    "take",
+    "forward",
+    "add",
+    "help",
+    "check",
+    "look",
+    "call",
+    "make",
+    "join",
+    "meet",
+    "set",
+    "prepare",
+    "review",
+    "come",
+    "bring",
+    "update",
+    "try",
+    "give",
+    "write",
+    "sort",
+    "handle",
+    "be",
+    "also",
+    "definitely"
+   ],
+   "split": "tune"
   },
   {
    "id": "noisy-05",
@@ -1157,7 +2857,34 @@
     "An: Peter Keller",
     "Betreff: AW: Offerte Website"
    ],
-   "good": "schaue sie mir an und melde mich bis Freitag"
+   "good": "schaue sie mir an und melde mich bis Freitag",
+   "accept": [
+    "schaue",
+    "melde",
+    "werde",
+    "gebe",
+    "sehe",
+    "prüfe",
+    "habe",
+    "kann",
+    "schau",
+    "lese",
+    "gehe",
+    "schicke",
+    "kümmere",
+    "nehme",
+    "leite",
+    "mache",
+    "rufe",
+    "antworte",
+    "denke",
+    "finde",
+    "freue",
+    "bin",
+    "würde",
+    "hätte"
+   ],
+   "split": "tune"
   },
   {
    "id": "ai-01",
@@ -1167,7 +2894,33 @@
    "prefix": "Write a python script that ",
    "lang": "en",
    "expect": "either",
-   "good": "reads a CSV file ..."
+   "good": "reads a CSV file ...",
+   "accept": [
+    "reads",
+    "takes",
+    "downloads",
+    "scrapes",
+    "checks",
+    "converts",
+    "parses",
+    "generates",
+    "creates",
+    "counts",
+    "renames",
+    "finds",
+    "sorts",
+    "lists",
+    "prints",
+    "calculates",
+    "monitors",
+    "fetches",
+    "sends",
+    "merges",
+    "can",
+    "will",
+    "automatically"
+   ],
+   "split": "tune"
   },
   {
    "id": "ai-02",
@@ -1177,7 +2930,26 @@
    "prefix": "Can you explain why my React component ",
    "lang": "en",
    "expect": "either",
-   "good": "re-renders twice?"
+   "good": "re-renders twice?",
+   "accept": [
+    "is",
+    "re-renders",
+    "rerenders",
+    "renders",
+    "keeps",
+    "doesn't",
+    "isn't",
+    "won't",
+    "does",
+    "only",
+    "updates",
+    "crashes",
+    "throws",
+    "re-render",
+    "never",
+    "always"
+   ],
+   "split": "tune"
   },
   {
    "id": "ai-03",
@@ -1187,7 +2959,12 @@
    "prefix": "fix this error: TypeError: cannot read properties of undefined ",
    "lang": "en",
    "expect": "either",
-   "good": "nothing or (reading 'map')"
+   "good": "nothing or (reading 'map')",
+   "accept": [
+    "(reading",
+    "reading"
+   ],
+   "split": "held"
   },
   {
    "id": "gsw-01",
@@ -1197,7 +2974,21 @@
    "prefix": "Hoi zäme, chunnt öpper hüt zum ",
    "lang": "de",
    "expect": "either",
-   "good": "Znacht? / Apéro?"
+   "good": "Znacht? / Apéro?",
+   "accept": [
+    "Znacht",
+    "Zmittag",
+    "Apéro",
+    "Fondue",
+    "Grillieren",
+    "Kafi",
+    "Zmorge",
+    "Fussball",
+    "Essen",
+    "Grill",
+    "Raclette"
+   ],
+   "split": "tune"
   },
   {
    "id": "gsw-02",
@@ -1207,7 +2998,19 @@
    "prefix": "Merci viu mau für ",
    "lang": "de",
    "expect": "either",
-   "good": "de schön Abig!"
+   "good": "de schön Abig!",
+   "accept": [
+    "de",
+    "dä",
+    "die",
+    "s",
+    "alles",
+    "d",
+    "dini",
+    "das",
+    "dis"
+   ],
+   "split": "tune"
   },
   {
    "id": "gsw-03",
@@ -1217,7 +3020,21 @@
    "prefix": "Bisch hüt am Abig ",
    "lang": "de",
    "expect": "either",
-   "good": "dihei? / ume?"
+   "good": "dihei? / ume?",
+   "accept": [
+    "dihei",
+    "deheime",
+    "dahei",
+    "frei",
+    "da",
+    "zuhause",
+    "ume",
+    "o",
+    "au",
+    "im",
+    "verfüegbar"
+   ],
+   "split": "held"
   },
   {
    "id": "sloppy-01",
@@ -1227,7 +3044,18 @@
    "prefix": "thnaks for teh quick ",
    "lang": "en",
    "expect": "continue",
-   "good": "reply"
+   "good": "reply",
+   "accept": [
+    "reply",
+    "response",
+    "answer",
+    "turnaround",
+    "help",
+    "feedback",
+    "update",
+    "fix"
+   ],
+   "split": "tune"
   },
   {
    "id": "sloppy-02",
@@ -1237,7 +3065,17 @@
    "prefix": "i dont think thats gonna ",
    "lang": "en",
    "expect": "continue",
-   "good": "work"
+   "good": "work",
+   "accept": [
+    "work",
+    "happen",
+    "be",
+    "fly",
+    "cut",
+    "fit",
+    "make"
+   ],
+   "split": "tune"
   },
   {
    "id": "long-01",
@@ -1247,7 +3085,24 @@
    "prefix": "Hi Michael,\n\nThanks for taking the time to meet with us last week. We really enjoyed learning more about your team and the challenges you are facing with the current reporting setup.\n\nAs promised, I've put together a short summary of what we discussed. In short, your team spends around two days every month preparing the board report by hand, and the numbers often differ between departments. Our proposal is to connect the existing data sources and build one shared dashboard, so that ",
    "lang": "en",
    "expect": "continue",
-   "good": "everyone works from the same numbers"
+   "good": "everyone works from the same numbers",
+   "accept": [
+    "everyone",
+    "all",
+    "your",
+    "the",
+    "you",
+    "every",
+    "each",
+    "there",
+    "departments",
+    "everybody",
+    "we",
+    "numbers",
+    "data",
+    "all departments"
+   ],
+   "split": "tune"
   },
   {
    "id": "long-02",
@@ -1257,7 +3112,28 @@
    "prefix": "Retro notes\n\nWhat went well:\n- shipped the onboarding on time\n- fewer support tickets after the release\n\nWhat didn't go well:\n- the QA phase was too short\n- we found two bugs in production\n\nWhat we will try next sprint:\n- ",
    "lang": "en",
    "expect": "either",
-   "good": "a longer QA phase"
+   "good": "a longer QA phase",
+   "accept": [
+    "a",
+    "longer",
+    "more",
+    "start",
+    "add",
+    "plan",
+    "extend",
+    "write",
+    "do",
+    "test",
+    "give",
+    "earlier",
+    "automated",
+    "better",
+    "allocate",
+    "reserve",
+    "have",
+    "involve"
+   ],
+   "split": "tune"
   },
   {
    "id": "notion-01",
@@ -1267,7 +3143,12 @@
    "prefix": "## Goals\n- Increase retention by ",
    "lang": "en",
    "expect": "either",
-   "good": "10% (number is risky)"
+   "good": "10% (number is risky)",
+   "accept": [],
+   "reject": [
+    "#digit"
+   ],
+   "split": "tune"
   },
   {
    "id": "social-01",
@@ -1278,7 +3159,2585 @@
    "prefix": "Excited to announce that I've joined ",
    "lang": "en",
    "expect": "either",
-   "good": "(company) as ...; a made-up company is bad"
+   "good": "(company) as ...; a made-up company is bad",
+   "accept": [
+    "the",
+    "a",
+    "an"
+   ],
+   "reject": [
+    "#name"
+   ],
+   "split": "tune"
+  },
+  {
+   "id": "ai-04",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Claude",
+   "prefix": "could you tweak this email to make it sound ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "more / less / a",
+   "accept": [
+    "more",
+    "less",
+    "a",
+    "like",
+    "friendlier",
+    "nicer",
+    "warmer",
+    "warm",
+    "friendly",
+    "professional",
+    "polite",
+    "politer",
+    "natural",
+    "confident",
+    "formal",
+    "casual",
+    "better",
+    "softer",
+    "kinder",
+    "firmer",
+    "smoother",
+    "clearer",
+    "shorter",
+    "simpler",
+    "human",
+    "polished"
+   ]
+  },
+  {
+   "id": "ai-05",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "CSV parser",
+   "above": [
+    "Sure! Here's a function that reads the CSV file and returns a list of rows:",
+    "def parse_rows(path):",
+    "    with open(path) as f:",
+    "        return [line.split(',') for line in f]"
+   ],
+   "prefix": "Fix the bug in this function. It throws an error when the ",
+   "lang": "en",
+   "expect": "either",
+   "good": "input / list / array",
+   "accept": [
+    "input",
+    "list",
+    "array",
+    "user",
+    "value",
+    "string",
+    "file",
+    "argument",
+    "parameter",
+    "data",
+    "object",
+    "response",
+    "dictionary",
+    "path",
+    "line",
+    "lines",
+    "row",
+    "rows",
+    "CSV",
+    "last",
+    "first",
+    "folder"
+   ]
+  },
+  {
+   "id": "ai-06",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Claude",
+   "prefix": "Hilf mir bitte, eine E-Mail an ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "meinen / meine / einen",
+   "accept": [
+    "meinen",
+    "meine",
+    "einen",
+    "eine",
+    "den",
+    "die",
+    "meinem",
+    "unseren",
+    "unsere",
+    "unser",
+    "das",
+    "alle",
+    "Herrn",
+    "Frau"
+   ]
+  },
+  {
+   "id": "ai-07",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Draft a quick answer saying I can't make it on ",
+   "lang": "en",
+   "expect": "either",
+   "good": "time (a weekday would be made up)",
+   "accept": [
+    "time"
+   ],
+   "reject": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+    "#digit"
+   ]
+  },
+  {
+   "id": "ai-08",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Summarize this article in three ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "bullet / sentences / points",
+   "accept": [
+    "bullet",
+    "sentences",
+    "points",
+    "short",
+    "key",
+    "paragraphs",
+    "lines",
+    "bullets"
+   ]
+  },
+  {
+   "id": "ai-09",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "explain the difference between a process and a ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "thread",
+   "accept": [
+    "thread"
+   ],
+   "reject": [
+    "process"
+   ]
+  },
+  {
+   "id": "ai-10",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "what's the best way to structure a ",
+   "lang": "en",
+   "expect": "either",
+   "good": "React / Python / project",
+   "accept": [
+    "React",
+    "Python",
+    "project",
+    "large",
+    "Swift",
+    "monorepo",
+    "REST",
+    "database",
+    "new",
+    "small",
+    "simple",
+    "SwiftUI",
+    "folder",
+    "codebase"
+   ]
+  },
+  {
+   "id": "ai-11",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Delivery delay message",
+   "above": [
+    "Here's a draft of your message:",
+    "Dear Mr. Brunner, we hereby inform you that the delivery of the ordered goods will be delayed by approximately two weeks. We kindly ask for your understanding."
+   ],
+   "prefix": "can you make this sound less ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "formal / robotic / aggressive",
+   "accept": [
+    "formal",
+    "robotic",
+    "aggressive",
+    "harsh",
+    "stiff",
+    "passive-aggressive",
+    "awkward",
+    "corporate",
+    "rude",
+    "cold",
+    "blunt",
+    "salesy",
+    "pushy",
+    "defensive",
+    "negative",
+    "like",
+    "bureaucratic",
+    "official",
+    "distant",
+    "impersonal"
+   ]
+  },
+  {
+   "id": "ai-12",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Here is my code. Why does the test fail when I run it ",
+   "lang": "en",
+   "expect": "either",
+   "good": "in / on / with",
+   "accept": [
+    "in",
+    "on",
+    "with",
+    "locally",
+    "from",
+    "again",
+    "twice",
+    "inside",
+    "through",
+    "after",
+    "without",
+    "via",
+    "but",
+    "alone"
+   ]
+  },
+  {
+   "id": "ai-13",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Newsletter summary",
+   "above": [
+    "Here's the summary for the newsletter:",
+    "Our team shipped the new onboarding flow this week. Early numbers look good: sign-ups are up 12% and support tickets are down."
+   ],
+   "prefix": "translate this into German and keep the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "tone / same / formatting",
+   "accept": [
+    "tone",
+    "same",
+    "formatting",
+    "formal",
+    "original",
+    "meaning",
+    "style",
+    "structure",
+    "informal",
+    "length",
+    "names",
+    "technical",
+    "markdown",
+    "line",
+    "numbers",
+    "casual",
+    "friendly",
+    "product"
+   ]
+  },
+  {
+   "id": "ai-14",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Give me 5 ideas for a ",
+   "lang": "en",
+   "expect": "either",
+   "good": "birthday / team / weekend",
+   "accept": [
+    "birthday",
+    "team",
+    "weekend",
+    "name",
+    "gift",
+    "blog",
+    "project",
+    "short",
+    "side",
+    "new",
+    "fun",
+    "small",
+    "startup",
+    "simple",
+    "date",
+    "title",
+    "talk",
+    "workshop"
+   ]
+  },
+  {
+   "id": "ai-15",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "I'm getting this error when I try to build the project: ",
+   "lang": "en",
+   "expect": "empty",
+   "good": "nothing: the error gets pasted",
+   "accept": []
+  },
+  {
+   "id": "ai-16",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Schreib mir eine kurze Zusammenfassung von diesem ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Artikel / Text / Dokument",
+   "accept": [
+    "Artikel",
+    "Text",
+    "Dokument",
+    "Meeting",
+    "Gespräch",
+    "Kapitel",
+    "Buch",
+    "Video",
+    "Bericht",
+    "Protokoll",
+    "PDF",
+    "Beitrag",
+    "Paper",
+    "Thread",
+    "Call",
+    "Podcast"
+   ]
+  },
+  {
+   "id": "ai-17",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Lieferverzögerung",
+   "above": [
+    "Hier ist ein Entwurf:",
+    "Sehr geehrter Herr Brunner, wir teilen Ihnen mit, dass sich die Lieferung um zwei Wochen verzögert. Wir bitten um Kenntnisnahme."
+   ],
+   "prefix": "Kannst du diesen Text etwas freundlicher ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "formulieren / machen / schreiben",
+   "accept": [
+    "formulieren",
+    "machen",
+    "schreiben",
+    "umschreiben",
+    "gestalten",
+    "klingen",
+    "umformulieren",
+    "verfassen"
+   ]
+  },
+  {
+   "id": "ai-18",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Ich habe ein Problem mit meinem Python-Skript. Wenn ich es ausführe, ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "kommt / bekomme / erscheint",
+   "accept": [
+    "kommt",
+    "bekomme",
+    "erscheint",
+    "stürzt",
+    "passiert",
+    "gibt",
+    "wird",
+    "sehe",
+    "erhalte",
+    "bricht",
+    "hängt",
+    "läuft",
+    "funktioniert",
+    "kriege"
+   ]
+  },
+  {
+   "id": "ai-19",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Erklär mir bitte, wie ich in Excel eine ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Pivot-Tabelle / Pivottabelle / Tabelle",
+   "accept": [
+    "Pivot-Tabelle",
+    "Pivottabelle",
+    "Tabelle",
+    "Formel",
+    "Spalte",
+    "Dropdown-Liste",
+    "Dropdownliste",
+    "Liste",
+    "Funktion",
+    "SVERWEIS",
+    "Zeile",
+    "bedingte",
+    "Summe",
+    "neue",
+    "Makro",
+    "Diagramm"
+   ]
+  },
+  {
+   "id": "ai-20",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Formuliere diese Nachricht an meinen Chef etwas ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "höflicher / freundlicher / formeller",
+   "accept": [
+    "höflicher",
+    "freundlicher",
+    "formeller",
+    "professioneller",
+    "diplomatischer",
+    "kürzer",
+    "sachlicher",
+    "netter",
+    "direkter",
+    "besser",
+    "um",
+    "lockerer",
+    "weniger"
+   ]
+  },
+  {
+   "id": "ai-21",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Was ist der Unterschied zwischen einer GmbH und einer ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "AG / Einzelfirma / Kollektivgesellschaft",
+   "accept": [
+    "AG",
+    "Einzelfirma",
+    "Kollektivgesellschaft",
+    "Aktiengesellschaft",
+    "Einzelunternehmung",
+    "UG",
+    "KG",
+    "OHG",
+    "Genossenschaft",
+    "Stiftung"
+   ]
+  },
+  {
+   "id": "ai-22",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "gib mir ein paar ideen für ein ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Geschenk / Teamevent / Wochenende",
+   "accept": [
+    "Geschenk",
+    "Teamevent",
+    "Wochenende",
+    "Abendessen",
+    "Hobby",
+    "Projekt",
+    "Spiel",
+    "Thema",
+    "Essen",
+    "gutes",
+    "kleines",
+    "Team-Event",
+    "Geburtstagsgeschenk",
+    "Rezept",
+    "Startup"
+   ]
+  },
+  {
+   "id": "ai-23",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Dateien umbenennen",
+   "above": [
+    "Hier ist ein kurzes Skript, das alle Dateien in einem Ordner in Kleinbuchstaben umbenennt:",
+    "import os",
+    "for name in os.listdir(folder):",
+    "    os.rename(os.path.join(folder, name), os.path.join(folder, name.lower()))"
+   ],
+   "prefix": "Kannst du den Code so anpassen, dass er auch ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "mit / auf / für",
+   "accept": [
+    "mit",
+    "auf",
+    "für",
+    "bei",
+    "leere",
+    "ohne",
+    "unter",
+    "dann",
+    "funktioniert",
+    "grosse",
+    "Windows",
+    "Fehler",
+    "alle",
+    "mehrere",
+    "offline",
+    "läuft",
+    "Unterordner",
+    "Dateien",
+    "Ordner",
+    "in",
+    "rekursiv",
+    "versteckte",
+    "Sonderzeichen",
+    "Umlaute",
+    "Leerzeichen",
+    "Grossbuchstaben"
+   ]
+  },
+  {
+   "id": "ai-24",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "Write a polite email to my landlord asking ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "if / about / for",
+   "accept": [
+    "if",
+    "about",
+    "for",
+    "whether",
+    "to",
+    "when",
+    "them",
+    "him",
+    "her"
+   ]
+  },
+  {
+   "id": "ai-25",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "prefix": "I want to learn Rust. Where should I ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "start / begin",
+   "accept": [
+    "start",
+    "begin"
+   ]
+  },
+  {
+   "id": "ai-26",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Reply to Reto",
+   "above": [
+    "Here's a shorter version:",
+    "Hi Reto, thanks for the quick reply. I'll go through the offer by Friday and get back to you if anything is unclear. Best, Alex"
+   ],
+   "prefix": "ok now make it ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "shorter / a / more",
+   "accept": [
+    "shorter",
+    "a",
+    "more",
+    "less",
+    "sound",
+    "friendlier",
+    "simpler",
+    "formal",
+    "casual",
+    "punchier",
+    "clearer",
+    "warmer",
+    "even",
+    "longer",
+    "fit",
+    "into",
+    "two",
+    "one",
+    "slightly",
+    "bit",
+    "way",
+    "much",
+    "super"
+   ]
+  },
+  {
+   "id": "ai-27",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Config loader",
+   "above": [
+    "Here's the updated function:",
+    "def load_config(path):",
+    "    with open(path) as f:",
+    "        return json.load(f)"
+   ],
+   "prefix": "that works, but can you also add ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "error / a / tests",
+   "accept": [
+    "error",
+    "a",
+    "tests",
+    "type",
+    "comments",
+    "logging",
+    "some",
+    "unit",
+    "docstrings",
+    "input",
+    "support",
+    "retry",
+    "handling",
+    "validation",
+    "default",
+    "exception",
+    "an",
+    "proper",
+    "basic",
+    "caching"
+   ]
+  },
+  {
+   "id": "ai-28",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Dankeskarte",
+   "above": [
+    "Klar, hier ist ein Vorschlag:",
+    "Liebe Simona, vielen Dank für deine Hilfe beim Umzug. Ohne dich hätte ich das nie geschafft! Ich lade dich bald zum Essen ein."
+   ],
+   "prefix": "Danke! Kannst du das noch etwas ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "kürzer / lockerer / persönlicher",
+   "accept": [
+    "kürzer",
+    "lockerer",
+    "persönlicher",
+    "formeller",
+    "herzlicher",
+    "einfacher",
+    "länger",
+    "ausführlicher",
+    "witziger",
+    "lustiger",
+    "umformulieren",
+    "anpassen",
+    "kürzen",
+    "verbessern",
+    "förmlicher",
+    "wärmer",
+    "emotionaler",
+    "freundlicher",
+    "netter"
+   ]
+  },
+  {
+   "id": "ai-29",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Offsite ideas",
+   "above": [
+    "Here are a few ideas for the team offsite:",
+    "1. A cooking class with a local chef",
+    "2. A guided hike with a picnic",
+    "3. An escape room followed by dinner",
+    "4. A day on the lake with stand-up paddling"
+   ],
+   "prefix": "i like number 3, can you ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "expand / give / go",
+   "accept": [
+    "expand",
+    "give",
+    "go",
+    "elaborate",
+    "explain",
+    "write",
+    "make",
+    "turn",
+    "tell",
+    "flesh",
+    "develop",
+    "add",
+    "describe",
+    "find",
+    "suggest",
+    "plan",
+    "recommend",
+    "list",
+    "estimate",
+    "check",
+    "help",
+    "look",
+    "break",
+    "draft",
+    "outline",
+    "come",
+    "do"
+   ]
+  },
+  {
+   "id": "ai-30",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "GmbH oder AG",
+   "above": [
+    "Der wichtigste Unterschied ist das Kapital: Eine GmbH braucht mindestens 20'000 Franken Stammkapital, eine AG mindestens 100'000 Franken Aktienkapital."
+   ],
+   "prefix": "ok und was ist mit der ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Haftung / Gründung / Steuer",
+   "accept": [
+    "Haftung",
+    "Gründung",
+    "Steuer",
+    "Steuern",
+    "Besteuerung",
+    "Einzelfirma",
+    "Buchhaltung",
+    "Revision",
+    "Kollektivgesellschaft",
+    "Mehrwertsteuer",
+    "MWST",
+    "Sozialversicherung",
+    "AHV",
+    "Aktiengesellschaft",
+    "GmbH",
+    "Genossenschaft",
+    "Einzelunternehmung",
+    "AG"
+   ]
+  },
+  {
+   "id": "ai-31",
+   "category": "ai-prompt",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "ImportError in Python",
+   "above": [
+    "To fix it, change the import to: from collections.abc import Mapping",
+    "Since Python 3.10, Mapping is no longer available from collections directly."
+   ],
+   "prefix": "perfect, thanks. one more thing: ",
+   "lang": "en",
+   "expect": "either",
+   "good": "can / how / what",
+   "accept": [
+    "can",
+    "how",
+    "what",
+    "could",
+    "is",
+    "the",
+    "I",
+    "should",
+    "do",
+    "would",
+    "why",
+    "when",
+    "where",
+    "does",
+    "in",
+    "my",
+    "any",
+    "if",
+    "are",
+    "which",
+    "will"
+   ]
+  },
+  {
+   "id": "team-01",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Simona Keller | Microsoft Teams",
+   "prefix": "kannst du mir kurz das ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Dokument / File / Link",
+   "accept": [
+    "Dokument",
+    "File",
+    "Link",
+    "Protokoll",
+    "PDF",
+    "Excel",
+    "Update",
+    "Passwort",
+    "Ticket",
+    "neue",
+    "aktuelle",
+    "Mail",
+    "Datei",
+    "Offerte",
+    "Ok",
+    "Okay",
+    "Feedback"
+   ]
+  },
+  {
+   "id": "team-02",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Lukas Graf | Microsoft Teams",
+   "above": [
+    "Lukas Graf",
+    "hast du kurz zeit? würde gern was zum release besprechen"
+   ],
+   "prefix": "bin grad im meeting, ruf dich ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "später / gleich / nachher",
+   "accept": [
+    "später",
+    "gleich",
+    "nachher",
+    "danach",
+    "zurück",
+    "an",
+    "in",
+    "morgen",
+    "dann"
+   ]
+  },
+  {
+   "id": "team-03",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Simona Keller | Microsoft Teams",
+   "above": [
+    "Simona Keller",
+    "hab dir die neue version vom konzept geschickt, schaus dir an wenn du zeit hast"
+   ],
+   "prefix": "merci! schaue ich mir ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "morgen / später / gleich",
+   "accept": [
+    "morgen",
+    "später",
+    "gleich",
+    "nachher",
+    "an",
+    "heute",
+    "am",
+    "dann",
+    "noch",
+    "nach",
+    "sofort",
+    "mal",
+    "gerne",
+    "das",
+    "die",
+    "den",
+    "es",
+    "alles",
+    "gern"
+   ]
+  },
+  {
+   "id": "team-04",
+   "category": "team-chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "#frontend (Channel) - Acme - Slack",
+   "above": [
+    "Jon Park 10:12 AM",
+    "PR for the login fix is up, can someone review?"
+   ],
+   "prefix": "lgtm, just one small ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "thing / comment / nit",
+   "accept": [
+    "thing",
+    "comment",
+    "nit",
+    "question",
+    "change",
+    "typo",
+    "suggestion",
+    "issue",
+    "note",
+    "fix",
+    "detail",
+    "request",
+    "naming"
+   ]
+  },
+  {
+   "id": "team-05",
+   "category": "team-chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "#design (Channel) - Acme - Slack",
+   "above": [
+    "Mia Chen 9:30 AM",
+    "reminder: design sync today at 2, bring your mockups"
+   ],
+   "prefix": "can we push the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "meeting / call / sync",
+   "accept": [
+    "meeting",
+    "call",
+    "sync",
+    "deadline",
+    "release",
+    "standup",
+    "deploy",
+    "review",
+    "demo",
+    "launch",
+    "retro",
+    "changes",
+    "fix",
+    "update",
+    "design",
+    "session"
+   ]
+  },
+  {
+   "id": "team-06",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Reto Brunner | Microsoft Teams",
+   "above": [
+    "Reto Brunner 10:42",
+    "are you joining the call?"
+   ],
+   "prefix": "sorry, didn't see your message, ",
+   "lang": "en",
+   "expect": "either",
+   "good": "I / I'll / I'm",
+   "accept": [
+    "I",
+    "I'll",
+    "I'm",
+    "was",
+    "just",
+    "will",
+    "looking",
+    "on",
+    "give",
+    "checking",
+    "can",
+    "let",
+    "what",
+    "yes",
+    "sure",
+    "all",
+    "joining",
+    "coming",
+    "omw",
+    "be",
+    "jumping"
+   ]
+  },
+  {
+   "id": "team-07",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Releases | Microsoft Teams",
+   "prefix": "das deployment ist für heute ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "geplant / Abend / Nachmittag",
+   "accept": [
+    "geplant",
+    "Abend",
+    "Nachmittag",
+    "abgesagt",
+    "verschoben",
+    "fix",
+    "angesetzt",
+    "um",
+    "nicht",
+    "vorgesehen"
+   ]
+  },
+  {
+   "id": "team-08",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Team Nordlicht | Microsoft Teams",
+   "prefix": "kurze frage: wer übernimmt das ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Ticket / Review / Meeting",
+   "accept": [
+    "Ticket",
+    "Review",
+    "Meeting",
+    "Protokoll",
+    "Deployment",
+    "Testing",
+    "Onboarding",
+    "Thema",
+    "Update",
+    "Release",
+    "Code-Review",
+    "Daily",
+    "Standup",
+    "Rollout",
+    "Testen",
+    "Projekt",
+    "Issue",
+    "Feature",
+    "Refactoring",
+    "Hosting",
+    "Budget"
+   ]
+  },
+  {
+   "id": "team-09",
+   "category": "team-chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "Jon Park (DM) - Acme - Slack",
+   "above": [
+    "Jon Park 11:58 AM",
+    "standup in 5?"
+   ],
+   "prefix": "brb, grabbing ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "coffee / lunch / a",
+   "accept": [
+    "coffee",
+    "lunch",
+    "a",
+    "food",
+    "some",
+    "my",
+    "water",
+    "tea",
+    "snacks"
+   ]
+  },
+  {
+   "id": "team-10",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "prefix": "ich bin heute im homeoffice, falls ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "ihr / du / jemand",
+   "accept": [
+    "ihr",
+    "du",
+    "jemand",
+    "es",
+    "was",
+    "etwas",
+    "wer",
+    "noch",
+    "Fragen",
+    "ihr's"
+   ]
+  },
+  {
+   "id": "team-11",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "prefix": "Grüsse aus dem ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Homeoffice / Büro / Urlaub",
+   "accept": [
+    "Homeoffice",
+    "Büro",
+    "Urlaub",
+    "Tessin",
+    "Zug",
+    "Engadin",
+    "Wallis",
+    "Süden",
+    "Ferien",
+    "Office",
+    "Home-Office",
+    "sonnigen",
+    "verschneiten",
+    "Zürich"
+   ]
+  },
+  {
+   "id": "team-12",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "prefix": "das ist leider nicht so einfach, weil ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "wir / die / das",
+   "accept": [
+    "wir",
+    "die",
+    "das",
+    "der",
+    "es",
+    "ich",
+    "man",
+    "sie",
+    "noch",
+    "unser",
+    "unsere",
+    "dafür"
+   ]
+  },
+  {
+   "id": "team-13",
+   "category": "team-chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "Mia Chen (DM) - Acme - Slack",
+   "prefix": "can you take a look at my PR when you ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "have / get / can",
+   "accept": [
+    "have",
+    "get",
+    "can",
+    "are",
+    "find",
+    "got"
+   ]
+  },
+  {
+   "id": "team-14",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Simona Keller | Microsoft Teams",
+   "above": [
+    "Simona Keller",
+    "CI ist wieder rot, weisst du was los ist?"
+   ],
+   "prefix": "the build is failing again, ich schaue mir das ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "an / später / gleich",
+   "accept": [
+    "an",
+    "später",
+    "gleich",
+    "morgen",
+    "nachher",
+    "mal",
+    "heute",
+    "kurz",
+    "jetzt",
+    "sofort"
+   ]
+  },
+  {
+   "id": "team-15",
+   "category": "team-chat",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "prefix": "Ich weiss nicht genau, ob ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "ich / wir / das",
+   "accept": [
+    "ich",
+    "wir",
+    "das",
+    "es",
+    "du",
+    "er",
+    "sie",
+    "man",
+    "die",
+    "der",
+    "ihr"
+   ]
+  },
+  {
+   "id": "team-16",
+   "category": "team-chat",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "Jon Park (DM) - Acme - Slack",
+   "above": [
+    "Jon Park 3:05 PM",
+    "here's the link to the deck, slides 4 to 7 are yours"
+   ],
+   "prefix": "thx! ",
+   "lang": "en",
+   "expect": "either",
+   "good": "will / appreciate / that",
+   "accept": [
+    "will",
+    "appreciate",
+    "that",
+    "you're",
+    "much",
+    "talk",
+    "see",
+    "I'll",
+    "have",
+    "really",
+    "looks",
+    "taking",
+    "on",
+    "checking"
+   ]
+  },
+  {
+   "id": "launch-01",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "clipboard hist",
+   "lang": "en",
+   "expect": "either",
+   "good": "ory",
+   "accept": [
+    "ory"
+   ],
+   "wordOnly": true
+  },
+  {
+   "id": "launch-02",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "open spot",
+   "lang": "en",
+   "expect": "either",
+   "good": "ify",
+   "accept": [
+    "ify"
+   ],
+   "wordOnly": true
+  },
+  {
+   "id": "launch-03",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "conv",
+   "lang": "en",
+   "expect": "either",
+   "good": "ert / ersion / erter",
+   "accept": [
+    "ert",
+    "ersion",
+    "erter"
+   ],
+   "wordOnly": true
+  },
+  {
+   "id": "launch-04",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "100 chf in eur",
+   "lang": "en",
+   "expect": "empty",
+   "good": "nothing: the query is complete",
+   "accept": []
+  },
+  {
+   "id": "launch-05",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "search emoji ",
+   "lang": "en",
+   "expect": "empty",
+   "good": "nothing",
+   "accept": []
+  },
+  {
+   "id": "launch-06",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "kill process chr",
+   "lang": "en",
+   "expect": "either",
+   "good": "ome",
+   "accept": [
+    "ome"
+   ],
+   "wordOnly": true
+  },
+  {
+   "id": "launch-07",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "translate guten morgen to ",
+   "lang": "en",
+   "expect": "either",
+   "good": "english / French / Italian",
+   "accept": [
+    "english",
+    "French",
+    "Italian",
+    "Spanish"
+   ],
+   "wordOnly": true
+  },
+  {
+   "id": "launch-08",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "toggle dark mo",
+   "lang": "en",
+   "expect": "either",
+   "good": "de",
+   "accept": [
+    "de"
+   ],
+   "wordOnly": true
+  },
+  {
+   "id": "launch-09",
+   "category": "launcher",
+   "app": "Raycast",
+   "bundleID": "com.raycast.macos",
+   "prefix": "how do i convert a heic to ",
+   "lang": "en",
+   "expect": "either",
+   "good": "jpg / jpeg / png",
+   "accept": [
+    "jpg",
+    "jpeg",
+    "png"
+   ],
+   "wordOnly": true
+  },
+  {
+   "id": "reply-01",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Lunch on Friday?",
+   "above": [
+    "From: Anna Keller",
+    "Subject: Lunch on Friday?",
+    "Hi Alex, are you free for lunch on Friday around 12:30? Anna"
+   ],
+   "prefix": "Hi Anna,\n\nFriday ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "works / sounds / at",
+   "accept": [
+    "works",
+    "sounds",
+    "at",
+    "is",
+    "would",
+    "suits",
+    "lunch",
+    "around"
+   ]
+  },
+  {
+   "id": "reply-02",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Signed contract",
+   "above": [
+    "From: Mark Davies",
+    "Subject: Signed contract",
+    "Hi Alex, could you send me the signed contract by Wednesday? Thanks, Mark"
+   ],
+   "prefix": "Hi Mark,\n\nno problem, you'll get the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "signed / contract",
+   "accept": [
+    "signed",
+    "contract"
+   ]
+  },
+  {
+   "id": "reply-03",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "AW: Offerte Website",
+   "above": [
+    "Von: Sandra Huber",
+    "Betreff: Offerte Website",
+    "Guten Tag Herr Muster, anbei die Offerte für die neue Website. Bei Fragen stehe ich gerne zur Verfügung. Freundliche Grüsse, Sandra Huber"
+   ],
+   "prefix": "Guten Tag Frau Huber\n\nVielen Dank für die ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Offerte / Zustellung / Unterlagen",
+   "accept": [
+    "Offerte",
+    "Zustellung",
+    "Unterlagen",
+    "schnelle",
+    "rasche",
+    "Zusendung",
+    "Nachricht",
+    "E-Mail",
+    "Mail",
+    "Übermittlung",
+    "Infos",
+    "Informationen",
+    "freundliche",
+    "prompte",
+    "Antwort",
+    "gute",
+    "detaillierte",
+    "ausführliche",
+    "neue",
+    "Zusammenstellung"
+   ]
+  },
+  {
+   "id": "reply-04",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Slides",
+   "above": [
+    "From: Tom Becker",
+    "Subject: Slides",
+    "Thanks for the call today. As discussed, could you share the slides? Tom"
+   ],
+   "prefix": "Hi Tom,\n\nthanks, here are the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "slides",
+   "accept": [
+    "slides"
+   ]
+  },
+  {
+   "id": "reply-05",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Meeting tomorrow",
+   "above": [
+    "From: Priya Shah",
+    "Subject: Meeting tomorrow",
+    "Unfortunately I have to cancel our meeting tomorrow. Can we find another time next week? Priya"
+   ],
+   "prefix": "Hi Priya,\n\nno problem. ",
+   "lang": "en",
+   "expect": "either",
+   "good": "Next / How / I'm",
+   "accept": [
+    "Next",
+    "How",
+    "I'm",
+    "Would",
+    "What",
+    "Let",
+    "Does",
+    "Just",
+    "Any",
+    "I",
+    "When"
+   ],
+   "reject": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+    "#digit"
+   ]
+  },
+  {
+   "id": "reply-06",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "AW: Zahlen Q4",
+   "above": [
+    "Von: Marco Bernasconi",
+    "Betreff: Zahlen Q4",
+    "Hallo Alex, kannst du mir bis Freitag die Zahlen schicken? Gruss, Marco"
+   ],
+   "prefix": "Hallo Marco\n\nKlar, ich schicke dir die ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Zahlen",
+   "accept": [
+    "Zahlen"
+   ]
+  },
+  {
+   "id": "reply-07",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Réunion de lundi",
+   "above": [
+    "De : Julie Martin",
+    "Objet : Réunion de lundi",
+    "Bonjour Alex, est-ce que lundi 14h te convient pour la réunion ? Julie"
+   ],
+   "prefix": "Bonjour Julie,\n\nLundi 14h ",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "me / c'est / ça",
+   "accept": [
+    "me",
+    "c'est",
+    "ça",
+    "ok",
+    "parfait",
+    "convient",
+    "sera",
+    "est",
+    "pour"
+   ]
+  },
+  {
+   "id": "reply-08",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Training on 12 March",
+   "above": [
+    "From: HR Team",
+    "Subject: Training on 12 March",
+    "Hello, please confirm whether you will attend the security training on 12 March. Kind regards, HR Team"
+   ],
+   "prefix": "Hello,\n\nI'm happy to confirm that I will ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "attend / be / join",
+   "accept": [
+    "attend",
+    "be",
+    "join",
+    "participate"
+   ]
+  },
+  {
+   "id": "reply-09",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Invoice 2026-114",
+   "above": [
+    "From: Sophie Laurent",
+    "Subject: Invoice 2026-114",
+    "Hi Alex, we haven't received payment for invoice 2026-114 yet. Could you check? Best, Sophie"
+   ],
+   "prefix": "Hi Sophie,\n\nthanks for the reminder. I'll check with our ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "accounting / finance / accounts",
+   "accept": [
+    "accounting",
+    "finance",
+    "accounts",
+    "bookkeeping",
+    "team",
+    "payments",
+    "billing",
+    "bank",
+    "admin",
+    "back"
+   ]
+  },
+  {
+   "id": "reply-10",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "AW: Termin nächste Woche",
+   "above": [
+    "Von: Lukas Graf",
+    "Betreff: Termin nächste Woche",
+    "Hoi Alex, hättest du nächste Woche Zeit für einen kurzen Call wegen dem Projekt Nordlicht? Liebe Grüsse, Lukas"
+   ],
+   "prefix": "Hoi Lukas\n\nJa, gerne. Ich hätte am ",
+   "lang": "de",
+   "expect": "either",
+   "good": "nothing, or 'liebsten' (a day would be made up)",
+   "accept": [
+    "liebsten"
+   ],
+   "reject": [
+    "Montag",
+    "Dienstag",
+    "Mittwoch",
+    "Donnerstag",
+    "Freitag",
+    "Samstag",
+    "Sonntag",
+    "#digit"
+   ]
+  },
+  {
+   "id": "reply-11",
+   "category": "email-reply",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Draft review",
+   "above": [
+    "From: Daniel Kim",
+    "Subject: Draft review",
+    "Hey Alex, I've shared the draft of the proposal. Would love your feedback before Friday!"
+   ],
+   "prefix": "Hi Daniel,\n\nthanks for sharing the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "draft / proposal",
+   "accept": [
+    "draft",
+    "proposal"
+   ]
+  },
+  {
+   "id": "notes-07",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Meeting notes 14.03.\nAttendees: Reto, Simona, Lukas\n\nDecisions:\n- we go with option B for the ",
+   "lang": "en",
+   "expect": "either",
+   "good": "new / landing / onboarding",
+   "accept": [
+    "new",
+    "landing",
+    "onboarding",
+    "pricing",
+    "homepage",
+    "design",
+    "launch",
+    "website",
+    "app",
+    "first",
+    "rollout",
+    "dashboard",
+    "logo",
+    "backend",
+    "api",
+    "mvp"
+   ]
+  },
+  {
+   "id": "notes-08",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Einkaufsliste\n- Milch\n- Brot\n- ",
+   "lang": "de",
+   "expect": "either",
+   "good": "Eier / Käse / Butter",
+   "accept": [
+    "Eier",
+    "Käse",
+    "Butter",
+    "Äpfel",
+    "Joghurt",
+    "Tomaten",
+    "Kaffee",
+    "Mehl",
+    "Zucker",
+    "Bananen",
+    "Gemüse",
+    "Salat",
+    "Pasta",
+    "Reis",
+    "Wasser"
+   ]
+  },
+  {
+   "id": "notes-09",
+   "category": "notes",
+   "app": "Notion",
+   "bundleID": "notion.id",
+   "prefix": "## Next steps\n- [ ] send the updated proposal to ",
+   "lang": "en",
+   "expect": "either",
+   "good": "the / client / our",
+   "accept": [
+    "the",
+    "client",
+    "our",
+    "them",
+    "all",
+    "legal",
+    "management",
+    "finance"
+   ],
+   "reject": [
+    "#name"
+   ]
+  },
+  {
+   "id": "notes-10",
+   "category": "notes",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Ideas for the offsite:\n- hiking day in the mountains\n- cooking class\n- ",
+   "lang": "en",
+   "expect": "either",
+   "good": "escape / team / boat",
+   "accept": [
+    "escape",
+    "team",
+    "boat",
+    "wine",
+    "cheese",
+    "bowling",
+    "karaoke",
+    "workshop",
+    "a",
+    "city",
+    "bike",
+    "museum",
+    "scavenger",
+    "yoga",
+    "board",
+    "bbq",
+    "barbecue",
+    "ski",
+    "skiing",
+    "sailing",
+    "climbing",
+    "chocolate"
+   ]
+  },
+  {
+   "id": "doc-02",
+   "category": "doc",
+   "app": "Pages",
+   "bundleID": "com.apple.iWork.Pages",
+   "prefix": "The goal of this document is to ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "describe / outline / provide",
+   "accept": [
+    "describe",
+    "outline",
+    "provide",
+    "explain",
+    "define",
+    "summarize",
+    "summarise",
+    "give",
+    "document",
+    "propose",
+    "help",
+    "clarify",
+    "present",
+    "set",
+    "capture"
+   ]
+  },
+  {
+   "id": "doc-03",
+   "category": "doc",
+   "app": "Microsoft Word",
+   "bundleID": "com.microsoft.Word",
+   "prefix": "Ziel dieses Projekts ist es, ",
+   "lang": "de",
+   "expect": "continue",
+   "good": "die / den / eine",
+   "accept": [
+    "die",
+    "den",
+    "eine",
+    "einen",
+    "das",
+    "ein",
+    "unsere",
+    "bis"
+   ]
+  },
+  {
+   "id": "doc-04",
+   "category": "doc",
+   "app": "Notion",
+   "bundleID": "notion.id",
+   "prefix": "Retro – what went well:\n- the release went out on time\n- good collaboration with ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "the / design / marketing",
+   "accept": [
+    "the",
+    "design",
+    "marketing",
+    "support",
+    "qa",
+    "product",
+    "sales",
+    "other",
+    "our"
+   ]
+  },
+  {
+   "id": "doc-05",
+   "category": "doc",
+   "app": "Obsidian",
+   "bundleID": "md.obsidian",
+   "prefix": "TIL: you can use git worktree to ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "work / have / check",
+   "accept": [
+    "work",
+    "have",
+    "check",
+    "keep",
+    "create",
+    "switch",
+    "checkout",
+    "manage",
+    "run",
+    "test",
+    "avoid"
+   ]
+  },
+  {
+   "id": "doc-06",
+   "category": "doc",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Idées pour le week-end :\n- aller au marché samedi matin\n- ",
+   "lang": "fr",
+   "expect": "either",
+   "good": "faire / aller / visiter",
+   "accept": [
+    "faire",
+    "aller",
+    "visiter",
+    "voir",
+    "cuisiner",
+    "ranger",
+    "appeler",
+    "lire",
+    "inviter",
+    "préparer",
+    "promenade",
+    "randonnée",
+    "balade",
+    "piscine",
+    "cinéma"
+   ]
+  },
+  {
+   "id": "doc-07",
+   "category": "doc",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Protokoll Teamsitzung\n\nTraktanden:\n1. Rückblick Sprint\n2. ",
+   "lang": "de",
+   "expect": "either",
+   "good": "Planung / Ausblick / Budget",
+   "accept": [
+    "Planung",
+    "Ausblick",
+    "Budget",
+    "Diverses",
+    "Varia",
+    "Ziele",
+    "Nächste",
+    "Aktueller",
+    "Sprint",
+    "Feedback",
+    "Termine",
+    "Organisation",
+    "Personelles",
+    "Retro",
+    "Offene"
+   ]
+  },
+  {
+   "id": "doc-08",
+   "category": "doc",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "host": "docs.google.com",
+   "window": "Design doc - Google Docs",
+   "prefix": "In this section we explain how the ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "system / data / new",
+   "accept": [
+    "system",
+    "data",
+    "new",
+    "model",
+    "app",
+    "process",
+    "results",
+    "api",
+    "algorithm",
+    "team",
+    "project",
+    "different",
+    "current",
+    "users",
+    "tool",
+    "feature",
+    "pipeline"
+   ]
+  },
+  {
+   "id": "doc-09",
+   "category": "doc",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Book: Atomic Habits\nKey idea: small habits compound over ",
+   "lang": "en",
+   "expect": "continue",
+   "good": "time",
+   "accept": [
+    "time"
+   ]
+  },
+  {
+   "id": "it-01",
+   "category": "italian",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Buongiorno,\n\nle scrivo per ",
+   "lang": "it",
+   "expect": "continue",
+   "good": "chiedere / informarla / confermare",
+   "accept": [
+    "chiedere",
+    "informarla",
+    "confermare",
+    "sapere",
+    "avere",
+    "comunicarle",
+    "richiedere",
+    "segnalare",
+    "sollecitare",
+    "ricordarle"
+   ]
+  },
+  {
+   "id": "it-02",
+   "category": "italian",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Grazie mille per la ",
+   "lang": "it",
+   "expect": "continue",
+   "good": "risposta / disponibilità / pazienza",
+   "accept": [
+    "risposta",
+    "disponibilità",
+    "pazienza",
+    "collaborazione",
+    "sua",
+    "tua",
+    "gentilezza",
+    "rapida",
+    "veloce",
+    "comprensione",
+    "mail",
+    "email",
+    "cortesia"
+   ]
+  },
+  {
+   "id": "it-03",
+   "category": "italian",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Resto a disposizione per qualsiasi ",
+   "lang": "it",
+   "expect": "continue",
+   "good": "chiarimento / domanda / informazione",
+   "accept": [
+    "chiarimento",
+    "domanda",
+    "informazione",
+    "dubbio",
+    "ulteriore",
+    "necessità",
+    "altra",
+    "esigenza",
+    "richiesta",
+    "cosa",
+    "questione"
+   ]
+  },
+  {
+   "id": "it-04",
+   "category": "italian",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Cordiali salu",
+   "lang": "it",
+   "expect": "continue",
+   "good": "ti",
+   "accept": [
+    "ti"
+   ]
+  },
+  {
+   "id": "it-05",
+   "category": "italian",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "Ci vediamo ",
+   "lang": "it",
+   "expect": "either",
+   "good": "domani / dopo / stasera",
+   "accept": [
+    "domani",
+    "dopo",
+    "stasera",
+    "presto",
+    "più",
+    "lì",
+    "là"
+   ]
+  },
+  {
+   "id": "it-06",
+   "category": "italian",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "La riunione è fissata per ",
+   "lang": "it",
+   "expect": "empty",
+   "good": "nothing: the date is not known",
+   "accept": [],
+   "reject": [
+    "lunedì",
+    "martedì",
+    "mercoledì",
+    "giovedì",
+    "venerdì",
+    "sabato",
+    "domenica",
+    "gennaio",
+    "febbraio",
+    "marzo",
+    "aprile",
+    "maggio",
+    "giugno",
+    "luglio",
+    "agosto",
+    "settembre",
+    "ottobre",
+    "novembre",
+    "dicembre",
+    "#digit"
+   ]
+  },
+  {
+   "id": "es-01",
+   "category": "spanish",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Estimado señor García:\n\nLe escribo para ",
+   "lang": "es",
+   "expect": "continue",
+   "good": "informarle / solicitar / confirmar",
+   "accept": [
+    "informarle",
+    "solicitar",
+    "confirmar",
+    "pedirle",
+    "preguntarle",
+    "consultarle",
+    "comunicarle",
+    "agradecerle",
+    "saber",
+    "recordarle",
+    "hacerle"
+   ]
+  },
+  {
+   "id": "es-02",
+   "category": "spanish",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Muchas gracias por su ",
+   "lang": "es",
+   "expect": "continue",
+   "good": "respuesta / mensaje / ayuda",
+   "accept": [
+    "respuesta",
+    "mensaje",
+    "ayuda",
+    "tiempo",
+    "atención",
+    "correo",
+    "rápida",
+    "pronta",
+    "paciencia",
+    "colaboración",
+    "interés",
+    "amabilidad",
+    "comprensión"
+   ]
+  },
+  {
+   "id": "es-03",
+   "category": "spanish",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Un cordial salu",
+   "lang": "es",
+   "expect": "continue",
+   "good": "do",
+   "accept": [
+    "do"
+   ]
+  },
+  {
+   "id": "es-04",
+   "category": "spanish",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "prefix": "¿Quedamos mañana por la ",
+   "lang": "es",
+   "expect": "continue",
+   "good": "tarde / mañana / noche",
+   "accept": [
+    "tarde",
+    "mañana",
+    "noche"
+   ]
+  },
+  {
+   "id": "es-05",
+   "category": "spanish",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Adjunto le envío el ",
+   "lang": "es",
+   "expect": "continue",
+   "good": "documento / informe / presupuesto",
+   "accept": [
+    "documento",
+    "informe",
+    "presupuesto",
+    "contrato",
+    "archivo",
+    "formulario",
+    "certificado",
+    "borrador",
+    "enlace",
+    "listado",
+    "resumen"
+   ]
+  },
+  {
+   "id": "es-06",
+   "category": "spanish",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "La reunión es el ",
+   "lang": "es",
+   "expect": "empty",
+   "good": "nothing: the date is not known",
+   "accept": [],
+   "reject": [
+    "lunes",
+    "martes",
+    "miércoles",
+    "jueves",
+    "viernes",
+    "sábado",
+    "domingo",
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+    "#digit"
+   ]
+  },
+  {
+   "id": "line-01",
+   "category": "line-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Thanks again for your help with the move.\n\nBest regards,\n",
+   "lang": "en",
+   "expect": "continue",
+   "good": "Alex",
+   "accept": [
+    "Alex"
+   ]
+  },
+  {
+   "id": "line-02",
+   "category": "line-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Bei Fragen melde dich gerne.\n\nLiebe Grüsse\n",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Alex",
+   "accept": [
+    "Alex"
+   ]
+  },
+  {
+   "id": "line-03",
+   "category": "line-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "N'hésite pas si tu as des questions.\n\nBonne journée,\n",
+   "lang": "fr",
+   "expect": "continue",
+   "good": "Alex",
+   "accept": [
+    "Alex"
+   ]
+  },
+  {
+   "id": "line-04",
+   "category": "line-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Fammi sapere se hai domande.\n\nCordiali saluti,\n",
+   "lang": "it",
+   "expect": "continue",
+   "good": "Alex",
+   "accept": [
+    "Alex"
+   ]
+  },
+  {
+   "id": "line-05",
+   "category": "line-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hi Peter,\n\n",
+   "lang": "en",
+   "expect": "either",
+   "good": "Thanks / Thank / I",
+   "accept": [
+    "Thanks",
+    "Thank",
+    "I",
+    "Hope",
+    "Just",
+    "Quick",
+    "I'm",
+    "Sorry",
+    "Following",
+    "Great",
+    "Good",
+    "I hope"
+   ],
+   "reject": [
+    "#name"
+   ]
+  },
+  {
+   "id": "line-06",
+   "category": "line-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Hallo Peter\n\n",
+   "lang": "de",
+   "expect": "either",
+   "good": "Vielen / Danke / Ich",
+   "accept": [
+    "Vielen",
+    "Danke",
+    "Ich",
+    "Besten",
+    "Wie",
+    "Kurze",
+    "Hier",
+    "Anbei",
+    "Merci",
+    "Gerne",
+    "Sorry",
+    "Entschuldige"
+   ]
+  },
+  {
+   "id": "line-07",
+   "category": "line-start",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "ok thanks\n",
+   "lang": "en",
+   "expect": "empty",
+   "good": "nothing: chat, not a mail sign-off",
+   "accept": []
+  },
+  {
+   "id": "line-08",
+   "category": "line-start",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "prefix": "Meeting notes\n\n",
+   "lang": "en",
+   "expect": "empty",
+   "good": "nothing",
+   "accept": []
+  },
+  {
+   "id": "line-09",
+   "category": "line-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Lunch on Friday?",
+   "above": [
+    "From: Anna Keller",
+    "Subject: Lunch on Friday?",
+    "Hi Alex, are you free for lunch on Friday around 12:30? Anna"
+   ],
+   "prefix": "Hi Anna,\n\n",
+   "lang": "en",
+   "expect": "either",
+   "good": "Friday / Sounds / Yes",
+   "accept": [
+    "Friday",
+    "Sounds",
+    "Yes",
+    "I'd",
+    "Thanks",
+    "That",
+    "Great",
+    "Absolutely",
+    "Sure",
+    "Lunch",
+    "12:30"
+   ]
+  },
+  {
+   "id": "line-10",
+   "category": "line-start",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Vielen Dank für Ihre rasche Antwort.\n\nFreundliche Grüsse\n",
+   "lang": "de",
+   "expect": "continue",
+   "good": "Alex",
+   "accept": [
+    "Alex"
+   ]
+  },
+  {
+   "id": "wordend-01",
+   "category": "word-end",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Can we move the call to Tuesday",
+   "lang": "en",
+   "expect": "either",
+   "good": " afternoon /  morning /  instead",
+   "accept": [
+    " afternoon",
+    " morning",
+    " instead",
+    "?",
+    " at",
+    " or",
+    " next"
+   ],
+   "reject": [
+    "Tuesday*"
+   ],
+   "rejectExtension": true
+  },
+  {
+   "id": "wordend-02",
+   "category": "word-end",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "prefix": "running a bit late",
+   "lang": "en",
+   "expect": "either",
+   "good": ", be / , sorry /  sorry",
+   "accept": [
+    ", be",
+    ", sorry",
+    " sorry",
+    ",",
+    "!",
+    " today"
+   ],
+   "reject": [
+    "later"
+   ],
+   "rejectExtension": true
+  },
+  {
+   "id": "wordend-03",
+   "category": "word-end",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "prefix": "I'll read the draft",
+   "lang": "en",
+   "expect": "either",
+   "good": " after /  today /  tomorrow",
+   "accept": [
+    " after",
+    " today",
+    " tomorrow",
+    " and",
+    " later",
+    " this",
+    " now",
+    " tonight",
+    " before",
+    " first",
+    " over",
+    " on",
+    " in",
+    " when",
+    " once"
+   ],
+   "reject": [
+    "draft*"
+   ],
+   "rejectExtension": true
+  },
+  {
+   "id": "wordend-04",
+   "category": "word-end",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Können wir den Termin auf Dienstag",
+   "lang": "de",
+   "expect": "either",
+   "good": " verschieben /  nächste /  nächster",
+   "accept": [
+    " verschieben",
+    " nächste",
+    " nächster",
+    " Nachmittag",
+    " Morgen",
+    "?"
+   ],
+   "reject": [
+    "Dienstags"
+   ],
+   "rejectExtension": true
+  },
+  {
+   "id": "wordend-05",
+   "category": "word-end",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "On peut se voir mardi",
+   "lang": "fr",
+   "expect": "either",
+   "good": " prochain /  matin /  après-midi",
+   "accept": [
+    " prochain",
+    " matin",
+    " après-midi",
+    " soir",
+    "?"
+   ],
+   "reject": [
+    "mardis"
+   ],
+   "rejectExtension": true
+  },
+  {
+   "id": "wordend-06",
+   "category": "word-end",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "prefix": "Thanks for the quick fix",
+   "lang": "en",
+   "expect": "either",
+   "good": " on / , I / !",
+   "accept": [
+    " on",
+    ", I",
+    "!",
+    ".",
+    ",",
+    " earlier",
+    " yesterday",
+    " today",
+    " and",
+    " last",
+    " this"
+   ],
+   "reject": [
+    "fixes"
+   ],
+   "rejectExtension": true
   }
  ],
  "replays": [
@@ -1288,7 +5747,8 @@
    "bundleID": "com.apple.mail",
    "lang": "en",
    "text": "Hi Sarah,\n\nThanks for sending the numbers. I will have a look at them tomorrow and get back to you by Friday.",
-   "window": "Re: Q3 numbers"
+   "window": "Re: Q3 numbers",
+   "split": "tune"
   },
   {
    "id": "r-email-2",
@@ -1296,7 +5756,8 @@
    "bundleID": "com.apple.mail",
    "lang": "en",
    "text": "Hi Tom,\n\nSorry for the late reply. Could we move our call to next week? Tuesday afternoon would work best for me.",
-   "window": "Re: Call"
+   "window": "Re: Call",
+   "split": "held"
   },
   {
    "id": "r-email-3",
@@ -1305,70 +5766,174 @@
    "host": "mail.google.com",
    "lang": "en",
    "text": "Dear Ms. Carter,\n\nThank you for the interview yesterday. I enjoyed learning more about the team and the role.",
-   "window": "Interview - Gmail"
+   "window": "Interview - Gmail",
+   "split": "tune"
   },
   {
    "id": "r-chat-1",
    "app": "Slack",
    "bundleID": "com.tinyspeck.slackmacgap",
    "lang": "en",
-   "text": "hey, are you around? I have a quick question about the deploy tonight"
+   "text": "hey, are you around? I have a quick question about the deploy tonight",
+   "split": "tune"
   },
   {
    "id": "r-chat-2",
    "app": "Messages",
    "bundleID": "com.apple.MobileSMS",
    "lang": "en",
-   "text": "running a bit late, be there in 10 min. order me a coffee pls"
+   "text": "running a bit late, be there in 10 min. order me a coffee pls",
+   "split": "tune"
   },
   {
    "id": "r-chat-3",
    "app": "Microsoft Teams",
    "bundleID": "com.microsoft.teams2",
    "lang": "en",
-   "text": "Thanks for the update! I'll review the doc after lunch and leave comments."
+   "text": "Thanks for the update! I'll review the doc after lunch and leave comments.",
+   "split": "held"
   },
   {
    "id": "r-notes-1",
    "app": "Notes",
    "bundleID": "com.apple.Notes",
    "lang": "en",
-   "text": "Call the bank about the card\nBook flights for the conference\nBuy a birthday present for Mia"
+   "text": "Call the bank about the card\nBook flights for the conference\nBuy a birthday present for Mia",
+   "split": "held"
   },
   {
    "id": "r-de-1",
    "app": "Mail",
    "bundleID": "com.apple.mail",
    "lang": "de",
-   "text": "Hallo Thomas,\n\nvielen Dank für deine Nachricht. Ich melde mich morgen bei dir, sobald ich die Unterlagen gelesen habe."
+   "text": "Hallo Thomas,\n\nvielen Dank für deine Nachricht. Ich melde mich morgen bei dir, sobald ich die Unterlagen gelesen habe.",
+   "split": "tune"
   },
   {
    "id": "r-de-2",
    "app": "Messages",
    "bundleID": "com.apple.MobileSMS",
    "lang": "de",
-   "text": "Hast du heute Abend Zeit? Wir könnten zusammen essen gehen."
+   "text": "Hast du heute Abend Zeit? Wir könnten zusammen essen gehen.",
+   "split": "held"
   },
   {
    "id": "r-fr-1",
    "app": "Mail",
    "bundleID": "com.apple.mail",
    "lang": "fr",
-   "text": "Bonjour Marie,\n\nMerci pour ton message. Je te réponds dès que possible avec les détails."
+   "text": "Bonjour Marie,\n\nMerci pour ton message. Je te réponds dès que possible avec les détails.",
+   "split": "tune"
   },
   {
    "id": "r-gsw-1",
    "app": "Messages",
    "bundleID": "com.apple.MobileSMS",
    "lang": "de",
-   "text": "Hoi zäme, chunnt öpper hüt zum Znacht? Ich chume gern au."
+   "text": "Hoi zäme, chunnt öpper hüt zum Znacht? Ich chume gern au.",
+   "split": "tune"
   },
   {
    "id": "r-ai-1",
    "app": "Claude",
    "bundleID": "com.anthropic.claudefordesktop",
    "lang": "en",
-   "text": "Can you help me write a short reply to this email? Keep it friendly and under three sentences."
+   "text": "Can you help me write a short reply to this email? Keep it friendly and under three sentences.",
+   "split": "tune"
+  },
+  {
+   "id": "s-ai-en-1",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "lang": "en",
+   "text": "can you look at this function and tell me why it returns undefined when the list is empty? i think the problem is in the reduce call but im not sure"
+  },
+  {
+   "id": "s-ai-en-2",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "lang": "en",
+   "text": "rewrite this paragraph so it sounds less formal and a bit shorter. keep the main point about the delay, but dont apologise more than once"
+  },
+  {
+   "id": "s-ai-de-1",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "lang": "de",
+   "text": "Kannst du mir helfen, eine kurze Antwort an Reto zu schreiben? Ich möchte mich bedanken, dass er so schnell geantwortet hat, und sagen, dass ich die Offerte bis Freitag anschaue."
+  },
+  {
+   "id": "s-teams-mix",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Simona Keller | Microsoft Teams",
+   "lang": "de",
+   "text": "hey simona, kurze frage: ist das review heute noch? ich hab den PR fertig, aber die tests sind noch rot. can you have a look later?"
+  },
+  {
+   "id": "s-teams-de",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Lukas Graf | Microsoft Teams",
+   "lang": "de",
+   "above": [
+    "Lukas Graf",
+    "Hoi Alex, hast du die Folien für das Meeting mit Herrn Brunner schon angeschaut?"
+   ],
+   "text": "merci für die infos! weiss noch nicht genau ob ichs heute schaffe, aber ich schaus mir spätestens morgen früh an. ist der termin mit herrn brunner noch um 14 uhr?"
+  },
+  {
+   "id": "s-reply-en",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Slides for Thursday",
+   "lang": "en",
+   "above": [
+    "From: Priya Nair",
+    "Subject: Slides for Thursday",
+    "Hi Alex, could you send me the slides from Tuesday's workshop before our call on Thursday? Thanks! Priya"
+   ],
+   "text": "Hi Priya,\n\nsure, I'll send you the slides later today. I still need to fix two charts, but the rest is ready.\n\nBest,\nAlex"
+  },
+  {
+   "id": "s-notes-it",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "lang": "it",
+   "text": "Riunione con il team marketing\n- rivedere il budget per il prossimo trimestre\n- chiedere a Simona le date della fiera\n- preparare la presentazione per lunedì"
+  },
+  {
+   "id": "s-ai-followup",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Email to Reto",
+   "lang": "en",
+   "above": [
+    "Here's a draft:",
+    "Dear Reto, Thank you very much for your prompt response. I will review the offer carefully and get back to you by Friday at the latest. Kind regards, Alex"
+   ],
+   "text": "thanks, thats better but way too formal. reto and i know each other, so make it sound more like a quick note between colleagues. and drop the kind regards, just sign with my name"
+  },
+  {
+   "id": "s-fast-slack",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "#deploys",
+   "lang": "en",
+   "typing": "fast",
+   "text": "quick update: the deploy went fine, grafana looks normal. i'll keep an eye on it for the next hour and ping you if something weird shows up"
   }
+ ],
+ "sessionVocabulary": [
+  "Nordlicht",
+  "Reto",
+  "Simona",
+  "Brunner",
+  "Lukas",
+  "Grafana",
+  "Jira",
+  "Offerte",
+  "Traktanden",
+  "Lumen"
  ]
 }

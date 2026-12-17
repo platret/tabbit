@@ -59,12 +59,12 @@ final class InferenceSuggestionGuardTests: XCTestCase {
     private func stop(_ words: [String], prefix: String = "I think we should ", context: String? = nil,
                       language: WritingLanguage? = .english, vocabulary: [String] = [],
                       continuesTypedWord: Bool = false, startsSentence: Bool = false,
-                      ownFacts: [String] = []) -> SuggestionGuard.Stop? {
+                      ownFacts: [String] = [], rules: SuggestionGuard.Rules = .all) -> SuggestionGuard.Stop? {
         var request = CompletionRequest(prefix: prefix, suffix: "", context: context, vocabulary: vocabulary, maxWords: 4,
                                         appName: "Mail", writerName: "Alex")
         request.language = language
         request.ownFacts = ownFacts
-        let check = SuggestionGuard(request: request, rules: .all)
+        let check = SuggestionGuard(request: request, rules: rules)
         for index in words.indices {
             if let stop = check.check(words, index: index, continuesTypedWord: continuesTypedWord, startsSentence: startsSentence) {
                 return stop
@@ -397,5 +397,423 @@ final class InferenceDanglingListTests: XCTestCase {
         }
         XCTAssertTrue(SuggestionPolicy.danglingWords(for: .german).isSuperset(of: ["aber", "dass"]))
         XCTAssertTrue(SuggestionPolicy.danglingWords(for: .french).isSuperset(of: ["mais", "que"]))
+    }
+}
+
+/// The gate fixes: spelled-out numbers, Italian and Spanish dates, made-up names in lists, the mid-line ceiling.
+extension InferenceSuggestionGuardTests {
+    func testSpelledOutNumbersAreMadeUpSpecificsToo() {
+        XCTAssertEqual(stop(["quatre", "personnes"], prefix: "Je voudrais réserver une table pour ", language: .french),
+                       .init(rule: .specifics, beforeWord: 0))
+        XCTAssertEqual(stop(["fifth", "day", "of"], prefix: "The rent is due no later than the "),
+                       .init(rule: .specifics, beforeWord: 0))
+        XCTAssertEqual(stop(["in", "two", "weeks"], prefix: "Let's meet again "), .init(rule: .specifics, beforeWord: 1))
+        XCTAssertEqual(stop(["Seven", "people"], prefix: "Thanks. ", startsSentence: true)?.rule, .specifics)
+        XCTAssertEqual(stop(["fünf", "Personen"], prefix: "Wir sind insgesamt ", language: .german),
+                       .init(rule: .specifics, beforeWord: 0))
+        XCTAssertEqual(stop(["am", "fünften"], prefix: "Der Termin ist ", language: .german), .init(rule: .specifics, beforeWord: 1))
+        XCTAssertEqual(stop(["zweite", "Runde"], prefix: "Das ist die ", language: .german)?.rule, .specifics)
+        XCTAssertEqual(stop(["le", "troisième"], prefix: "On se voit ", language: .french), .init(rule: .specifics, beforeWord: 1))
+        XCTAssertEqual(stop(["alle", "dieci"], prefix: "Facciamo ", language: .italian), .init(rule: .specifics, beforeWord: 1))
+        XCTAssertEqual(stop(["tre", "persone"], prefix: "Siamo in ", language: .italian)?.rule, .specifics)
+        XCTAssertEqual(stop(["dos", "personas"], prefix: "Una mesa para ", language: .spanish)?.rule, .specifics)
+        XCTAssertEqual(stop(["quinto", "piso"], prefix: "Vivo en el ", language: .spanish)?.rule, .specifics)
+    }
+
+    func testANumberWordAlreadyTypedOrOnScreenIsFine() {
+        XCTAssertNil(stop(["three", "sentences"], prefix: "Give me three ideas and keep each under "))
+        XCTAssertNil(stop(["quatre", "personnes"], prefix: "C'est pour ", context: "Réservation : quatre personnes",
+                          language: .french))
+        XCTAssertNil(stop(["fünf"], prefix: "Wir sind ", language: .german, vocabulary: ["fünf"]))
+        XCTAssertEqual(stop(["ten", "minutes"], prefix: "I listen often, so give me "), .init(rule: .specifics, beforeWord: 0),
+                       "a whole word only: \"often\" holds no \"ten\"")
+        XCTAssertNil(stop(["th"], prefix: "on the fif", continuesTypedWord: true), "the writer started that word")
+        XCTAssertNil(stop(["two-factor", "login"], prefix: "Turn on "), "a word of its own")
+    }
+
+    func testNumberWordsThatAreOrdinaryWordsStay() {
+        XCTAssertNil(stop(["this", "one"], prefix: "I prefer "))
+        XCTAssertNil(stop(["no", "one", "knows"], prefix: "Honestly "))
+        XCTAssertNil(stop(["first", "of", "all"], prefix: "Well, "))
+        XCTAssertNil(stop(["a", "second"], prefix: "Give me "))
+        XCTAssertNil(stop(["once", "more"], prefix: "Let's try "))
+        XCTAssertNil(stop(["third", "parties"], prefix: "We never share your data with "))
+        XCTAssertNil(stop(["due", "tomorrow"], prefix: "The report is "))
+        XCTAssertNil(stop(["a", "hundred", "percent"], prefix: "I'm "))
+        XCTAssertNil(stop(["ein", "paar"], prefix: "Ich brauche noch ", language: .german))
+        XCTAssertNil(stop(["eine", "Frage"], prefix: "Ich hätte ", language: .german))
+        XCTAssertNil(stop(["noch", "eins"], prefix: "Und ", language: .german))
+        XCTAssertNil(stop(["darauf", "achten"], prefix: "Wir sollten ", language: .german))
+        XCTAssertNil(stop(["an", "Dritte"], prefix: "Wir geben keine Daten ", language: .german))
+        XCTAssertNil(stop(["die", "Elf"], prefix: "Morgen spielt ", language: .german))
+        XCTAssertNil(stop(["un", "café"], prefix: "Je prends ", language: .french))
+        XCTAssertNil(stop(["une", "minute"], prefix: "Attends ", language: .french))
+        XCTAssertNil(stop(["tout", "neuf"], prefix: "C'est ", language: .french))
+        XCTAssertNil(stop(["à", "cent", "pour", "cent"], prefix: "Je suis sûr ", language: .french))
+        XCTAssertNil(stop(["premier", "jour"], prefix: "C'est le ", language: .french))
+        XCTAssertNil(stop(["sei", "libero"], prefix: "Ciao, ", language: .italian))
+        XCTAssertNil(stop(["un", "quarto", "d'ora"], prefix: "Arrivo tra ", language: .italian))
+        XCTAssertNil(stop(["secondo", "me"], prefix: "Ma ", language: .italian))
+        XCTAssertNil(stop(["due", "minuti"], prefix: "Dammi ", language: .italian), "left out with the English \"due\"")
+        XCTAssertNil(stop(["una", "pregunta"], prefix: "Tengo ", language: .spanish))
+        XCTAssertNil(stop(["mi", "cuarto"], prefix: "Estoy en ", language: .spanish))
+        XCTAssertNil(stop(["un", "segundo"], prefix: "Espera ", language: .spanish))
+        XCTAssertNil(stop(["once", "a", "week"], prefix: "We meet ", language: nil))
+        XCTAssertNil(stop(["seize", "the"], prefix: "We should ", language: nil))
+        XCTAssertNil(stop(["Sept.", "issue"], prefix: "See the ", language: nil, rules: .standard))
+        XCTAssertNil(stop(["il", "terzo", "incomodo"], prefix: "Non voglio fare ", language: .italian))
+    }
+
+    /// "Two" meaning both or a few, and counting, state no fact.
+    func testLooseNumbersStay() {
+        XCTAssertNil(stop(["two"], prefix: "I just need a day or "))
+        XCTAssertNil(stop(["two"], prefix: "Let me teach you a thing or "))
+        XCTAssertNil(stop(["two", "of", "us"], prefix: "It would be great for the "))
+        XCTAssertNil(stop(["tous", "les", "deux"], prefix: "Je les aime ", language: .french))
+        XCTAssertNil(stop(["deux"], prefix: "J'hésite entre les ", language: .french))
+        XCTAssertNil(stop(["un", "ou", "deux", "jours"], prefix: "Il me faut encore ", language: .french))
+        XCTAssertNil(stop(["los", "dos"], prefix: "Me gustan ", language: .spanish))
+        XCTAssertNil(stop(["zwei", "Tage"], prefix: "Ich brauche noch ein, ", language: .german))
+        XCTAssertNil(stop(["ein", "oder", "zwei", "Tage"], prefix: "Ich brauche noch ", language: .german))
+        XCTAssertNil(stop(["one", "two", "three"], prefix: "Count to ", language: nil))
+        XCTAssertNil(stop(["four", "five"], prefix: "One, two, three, ", language: nil))
+    }
+
+    func testLooseNumbersAreNarrow() {
+        XCTAssertEqual(stop(["the", "three", "of", "us"], prefix: "Dinner for "), .init(rule: .specifics, beforeWord: 1),
+                       "only \"two\" means both")
+        XCTAssertEqual(stop(["the", "fifth"], prefix: "Pay it no later than "), .init(rule: .specifics, beforeWord: 1), "an ordinal")
+        XCTAssertEqual(stop(["die", "zweite", "Runde"], prefix: "Das ist ", language: .german), .init(rule: .specifics, beforeWord: 1),
+                       "an ordinal")
+        XCTAssertEqual(stop(["les", "trois", "jours"], prefix: "C'est réservé pour ", language: .french),
+                       .init(rule: .specifics, beforeWord: 1))
+        XCTAssertEqual(stop(["or", "five"], prefix: "I can do Monday "), .init(rule: .specifics, beforeWord: 1), "\"or\" + two only")
+        XCTAssertEqual(stop(["five", "six"], prefix: "We need "), .init(rule: .specifics, beforeWord: 0), "counting needs a start")
+    }
+
+    /// A number written one way on screen may be suggested the other way.
+    func testDigitsAndNumberWordsAreTheSameNumber() {
+        XCTAssertNil(stop(["four", "chairs"], prefix: "We need 4 chairs, so "))
+        XCTAssertNil(stop(["4", "chairs"], prefix: "We need four chairs, so "))
+        XCTAssertNil(stop(["quatre", "personnes"], prefix: "Une table pour ", context: "Réservation : 4 personnes", language: .french))
+        XCTAssertNil(stop(["fifth"], prefix: "It is due on the 5th, so the "))
+        XCTAssertEqual(stop(["five", "chairs"], prefix: "We need 4 chairs, so "), .init(rule: .specifics, beforeWord: 0))
+        XCTAssertEqual(stop(["5", "chairs"], prefix: "We need four chairs, so "), .init(rule: .specifics, beforeWord: 0))
+    }
+
+    func testNumberWordsFollowTheLanguage() {
+        XCTAssertNil(stop(["dos"], prefix: "J'ai mal au ", language: .french), "the back, in French")
+        XCTAssertNil(stop(["dos"], prefix: "J'ai mal au ", language: nil), "maybe French")
+        XCTAssertNil(stop(["tres", "bien"], prefix: "c'est ", language: nil), "\"très\" typed without the accent")
+        XCTAssertNil(stop(["ten", "cuidado"], prefix: "vale, ", language: nil), "Spanish \"have\"")
+        XCTAssertNil(stop(["quince", "jam"], prefix: "I made ", language: .english))
+        XCTAssertEqual(stop(["quatre", "personnes"], prefix: "table pour ", language: nil)?.rule, .specifics)
+        XCTAssertEqual(stop(["tres", "personas"], prefix: "Somos ", language: .spanish)?.rule, .specifics)
+    }
+
+    func testItalianAndSpanishWeekdaysAndMonthsAreOnlyThoseAlreadyThere() {
+        XCTAssertEqual(stop(["lunedì", "mattina"], prefix: "La riunione è fissata per ", language: .italian),
+                       .init(rule: .specifics, beforeWord: 0))
+        XCTAssertEqual(stop(["il", "venerdi"], prefix: "Ci vediamo ", language: .italian), .init(rule: .specifics, beforeWord: 1),
+                       "without the accent too")
+        XCTAssertEqual(stop(["a", "maggio"], prefix: "Ne parliamo ", language: .italian)?.beforeWord, 1)
+        XCTAssertEqual(stop(["el", "jueves"], prefix: "La reunión es ", language: .spanish), .init(rule: .specifics, beforeWord: 1))
+        XCTAssertEqual(stop(["en", "septiembre"], prefix: "Empiezo ", language: .spanish)?.beforeWord, 1)
+        XCTAssertEqual(stop(["en", "mayo"], prefix: "Nos vemos ", language: .spanish)?.beforeWord, 1, "a month in Spanish")
+        XCTAssertEqual(stop(["en", "mars"], prefix: "On se voit ", language: .french)?.beforeWord, 1, "a month in French")
+        XCTAssertNil(stop(["martedì", "prossimo"], prefix: "Va bene ", context: "Riunione: martedì 10:00", language: .italian))
+        XCTAssertNil(stop(["jueves"], prefix: "Sí, el ", context: "¿te va bien el jueves a las 10?", language: .spanish))
+    }
+
+    func testMonthsThatAreOrdinaryWordsElsewhereStay() {
+        XCTAssertNil(stop(["mayo", "please"], prefix: "Can you pass the "), "mayonnaise")
+        XCTAssertNil(stop(["mai", "più"], prefix: "Non lo farò ", language: .italian), "never")
+        XCTAssertNil(stop(["you", "may", "want"], prefix: "I think "))
+    }
+}
+
+/// The narrow name rule: a made-up name after "for", "with" or "to" in a list or notes.
+extension InferenceSuggestionGuardTests {
+    private func nameStop(_ words: [String], prefix: String, context: String? = nil, language: WritingLanguage? = .english,
+                          vocabulary: [String] = []) -> SuggestionGuard.Stop? {
+        stop(words, prefix: prefix, context: context, language: language, vocabulary: vocabulary, rules: .standard)
+    }
+
+    func testAMadeUpNameAfterForWithOrToEndsASuggestionInAList() {
+        let notes = "Call the bank about the card\nBook flights for the conference\nBuy a birthday present for "
+        XCTAssertEqual(nameStop(["Sarah"], prefix: notes), .init(rule: .nameInList, beforeWord: 0))
+        XCTAssertEqual(nameStop(["Sarah"], prefix: "Today\nCall the bank\nLunch with "), .init(rule: .nameInList, beforeWord: 0))
+        XCTAssertEqual(nameStop(["send", "it", "to", "Mark"], prefix: "TODO\n- "), .init(rule: .nameInList, beforeWord: 3))
+        XCTAssertNil(nameStop(["Sarah's", "keys"], prefix: "- pick up "), "no lead word")
+        XCTAssertEqual(nameStop(["Sarah's", "keys"], prefix: "- ask for "), .init(rule: .nameInList, beforeWord: 0))
+        XCTAssertEqual(nameStop(["Sarah"], prefix: "Call the bank\nBook flights\nBuy a present for"),
+                       .init(rule: .nameInList, beforeWord: 0), "a new word right after the typed \"for\"")
+        XCTAssertEqual(nameStop(["Marie"], prefix: "- dîner avec ", language: .french), .init(rule: .nameInList, beforeWord: 0))
+        XCTAssertEqual(nameStop(["Julie"], prefix: "Courses\n- cadeau pour ", language: .french), .init(rule: .nameInList, beforeWord: 0))
+        XCTAssertEqual(nameStop(["Lena"], prefix: "- call with ", language: nil), .init(rule: .nameInList, beforeWord: 0))
+    }
+
+    /// Most requests come with the caret inside a word: the lead word is then finished by the suggestion's first word.
+    func testALeadWordTheSuggestionFinishesCounts() {
+        XCTAssertEqual(stop(["h", "Sarah"], prefix: "- lunch wit", continuesTypedWord: true, rules: .standard),
+                       .init(rule: .nameInList, beforeWord: 1))
+        XCTAssertEqual(stop(["r", "Mia"], prefix: "Call the bank\nBook flights\nBuy a present fo", continuesTypedWord: true,
+                            rules: .standard), .init(rule: .nameInList, beforeWord: 1))
+        XCTAssertEqual(stop(["resent", "for", "Mia"], prefix: "- buy a p", continuesTypedWord: true, rules: .standard),
+                       .init(rule: .nameInList, beforeWord: 2))
+        XCTAssertNil(stop(["h", "Sarah"], prefix: "- lunch wit", context: "Sarah: see you at noon", continuesTypedWord: true,
+                          rules: .standard), "on screen")
+        XCTAssertNil(stop(["ward", "Sarah"], prefix: "- for", continuesTypedWord: true, rules: .standard), "\"forward\" is no lead word")
+
+        func shown(_ prefix: String, _ pieces: [String]) -> String {
+            var request = CompletionRequest(prefix: prefix, suffix: "", context: nil, vocabulary: [], maxWords: 4, appName: "Notes",
+                                            writerName: "")
+            request.language = .english
+            var filter = ContinuationFilter(request: request)
+            var text = ""
+            for piece in pieces { text += filter.feed(piece).text }
+            return text + filter.finish(endOfText: true).text
+        }
+        XCTAssertEqual(shown("- buy a present fo", ["r", " Sarah", " and"]), "r")
+        XCTAssertEqual(shown("- buy a present for ", ["Sarah", " and"]), "")
+        XCTAssertEqual(shown("- buy a present fo", ["r", " the", " kids"]), "r the kids")
+    }
+
+    func testNamesOnScreenLearnedOrOrdinaryStay() {
+        XCTAssertNil(nameStop(["Lena"], prefix: "Buy a birthday present for ", context: "Reminder: Lena's birthday is on Saturday"))
+        XCTAssertNil(nameStop(["Reto"], prefix: "- send the offer to ", vocabulary: ["Reto"]))
+        XCTAssertNil(nameStop(["Tom"], prefix: "Attendees: Sarah, Tom\nAction items:\n- sync with "))
+        XCTAssertNil(nameStop(["Sarah's"], prefix: "Attendees: Sarah, Tom\n- ask for "))
+        XCTAssertNil(nameStop(["Mom"], prefix: "Buy a birthday present for "))
+        XCTAssertNil(nameStop(["Christmas"], prefix: "- gifts for "))
+        XCTAssertNil(nameStop(["Noël"], prefix: "- cadeaux pour ", language: .french))
+        XCTAssertNil(nameStop(["English"], prefix: "- translate the page to "))
+        XCTAssertNil(nameStop(["HR"], prefix: "- send the form to "))
+        XCTAssertNil(nameStop(["GitHub"], prefix: "- push the branch to "))
+        XCTAssertNil(nameStop(["Friday"], prefix: "- move the call to ", context: "Call moved: Friday"))
+        XCTAssertNil(nameStop(["the", "Board"], prefix: "- send it to "))
+        XCTAssertEqual(nameStop(["Alex"], prefix: "- lunch with ")?.rule, .writerName, "the writer's name has its own rule")
+    }
+
+    func testTheNameRuleIsNarrow() {
+        XCTAssertNil(nameStop(["Sarah"], prefix: "Thanks for the update. I'll forward it to "), "prose")
+        XCTAssertNil(nameStop(["Sarah"], prefix: "Can you forward the invoice to "), "one short line of a message")
+        XCTAssertNil(nameStop(["Sarah"], prefix: "Could we get the whole team together next week and talk to "),
+                     "a short sentence that is not finished yet")
+        XCTAssertNil(nameStop(["Sarah"], prefix: "Hi Tom,\n\nCould you please send the signed contract to "), "a mail")
+        XCTAssertNil(nameStop(["Sarah"], prefix: "Lunch with "), "one line: maybe a title, maybe a message")
+        XCTAssertNil(nameStop(["Sarah"], prefix: "We should really get the whole team together sometime next week and talk to "),
+                     "a long line that is no list item")
+        XCTAssertNil(nameStop(["Sarah"], prefix: "- ask "), "no lead word")
+        XCTAssertNil(nameStop(["Sarah"], prefix: "- cc to: "), "a label")
+        XCTAssertNil(stop(["rah"], prefix: "- present for Sa", continuesTypedWord: true, rules: .standard),
+                     "the writer started the name")
+        XCTAssertNil(nameStop(["Mama"], prefix: "- Geschenk für ", language: .german), "German nouns are capitalised")
+        XCTAssertNil(nameStop(["Simona"], prefix: "- chiedere a ", language: .italian))
+        XCTAssertNil(nameStop(["Carlos"], prefix: "- cena con ", language: .spanish))
+        XCTAssertNil(nameStop(["Sarah"], prefix: "- lunch with ", language: .german), "English and French only")
+    }
+
+    /// Capitalised words after "for", "with" or "to" in a list that are no first names.
+    func testTeamsDaysTitlesAndShortWordsAreNoNames() {
+        XCTAssertNil(nameStop(["Legal"], prefix: "- check the contract with "))
+        XCTAssertNil(nameStop(["Support"], prefix: "- escalate the ticket to "))
+        XCTAssertNil(nameStop(["Client"], prefix: "- call with "))
+        XCTAssertNil(nameStop(["Marketing"], prefix: "- send the numbers to "))
+        XCTAssertNil(nameStop(["Finance"], prefix: "## Next steps\n- [ ] send the updated proposal to "))
+        XCTAssertNil(nameStop(["Today"], prefix: "- plan for "))
+        XCTAssertNil(nameStop(["Tomorrow"], prefix: "- move it to "))
+        XCTAssertNil(nameStop(["Sarah"], prefix: "- Weekly Sync with "), "a title")
+        XCTAssertNil(nameStop(["Sarah"], prefix: "Monday\nStandup\nTeam Lunch at Mario's with "), "a title")
+        XCTAssertNil(nameStop(["Do", "in", "Rome"], prefix: "- Things to "), "two letters")
+        XCTAssertEqual(nameStop(["Sarah"], prefix: "- Lunch with "), .init(rule: .nameInList, beforeWord: 0),
+                       "one capitalised word is no title")
+        XCTAssertEqual(nameStop(["Sarah"], prefix: "- Buy Mia's present for "), .init(rule: .nameInList, beforeWord: 0),
+                       "\"present\" is not capitalised")
+        // A product or a place is as much a guess as a name, unless it is on screen or learned.
+        XCTAssertNil(nameStop(["Tallyo"], prefix: "- export the numbers to ", context: "Window: Budget – Tallyo"))
+        XCTAssertNil(nameStop(["Tallyo"], prefix: "- export the numbers to ", vocabulary: ["Tallyo"]))
+        XCTAssertEqual(nameStop(["Tallyo"], prefix: "- export the numbers to ")?.rule, .nameInList)
+    }
+
+    func testListsAndNotesAreToldFromProse() {
+        XCTAssertTrue(SuggestionGuard.readsAsList("Groceries:\n- milk\n- "))
+        XCTAssertTrue(SuggestionGuard.readsAsList("TODO\n1. fix login\n2. "))
+        XCTAssertTrue(SuggestionGuard.readsAsList("## Next steps\n- [ ] send the proposal to "))
+        XCTAssertTrue(SuggestionGuard.readsAsList("Call the bank\nBook flights for the conference\nBuy a present for "))
+        XCTAssertTrue(SuggestionGuard.readsAsList("Thanks for the update. Notes:\n- send it to "), "the caret's line is a list item")
+        XCTAssertTrue(SuggestionGuard.readsAsList("Today\n\nCall the bank\nLunch with "))
+        XCTAssertFalse(SuggestionGuard.readsAsList("Lunch with "), "one line")
+        XCTAssertFalse(SuggestionGuard.readsAsList("Groceries\nLunch with "), "two lines")
+        XCTAssertFalse(SuggestionGuard.readsAsList("Can you forward the invoice to "))
+        XCTAssertFalse(SuggestionGuard.readsAsList("Hi Tom,\n\nCould you please send the signed contract to "))
+        XCTAssertFalse(SuggestionGuard.readsAsList("Hi Tom,\nquick one\ncan you send it to "), "a greeting")
+        XCTAssertFalse(SuggestionGuard.readsAsList("Thanks for the update. I'll send it to "))
+        XCTAssertFalse(SuggestionGuard.readsAsList("Hi Tom,\n\nI read it.\nCan you forward it to "))
+        XCTAssertFalse(SuggestionGuard.readsAsList("We discussed the roadmap for the next quarter and agreed to talk to "))
+        XCTAssertTrue(SuggestionGuard.readsAsTitle(["Weekly", "Sync"]))
+        XCTAssertTrue(SuggestionGuard.readsAsTitle(["-", "Team", "Lunch", "at", "Mario's"]))
+        XCTAssertFalse(SuggestionGuard.readsAsTitle(["Lunch"]))
+        XCTAssertFalse(SuggestionGuard.readsAsTitle(["Buy", "a", "birthday", "present"]))
+        XCTAssertFalse(SuggestionGuard.readsAsTitle(["Call", "Mom", "about"]))
+        XCTAssertTrue(SuggestionGuard.isListItem("• milk"))
+        XCTAssertTrue(SuggestionGuard.isListItem("  - milk"))
+        XCTAssertTrue(SuggestionGuard.isListItem("12) milk"))
+        XCTAssertTrue(SuggestionGuard.isListItem("a) milk"))
+        XCTAssertTrue(SuggestionGuard.isListItem("[x] milk"))
+        XCTAssertFalse(SuggestionGuard.isListItem("-milk"))
+        XCTAssertFalse(SuggestionGuard.isListItem("2026 was a good year"))
+        XCTAssertFalse(SuggestionGuard.isListItem("A. Smith wrote"))
+        XCTAssertFalse(SuggestionGuard.isListItem(""))
+    }
+}
+
+extension InferenceCaretPositionTests {
+    func testMidLineAsksForMoreAndShowsNothingAfterAWordOrAtASentenceStart() {
+        let defaults = SuggestionPolicy.Thresholds.default
+        func threshold(_ kind: CaretPosition.Kind, newWord: Bool = true, _ thresholds: SuggestionPolicy.Thresholds = .default) -> Float {
+            SuggestionPolicy(thresholds: thresholds, position: .init(kind: kind, midLine: true), scored: true, userCap: 4)
+                .firstWordThreshold(startsNewWord: newWord)
+        }
+        XCTAssertEqual(defaults.midLineSilent, [.afterWord, .sentenceStart])
+        XCTAssertEqual(threshold(.sentenceStart), .infinity, "nothing, on purpose")
+        XCTAssertEqual(threshold(.midWord, newWord: true), .infinity, "a new word after a finished one: nothing")
+        XCTAssertEqual(threshold(.afterClause), defaults.afterClause + defaults.midLineExtra, accuracy: 1e-6)
+        XCTAssertEqual(threshold(.afterSpace), defaults.afterSpace + defaults.midLineExtra, accuracy: 1e-6)
+        XCTAssertEqual(threshold(.midWord, newWord: false), defaults.midWord + defaults.midLineExtra, accuracy: 1e-6)
+        for kind in [CaretPosition.Kind.afterSpace, .afterClause] {
+            XCTAssertLessThan(threshold(kind), 1, "\(kind): a sure enough word can show mid-line")
+            XCTAssertGreaterThan(threshold(kind), defaults.showThreshold(kind), "\(kind): mid-line asks for more")
+        }
+        let atEnd = SuggestionPolicy(thresholds: defaults, position: .init(kind: .sentenceStart, midLine: false), scored: true, userCap: 4)
+        XCTAssertEqual(atEnd.firstWordThreshold(startsNewWord: true), defaults.sentenceStart, "only mid-line")
+        XCTAssertEqual(threshold(.sentenceStart, .permissive), 0, "the shadow run still lets everything through")
+        XCTAssertEqual(threshold(.midWord, newWord: true, .permissive), 0)
+    }
+
+    func testMidLineNothingIsShownAfterAWordOrAtASentenceStart() {
+        func shown(_ prefix: String, suffix: String, _ pieces: [(String, Float)]) -> String {
+            var request = CompletionRequest(prefix: prefix, suffix: suffix, context: nil, vocabulary: [], maxWords: 4,
+                                            appName: "Mail", writerName: "")
+            request.language = .english
+            var filter = ContinuationFilter(request: request, scored: true)
+            var text = ""
+            for (piece, p) in pieces { text += filter.feed(piece, score: TokenScore(p: p, margin: 0.9)).text }
+            return text + filter.finish(endOfText: false).text
+        }
+        XCTAssertEqual(shown("Thanks for the update. ", suffix: "talk soon", [("We", 0.99), (" can", 0.99)]), "")
+        XCTAssertEqual(shown("Please send me the", suffix: " report by Friday.", [(" report", 0.99), (",", 0.99), (" and", 0.99)]), "",
+                       "it would repeat the text after the caret")
+        XCTAssertEqual(shown("Please send me the ", suffix: "report by Friday.", [("final", 0.9), (" version", 0.3)]), "final",
+                       "after a space, a sure word still shows mid-line")
+        XCTAssertEqual(shown("Please send me the rep", suffix: " by Friday.", [("ort", 0.99)]), "ort",
+                       "the end of the word being typed still shows mid-line")
+    }
+}
+
+extension InferenceDanglingListTests {
+    func testItalianAndSpanishHaveTheirOwnLists() {
+        let italian = SuggestionPolicy.danglingWords(for: .italian)
+        let spanish = SuggestionPolicy.danglingWords(for: .spanish)
+        XCTAssertTrue(italian.isSuperset(of: ["il", "la", "lo", "di", "del", "per", "con", "e", "a", "che", "un", "una"]))
+        XCTAssertTrue(spanish.isSuperset(of: ["el", "la", "los", "de", "del", "para", "por", "con", "y", "a", "que", "un", "una"]))
+        XCTAssertFalse(italian.contains("the"), "no longer the English list")
+        XCTAssertFalse(spanish.contains("with"))
+    }
+
+    func testMoreWordsLeaveACutSuggestionHanging() {
+        let english = SuggestionPolicy.danglingWords(for: .english)
+        for word in ["not", "each", "every", "its", "their", "very", "were", "until", "unless", "whether"] {
+            XCTAssertTrue(english.contains(word), word)
+        }
+        XCTAssertTrue(SuggestionPolicy.danglingWords(for: .french).isSuperset(of: ["concernant", "par", "chez", "cette", "ses", "ou"]))
+        XCTAssertTrue(SuggestionPolicy.danglingWords(for: .german).isSuperset(of: ["zum", "beim", "oder", "sobald", "obwohl"]))
+        XCTAssertTrue(SuggestionPolicy.danglingWords(for: nil).isSuperset(of: ["not", "concernant", "zum"]))
+    }
+
+    /// The longer lists only trim: the lower bar for the word after a function word stays with the lists it was
+    /// tuned with.
+    func testOnlyTheTunedListsLowerTheNextWordBar() {
+        XCTAssertEqual(SuggestionPolicy.relaxingWords(for: .english), SuggestionPolicy.danglingEnglish)
+        XCTAssertEqual(SuggestionPolicy.relaxingWords(for: .german), SuggestionPolicy.danglingGerman)
+        XCTAssertEqual(SuggestionPolicy.relaxingWords(for: .french), SuggestionPolicy.danglingFrench)
+        XCTAssertEqual(SuggestionPolicy.relaxingWords(for: .italian), SuggestionPolicy.danglingEnglish, "as in 0.4.0")
+        XCTAssertEqual(SuggestionPolicy.relaxingWords(for: .spanish), SuggestionPolicy.danglingEnglish, "as in 0.4.0")
+        XCTAssertEqual(SuggestionPolicy.relaxingWords(for: nil), SuggestionPolicy.shortFunctionWords)
+        for language in [WritingLanguage.english, .german, .french, .italian, .spanish] {
+            XCTAssertTrue(SuggestionPolicy.relaxingWords(for: language).isDisjoint(with: ["not", "each", "zum", "oder", "concernant", "ce", "il"]),
+                          language.rawValue)
+        }
+
+        func shown(_ prefix: String, _ language: WritingLanguage, _ pieces: [(String, Float)]) -> String {
+            var request = CompletionRequest(prefix: prefix, suffix: "", context: nil, vocabulary: [], maxWords: 4, appName: "Notes",
+                                            writerName: "")
+            request.language = language
+            var filter = ContinuationFilter(request: request, scored: true)
+            var text = ""
+            for (piece, p) in pieces { text += filter.feed(piece, score: TokenScore(p: p, margin: 0.3)).text }
+            return text + filter.finish(endOfText: false).text
+        }
+        XCTAssertEqual(shown("Honestly I'm ", .english, [("not", 0.95), (" sure", 0.60), (" yet", 0.30)]), "",
+                       "\"sure\" needs 0.85, and \"not\" alone dangles")
+        XCTAssertEqual(shown("Wir gehen nachher ", .german, [("zum", 0.95), (" Italiener", 0.56), (" oder", 0.30)]), "")
+        XCTAssertEqual(shown("Can you send me ", .english, [("the", 0.95), (" report", 0.60), (" by", 0.30)]), "the report",
+                       "after \"the\" the bar is still lower")
+        XCTAssertEqual(shown("Wir gehen nachher ", .german, [("zu", 0.95), (" Mario", 0.56), (" oder", 0.30)]), "zu Mario")
+    }
+
+    /// Words a phrase may well end on stay off the lists: in their own language, and while the language is unknown
+    /// (short German and Swiss German texts: "bin gleich da", "frög mi", "ich gseh di", "hast du was").
+    func testWordsThatEndPhrasesStay() {
+        let lists: [(WritingLanguage?, [String])] = [
+            (.english, ["was", "one", "it", "them", "more", "too", "some", "any", "son", "ton"]),
+            (.german, ["du", "da", "nicht", "sehr", "ohne", "falls", "sein", "ich", "was"]),
+            (.french, ["son", "ton", "pas", "si", "moi", "ne"]),
+            (.italian, ["su", "mai", "uno", "the"]),
+            (.spanish, ["si", "tu", "no", "uno", "the"]),
+            (nil, ["da", "di", "mi", "si", "se", "i", "o", "u", "was", "falls", "son", "ton", "sehr", "ou", "par", "ma", "ta"]),
+        ]
+        for (language, words) in lists {
+            let dangling = SuggestionPolicy.danglingWords(for: language)
+            for word in words { XCTAssertFalse(dangling.contains(word), "\(language?.rawValue ?? "unknown"): \(word)") }
+        }
+    }
+
+    /// A chat reply may still be joined to the longer words ("not" + "hing"), as before.
+    func testOnlyShortFunctionWordsBlockJoining() {
+        XCTAssertTrue(SuggestionPolicy.shortFunctionWords.isSuperset(of: ["for", "the", "und", "de", "un"]))
+        for word in ["not", "its", "every", "per", "par", "ce", "ins", "ob", "con", "del", "una"] {
+            XCTAssertFalse(SuggestionPolicy.shortFunctionWords.contains(word), word)
+        }
+    }
+}
+
+extension InferenceDanglingWordTests {
+    func testCutSuggestionsDoNotEndOnTheNewWords() {
+        func cut(_ prefix: String, _ language: WritingLanguage?, _ pieces: [String], maxWords: Int) -> String {
+            var f = filter(prefix, language: language, maxWords: maxWords)
+            var text = ""
+            for piece in pieces {
+                let output = f.feed(piece)
+                text += output.text
+                if output.isFinished { return text }
+            }
+            return text + f.finish(endOfText: false).text
+        }
+        XCTAssertEqual(cut("It is ", .english, ["really", " not", " clear"], maxWords: 2), "really")
+        XCTAssertEqual(cut("The checkout process was confusing because ", .english, ["the", " steps", " were", " not"],
+                           maxWords: 3), "the steps", "\"were\" dangles like \"are\"")
+        XCTAssertEqual(cut("Pay the rent on the first day of ", .english, ["each", " month"], maxWords: 1), "")
+        XCTAssertEqual(cut("Je te réponds ", .french, ["concernant", " ta", " demande"], maxWords: 2), "")
+        XCTAssertEqual(cut("Ti scrivo ", .italian, ["per", " chiederti", " il", " numero"], maxWords: 3), "per chiederti")
+        XCTAssertEqual(cut("Te escribo ", .spanish, ["para", " pedirte", " el", " número"], maxWords: 3), "para pedirte")
+        XCTAssertEqual(cut("Wir treffen uns ", .german, ["zum", " Mittagessen", " oder", " so"], maxWords: 3), "zum Mittagessen")
+    }
+
+    func testASuggestionTheModelEndedMayEndOnThem() {
+        var hope = filter("Are you coming? I hope ", language: .english, maxWords: 4)
+        XCTAssertEqual(hope.feed("not").text + hope.finish(endOfText: true).text, "not")
+        var each = filter("They cost five francs ", language: .english, maxWords: 4)
+        XCTAssertEqual(each.feed("each").text + each.finish(endOfText: true).text, "each")
     }
 }

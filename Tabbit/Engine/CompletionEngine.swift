@@ -19,8 +19,17 @@ final class CompletionEngine {
         /// Wait between re-reads while the field does not show the expected text yet.
         var resync: Duration = .milliseconds(30)
         var resyncAttempts = 3
-        var contextTimeout: Duration = .milliseconds(120)
+        /// The longest the first request in a field waits for context. A little longer than the context service's
+        /// own time box (`ContextService.Timing.budget`), so its answer is not lost to a tie; the service answers at
+        /// the end of its time box, so the margin is only waited for when the main thread is held up, and then the
+        /// request could not go on any sooner.
+        var contextTimeout: Duration = .milliseconds(180)
         var contextLifetime: TimeInterval = 20
+        /// Context that comes in while the user types joins the prompt once they stop this long (or in the next
+        /// field): a different context makes the model read the whole prompt again.
+        var contextPause: TimeInterval = 1
+        /// Context that is still partial (a slow source missed the time box) is asked for again this much later.
+        var contextRetry: Duration = .milliseconds(400)
         /// How long after an accept (or the previous undo) the undo key still takes it back.
         var undoLifetime: TimeInterval = 5
         /// After Tab, Shift-Tab or a click, focus may move to another field a little later (Chromium and WebKit
@@ -37,6 +46,13 @@ final class CompletionEngine {
         var formField: FieldKind?
         /// When it appeared in an empty field, for the Tab grace.
         var shownInEmptyFieldAt: Date?
+        /// The writer's name on the line after a sign-off (`SignOffName`). Turned down like a form field's detail: Esc
+        /// and undo stop it in that field for the session.
+        var isSignOff = false
+
+        /// What Esc and undo turn down in the field it was shown in, for the rest of the session. The sign-off name
+        /// is kept as `.fullName`: a mail body is never a form field that asks for it.
+        var declinedKind: FieldKind? { isSignOff ? .fullName : formField }
     }
 
     private struct ActiveSuggestion {
@@ -50,6 +66,9 @@ final class CompletionEngine {
         var isFieldStale = false
         /// The end of the field's text before the caret when the suggestion appeared.
         let prefixTail: String
+        /// `prefixTail` is all the text there was before the caret (set for completions, where it marks the spot of
+        /// one the user turns down).
+        var prefixIsWholeText = false
         /// For typo fixes: the misspelled word without its separator.
         let typoWord: String?
         /// For completions offered straight from a learned phrase: that phrase. Undoing one stops the phrase
@@ -71,6 +90,15 @@ final class CompletionEngine {
         var expectedPrefixTail: String {
             String((prefixTail + progress.consumed).suffix(TextRules.comparisonLength))
         }
+    }
+
+    /// A suggestion the user typed something else over. It counts towards turning it down only once the next key
+    /// shows they kept what they typed: a Delete right after means a slip, not a no.
+    private struct TypeOver {
+        let field: FieldSnapshot
+        let text: String
+        let prefix: String
+        let prefixIsWholeText: Bool
     }
 
     private static let maximumPendingWords = 64
@@ -105,6 +133,8 @@ final class CompletionEngine {
     private var pendingSentences: [String] = []
     /// Text the last keystroke or insertion puts before the caret; a request waits until the field shows it.
     private var expectedTail: String?
+    /// The last key was Return or Enter passing through: a request may wait for its line break (`isBehind`).
+    private var expectsLineBreak = false
     /// Lower-cased words whose typo fix the user dismissed this session.
     private var declinedTypos: Set<String> = []
     /// Accepts the undo key can take back; cleared by anything else the user does.
@@ -113,9 +143,16 @@ final class CompletionEngine {
     private var undoGeneration = 0
     /// The undo in flight. Each undo waits for the previous one, so quick presses walk back in order.
     private var undoTask: Task<Void, Never>?
-    /// Form fields (element and kind) whose About me offer the user turned down this session, with Esc or by undoing it.
+    /// Form fields (element and kind) whose About me offer the user turned down this session, with Esc or by undoing it,
+    /// and fields where they turned down the name after a sign-off (as `.fullName`).
     private var declinedAboutMe: [(element: AXUIElement, kind: FieldKind)] = []
     private static let maximumDeclinedAboutMe = 32
+    /// Completions the user turned down in the field they are in (`rejectionsField`). Forgotten in another field or
+    /// app, and when Tabbit pauses or stops (`forgetTurnedDown`).
+    private var rejections = SuggestionRejections()
+    private var rejectionsField: (pid: pid_t, element: AXUIElement, bundleID: String)?
+    /// The suggestion the last key typed over, until the next key shows whether the user kept what they typed.
+    private var pendingTypeOver: TypeOver?
 
     init(
         preferences: Preferences,
@@ -139,7 +176,8 @@ final class CompletionEngine {
         self.presenter = presenter
         self.backend = backend
         self.contextCache = context.map {
-            ContextCache(provider: $0, timeout: timing.contextTimeout, lifetime: timing.contextLifetime)
+            ContextCache(provider: $0, timeout: timing.contextTimeout, lifetime: timing.contextLifetime,
+                         pause: timing.contextPause, retryDelay: timing.contextRetry)
         }
         self.stats = stats
         self.vocabulary = vocabulary
@@ -161,6 +199,7 @@ final class CompletionEngine {
         keyMonitor.onCaretMayHaveMoved = nil
         keyMonitor.onClick = nil
         caretMayHaveMoved()
+        forgetTurnedDown()
     }
 
     /// Hides the current suggestion and drops pending work, e.g. after a setting or shortcut turned suggestions off.
@@ -169,6 +208,7 @@ final class CompletionEngine {
         cancelPendingWork()
         endSession()
         forgetUndo()
+        if !preferences.isActive { forgetTurnedDown() }
     }
 
     /// True while the undo key would take back the last accept (for UI hints such as onboarding).
@@ -177,6 +217,8 @@ final class CompletionEngine {
     // MARK: Keys (inside the event tap)
 
     private func handle(_ key: KeyStroke) -> KeyDecision {
+        // Any key is typing, also one that brings no request (typing through a suggestion): context waits for a pause.
+        contextCache?.noteTyping()
         let isUndoKey = KeyClassifier.matches(key, preferences.undoKey)
         let intent = KeyClassifier.intent(of: key, acceptWord: preferences.acceptWordKey, acceptAll: preferences.acceptAllKey,
                                           arrowAccepts: preferences.acceptWithArrowKeys && !isUndoKey)
@@ -188,8 +230,10 @@ final class CompletionEngine {
             showing = nil
         }
         let plan = KeyPolicy.plan(for: intent, showing: showing, undoRequested: undoRequested)
+        expectsLineBreak = plan == .restart && intent == .other && KeyClassifier.endsLine(key)
         trackTyping(key, intent: intent, plan: plan)
         trackSentences(key, intent: intent, plan: plan)
+        settleTypeOver(after: intent)
 
         switch plan {
         case .acceptNextWord, .acceptSentence, .acceptAll, .undo:
@@ -209,15 +253,26 @@ final class CompletionEngine {
         case .advance(let typed):
             advance(by: typed)
         case .dismiss:
-            // Esc on a form field's About me offer: that field is left alone for the rest of the session.
-            if intent == .escape, let active, let kind = active.aboutMe?.formField {
-                declineAboutMe(kind, in: active.field)
+            if intent == .escape, showing != nil, let active {
+                // Esc on a form field's About me offer or on the sign-off name: that field is left alone for the rest
+                // of the session.
+                if let kind = active.aboutMe?.declinedKind { declineAboutMe(kind, in: active.field) }
+                // Esc on a completion: it does not come back here.
+                if !active.replacesTypedText {
+                    turnDown(String(active.progress.remaining), after: active.prefixTail + active.progress.consumed,
+                             prefixIsWholeText: active.prefixIsWholeText, in: active.field)
+                }
             }
             dismissSuggestion()
             // No request follows to show the field is still eligible, and the next one may read another field
             // (⌘L, ⌃Tab, a message sent with ⌘Return): what was typed so far is not counted.
             dropPendingText()
         case .restart:
+            if intent.typedText != nil, showing != nil, let active, !active.replacesTypedText {
+                pendingTypeOver = TypeOver(field: active.field, text: String(active.progress.remaining),
+                                           prefix: active.prefixTail + active.progress.consumed,
+                                           prefixIsWholeText: active.prefixIsWholeText)
+            }
             dismissSuggestion()
             expectedTail = intent.typedText
             scheduleRequest(movingFocus: key.keyCode == KeyClassifier.tabKeyCode)
@@ -303,7 +358,7 @@ final class CompletionEngine {
         if active.progress.remaining.isEmpty {
             endSession()
             expectedTail = typed
-            scheduleChainedRequest(after: active.progress.text)
+            scheduleChainedRequest(after: active)
         } else {
             self.active?.isFieldStale = true
             scheduleRefresh()
@@ -369,12 +424,16 @@ final class CompletionEngine {
     private func caretMayHaveMoved() {
         focus.forgetCaretEstimate()
         dismissSuggestion()
+        pendingTypeOver = nil
         wordTracker.reset()
         pendingTypedWords.removeAll()
         sentenceTracker.reset()
         pendingSentences.removeAll()
         expectedTail = nil
+        expectsLineBreak = false
         languageDetector.forget()
+        // Another app came to the front: what was turned down in the field left behind is forgotten.
+        if let known = rejectionsField, focus.frontmostApp()?.bundleID != known.bundleID { forgetTurnedDown() }
     }
 
     // MARK: Accepting
@@ -393,7 +452,7 @@ final class CompletionEngine {
         if active.progress.remaining.isEmpty {
             endSession()
             expectedTail = chunk
-            scheduleChainedRequest(after: active.progress.text)
+            scheduleChainedRequest(after: active)
         } else {
             scheduleRefresh()
         }
@@ -415,8 +474,9 @@ final class CompletionEngine {
 
     // MARK: Undo
 
-    /// Takes back the newest accept: deletes what it inserted (or puts the misspelled word back) and shows the
-    /// suggestion again with that text as ghost text, so the accept key re-accepts it.
+    /// Takes back the newest accept: deletes what it inserted (or puts the misspelled word back). A completion is not
+    /// shown again, and stays turned down at that spot: the user said no, and a Tab right after should do what Tab
+    /// does. A typo fix or a text shortcut shows again, so the accept key can still take it.
     /// Runs inside the event tap: only bookkeeping here, the field is touched afterwards.
     private func undoLastAccept() {
         guard let entry = undoHistory.takeLast(at: Date()) else { return }
@@ -434,8 +494,14 @@ final class CompletionEngine {
                               takingBack: entry.snapshot.queuedSentences)
         }
         let tails = Self.undoTails(for: entry.edit, suggestion: suggestion)
-        if case .completion(let chunk) = entry.edit, !suggestion.progress.giveBack(chunk) {
-            logger.error("The undone text is not part of the suggestion")
+        if case .completion(let chunk) = entry.edit {
+            if suggestion.progress.giveBack(chunk) {
+                // Undo means no: what the accept took is not offered here again.
+                turnDown(String(suggestion.progress.remaining), after: suggestion.prefixTail + suggestion.progress.consumed,
+                         prefixIsWholeText: suggestion.prefixIsWholeText, in: suggestion.field)
+            } else {
+                logger.error("The undone text is not part of the suggestion")
+            }
         }
 
         let generation = undoGeneration
@@ -478,11 +544,14 @@ final class CompletionEngine {
             return
         }
         recordUndone(edit, suggestion: suggestion, app: field.appName)
-        // A form field's detail taken back: the field stays as the user left it, and is left alone from now on.
-        if let kind = suggestion.aboutMe?.formField {
+        // A form field's detail or the sign-off name taken back: the field stays as the user left it, and is left alone
+        // from now on.
+        if let kind = suggestion.aboutMe?.declinedKind {
             declineAboutMe(kind, in: field)
             return
         }
+        // A completion taken back stays gone (`undoLastAccept` turned it down).
+        guard suggestion.replacesTypedText else { return }
 
         let staleTail = tails.before == tails.after ? nil : tails.before
         guard let updated = await undoSnapshot(pid: pid, endingWith: tails.after, unlike: staleTail, generation: generation),
@@ -494,7 +563,7 @@ final class CompletionEngine {
         restored.field = updated
         restored.isFieldStale = false
         restored.isShownRecorded = true
-        let text = restored.replacesTypedText ? restored.progress.text : String(restored.progress.remaining)
+        let text = restored.progress.text
         guard !text.isEmpty else { return }
         active = restored
         presenter.show(Suggestion(id: restored.id, kind: restored.kind, text: text), for: updated)
@@ -524,7 +593,6 @@ final class CompletionEngine {
         case .completion:
             undoStats?.recordAcceptUndone(words: edit.wordCount, keystrokesSaved: edit.keystrokesSaved, app: app)
             // The phrase came up where the user did not want it: stop offering it for the rest of the session.
-            // The ghost text still comes back below, like any undo, so the accept key can take it after all.
             if let phrase = suggestion.phrase { phrases.suppress(phrase) }
         case .typo:
             undoStats?.recordTypoUndone(app: app)
@@ -570,9 +638,11 @@ final class CompletionEngine {
     // MARK: Requests
 
     /// Asks for the next suggestion once the last one is used up, unless it ended a sentence: what follows ". " is a
-    /// guess, so the next suggestion waits for the next key.
-    private func scheduleChainedRequest(after completion: String) {
-        guard let last = completion.last, !CaretPosition.sentenceEnders.contains(last) else { return }
+    /// guess, so the next suggestion waits for the next key. So does what follows the name under a sign-off (a title,
+    /// a phone number: a guess about the user).
+    private func scheduleChainedRequest(after suggestion: ActiveSuggestion) {
+        guard suggestion.aboutMe?.isSignOff != true, let last = suggestion.progress.text.last,
+              !CaretPosition.sentenceEnders.contains(last) else { return }
         scheduleRequest()
     }
 
@@ -583,6 +653,7 @@ final class CompletionEngine {
         guard preferences.isActive else {
             pendingTypedWords.removeAll()
             pendingSentences.removeAll()
+            forgetTurnedDown()
             return
         }
         let extraDelay: Duration = movingFocus && AboutMeFacts(preferences: preferences).hasAny ? timing.focusSettle : .zero
@@ -608,6 +679,7 @@ final class CompletionEngine {
         if let app = focus.frontmostApp(), app.bundleID == Brand.bundleID || preferences.isBlocked(bundleID: app.bundleID) {
             pendingTypedWords.removeAll()
             pendingSentences.removeAll()
+            forgetTurnedDown()
             return
         }
         guard let field = await settledSnapshot(generation: generation) else {
@@ -616,6 +688,7 @@ final class CompletionEngine {
             if isCurrent(generation) { dropPendingText() }
             return
         }
+        useRejections(of: field)
         if let rejection = RequestGate.eligibility(of: field, preferences: preferences) {
             pendingTypedWords.removeAll()
             pendingSentences.removeAll()
@@ -652,6 +725,8 @@ final class CompletionEngine {
         if showShortcut(for: field) { flushSentences(); return }
         // So is the user's own detail after "my email is", or the rest of their email: no model either.
         if purpose == .unknown, showAboutMeText(in: field, facts: facts) { flushSentences(); return }
+        // And their name on the line after "Best regards," in mail, a line start the model is never asked at.
+        if purpose == .unknown, showSignOffName(in: field, facts: facts) { flushSentences(); return }
         if preferences.fixTypos,
            let match = typoDetector.fix(prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
                                         vocabulary: vocabulary.words + phrases.terms, declined: declinedTypos,
@@ -695,15 +770,23 @@ final class CompletionEngine {
             // Secure fields are never read, so the typed text never shows up in them. Hand the snapshot over at once
             // so the eligibility check turns it down and drops what was typed there.
             if field.isSecure { return field }
-            guard let expected = expectedTail, !TextRules.text(field.textBeforeCaret, endsWith: expected) else {
-                return field
-            }
+            guard isBehind(field) else { return field }
             if attempt < timing.resyncAttempts {
                 guard await pause(timing.resync) else { return nil }
             }
         }
         logger.debug("No suggestion: the field did not show the typed text in time")
         return nil
+    }
+
+    /// The field does not show the last keystroke yet: the typed text, or the line break of a Return after a sign-off
+    /// in mail, where the name is offered on the new line (Chromium web mail may apply it a little later). Other line
+    /// breaks are not waited for: nothing is offered at a line start.
+    private func isBehind(_ field: FieldSnapshot) -> Bool {
+        if let expected = expectedTail { return !TextRules.text(field.textBeforeCaret, endsWith: expected) }
+        return expectsLineBreak && AppCatalog.isMail(bundleID: field.appBundleID, host: field.browserHost)
+            && AboutMeFacts(preferences: preferences).value(for: .fullName) != nil
+            && SignOffName.isAtEndOfSignOff(field.textBeforeCaret)
     }
 
     /// Forgets the words and sentences waiting for a request to show their field is eligible.
@@ -764,8 +847,15 @@ final class CompletionEngine {
         request.ownFacts = AboutMeFacts(preferences: preferences).guardExemptions
         var raw = ""
         var suggestionID: UUID?
+        /// The start of a suggestion the user turned down here ("the" of "the cat"), waiting for the rest of the stream
+        /// to show whether it is that one again or another ("the dog").
+        var held: String?
         /// A chat model's reply that finishes the typed word but came with a space ("invo" + " ice.") loses it.
         var joinsTypedWord = false
+        /// The first word is checked once, as it comes in: the words streamed after it never change it.
+        var checkedFirstWord = false
+        /// The text so far only finishes the typed word, by too little to show (`ValueFloor`).
+        var isBelowFloor = false
         do {
             for try await piece in backend.complete(request) {
                 guard isCurrent(generation) else { return }
@@ -776,7 +866,7 @@ final class CompletionEngine {
                 var text = cleaned.text
                 // Only Apple Intelligence answers as a chat (`ReplyJoiner`); the other backends continue the text and
                 // finish the typed word themselves.
-                if suggestionID == nil, backend.kind == .apple {
+                if !checkedFirstWord, backend.kind == .apple {
                     switch chatWordJoin(text, request: request) {
                     case .keep: break
                     case .join: joinsTypedWord = true
@@ -786,16 +876,26 @@ final class CompletionEngine {
                     }
                 }
                 if joinsTypedWord { text = String(text.drop(while: \.isWhitespace)) }
-                if let suggestionID {
-                    guard active?.id == suggestionID else { return }
-                    extendActiveSuggestion(to: text)
-                } else {
+                if !checkedFirstWord {
                     guard finishesARealWord(text, request: request) else {
                         logger.debug("No suggestion: it would not finish the typed word into a known one")
                         return
                     }
+                    checkedFirstWord = true
+                }
+                if let suggestionID {
+                    guard active?.id == suggestionID else { return }
+                    extendActiveSuggestion(to: text)
+                } else if ValueFloor.isWorthShowing(spelled(text), after: request.prefix) {
+                    if !cleaned.isFinal, startsATurnedDownOne(text, in: field) {
+                        held = text
+                        continue
+                    }
                     guard let shownID = showCompletion(text, requestedFor: field) else { return }
                     suggestionID = shownID
+                } else {
+                    // Not shown yet, so nothing flashes: it may still grow past the floor as the next word comes in.
+                    isBelowFloor = true
                 }
                 if cleaned.isFinal { break }
             }
@@ -804,7 +904,13 @@ final class CompletionEngine {
         } catch {
             logger.error("Completion failed: \(error.localizedDescription)")
         }
-        guard isCurrent(generation), let suggestionID, active?.id == suggestionID else { return }
+        guard isCurrent(generation) else { return }
+        if suggestionID == nil, held == nil, isBelowFloor {
+            logger.debug("No suggestion: it only finishes the typed word, by too little")
+        }
+        // The stream ended on only the start of what was turned down ("the" of "the cat"): that is another suggestion.
+        if suggestionID == nil, let held { suggestionID = showCompletion(held, requestedFor: field) }
+        guard let suggestionID, active?.id == suggestionID else { return }
         recordShownIfNeeded()
     }
 
@@ -868,7 +974,7 @@ final class CompletionEngine {
         guard partial.contains(where: \.isLetter) else { return .keep }
         let next = suggestion.drop(while: \.isWhitespace).prefix(while: PromptBuilder.isWordCharacter)
         guard next.contains(where: \.isLetter) else { return .keep }
-        let isFunctionWord = SuggestionPolicy.danglingWords(for: nil).contains(partial.lowercased())
+        let isFunctionWord = SuggestionPolicy.shortFunctionWords.contains(partial.lowercased())
         let partialIsAWord = isKnownWord(partial, request: request, typedPartial: partial)
         // "num" + " Is correct" is no "numIs": a capital starts a new word.
         if !isFunctionWord, next.first?.isLowercase == true,
@@ -907,15 +1013,28 @@ final class CompletionEngine {
             logger.debug("Dropped a suggestion for text that has changed")
             return nil
         }
+        useRejections(of: current)
+        if rejections.verdict(on: text, after: current.textBeforeCaret) == .turnedDown {
+            logger.debug("No suggestion: the user turned it down here")
+            return nil
+        }
         endSession()
         let suggestion = Suggestion(kind: .completion, text: text)
         active = ActiveSuggestion(
             id: suggestion.id, kind: .completion, progress: SuggestionProgress(text: text), field: current,
             prefixTail: String(current.textBeforeCaret.suffix(TextRules.comparisonLength)),
+            prefixIsWholeText: current.textBeforeCaret.count <= TextRules.comparisonLength,
             typoWord: nil, phrase: phrase, isShownRecorded: false, aboutMe: aboutMe
         )
         presenter.show(suggestion, for: current)
         return suggestion.id
+    }
+
+    /// True while `text` is only the start of a suggestion the user turned down in `field` at the caret: it waits for
+    /// more of the stream before anything shows.
+    private func startsATurnedDownOne(_ text: String, in field: FieldSnapshot) -> Bool {
+        useRejections(of: field)
+        return rejections.verdict(on: spelled(text), after: field.textBeforeCaret) == .startOfOne
     }
 
     private func extendActiveSuggestion(to text: String) {
@@ -927,6 +1046,42 @@ final class CompletionEngine {
         let remaining = current.progress.remaining
         if remaining != before, !remaining.isEmpty {
             presenter.update(remainingText: String(remaining), for: current.field)
+        }
+    }
+
+    // MARK: Turned down
+
+    /// Points `rejections` at `field`, forgetting what was turned down in another one.
+    private func useRejections(of field: FieldSnapshot) {
+        if let known = rejectionsField, known.pid == field.pid, CFEqual(known.element, field.element) { return }
+        rejections = SuggestionRejections()
+        rejectionsField = (field.pid, field.element, field.appBundleID)
+    }
+
+    /// The user left the field (another app, a blocked one) or Tabbit paused or stopped: nothing of what they turned
+    /// down is kept.
+    private func forgetTurnedDown() {
+        rejections = SuggestionRejections()
+        rejectionsField = nil
+        pendingTypeOver = nil
+    }
+
+    private func turnDown(_ text: String, after prefix: String, prefixIsWholeText: Bool, in field: FieldSnapshot) {
+        useRejections(of: field)
+        rejections.turnDown(text, after: prefix, prefixIsWholeText: prefixIsWholeText)
+    }
+
+    /// The key after a type-over decides it: a Delete or a shortcut (⌘Z) takes the typed text back, so it was a slip
+    /// and does not count. Anything else keeps it, and it counts towards turning that continuation down.
+    private func settleTypeOver(after intent: KeyIntent) {
+        guard let typeOver = pendingTypeOver else { return }
+        pendingTypeOver = nil
+        switch intent {
+        case .deleteBackward, .shortcut:
+            return
+        case .acceptWord, .acceptAll, .acceptSentence, .acceptWordAtLineEnd, .escape, .text, .other:
+            useRejections(of: typeOver.field)
+            rejections.typedOver(typeOver.text, after: typeOver.prefix, prefixIsWholeText: typeOver.prefixIsWholeText)
         }
     }
 
@@ -991,6 +1146,21 @@ final class CompletionEngine {
         return true
     }
 
+    /// In mail, on the line after a sign-off ("Best regards,", "Liebe Grüsse"): the writer's name, or the rest of it
+    /// once its start is typed. Not again in a field where the user turned it down. False when nothing fits.
+    private func showSignOffName(in field: FieldSnapshot, facts: AboutMeFacts) -> Bool {
+        guard AppCatalog.isMail(bundleID: field.appBundleID, host: field.browserHost),
+              let name = facts.value(for: .fullName), !isAboutMeDeclined(.fullName, in: field),
+              let rest = SignOffName.rest(of: name, prefix: field.textBeforeCaret, suffix: field.textAfterCaret),
+              let cleaned = CompletionCleaner.clean(rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+                                                    maxWords: max(1, WordChunker.wordCount(rest))),
+              showCompletion(cleaned.text, requestedFor: field,
+                             aboutMe: AboutMeOffer(formField: nil, shownInEmptyFieldAt: nil, isSignOff: true)) != nil
+        else { return false }
+        recordShownIfNeeded()
+        return true
+    }
+
     /// A left click may have put the caret in an empty form field: offer its detail without waiting for a key.
     /// Costs nothing (no Accessibility read at all) while About me is off or has nothing to offer, and one batched
     /// read (`FocusReading.glance()`) for a click into text or into a field that asks for nothing.
@@ -998,6 +1168,7 @@ final class CompletionEngine {
         guard preferences.isActive, AboutMeFacts(preferences: preferences).hasAny else { return }
         cancelPendingWork()
         expectedTail = nil
+        expectsLineBreak = false
         let generation = generation
         requestTask = Task { [weak self] in await self?.runFocusRequest(generation: generation) }
     }
