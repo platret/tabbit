@@ -137,6 +137,8 @@ enum PolicySweep {
         let floatAxes: [(String, WritableKeyPath<SuggestionPolicy.Thresholds, Float>, [Float])] = [
             ("midWord", \.midWord, Self.grid(0.2, 0.95)),
             ("afterWord", \.afterWord, Self.grid(0.2, 0.95)),
+            // Only requests recorded with `typedWordIsComplete` reach it, and `TracedRequest` does not keep the mark yet.
+            ("afterCompleteWord", \.afterCompleteWord, Self.grid(0.2, 0.95)),
             ("afterSpace", \.afterSpace, Self.grid(0.2, 0.95)),
             ("afterClause", \.afterClause, Self.grid(0.2, 0.95)),
             ("sentenceStart", \.sentenceStart, Self.grid(0.2, 0.95)),
@@ -423,9 +425,11 @@ private final class Sweeper {
 
     static func describe(_ setting: PolicySweep.Setting) -> String {
         let t = setting.thresholds
-        return String(format: "gate %@ midWord %.2f afterWord %.2f afterSpace %.2f afterClause %.2f sentenceStart %.2f midLine+%.2f "
+        return String(format: "gate %@ midWord %.2f afterWord %.2f afterCompleteWord %.2f afterSpace %.2f afterClause %.2f "
+                      + "sentenceStart %.2f midLine+%.2f "
                       + "next %.2f afterDangling %.2f running %.2f minTok %.2f margin %.2f clause %.2f mass %.4g guards %d",
-                      setting.gate ? "on" : "off", t.midWord, t.afterWord, t.afterSpace, t.afterClause, t.sentenceStart, t.midLineExtra,
+                      setting.gate ? "on" : "off", t.midWord, t.afterWord, t.afterCompleteWord, t.afterSpace, t.afterClause,
+                      t.sentenceStart, t.midLineExtra,
                       t.nextWord, t.afterDanglingWord, t.runningProduct, t.minimumToken, t.firstTokenMargin, t.clauseCrossing, t.allowedMass, t.guards.rawValue)
     }
 

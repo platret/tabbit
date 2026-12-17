@@ -129,6 +129,36 @@ final class InferenceTokenStreamingTests: XCTestCase {
         XCTAssertEqual(finished("Thanks for the meeting", ", see you"), ", see you")
     }
 
+    func testAfterAFinishedWordAReplyThatLengthensItIsNoNewWord() {
+        func finished(_ typed: String, _ reply: String) -> String? {
+            ReplyJoiner(typed: typed, wordIsComplete: true, language: .english).continuation(from: reply)
+        }
+        XCTAssertEqual(finished("Can we move the meeting", "the meetings to Friday"), "s to Friday",
+                       "the typed words repeated, the last one lengthened")
+        XCTAssertEqual(finished("Can we move the meeting", "meetings for the team"), "s for the team")
+        XCTAssertEqual(finished("Can we move the meeting", "meeting for the team"), " for the team", "a whole echo")
+        XCTAssertEqual(finished("Can we move it to", "it tomorrow"), "morrow", "only a lone function word starts a new one")
+
+        let typed = "Can we move the meeting"
+        var request = CompletionRequest(prefix: typed, suffix: "", context: nil, vocabulary: [], maxWords: 4, appName: "",
+                                        writerName: "")
+        request.typedWordIsComplete = true
+        func run(_ replies: [String]) -> String {
+            var adapter = ChatCompletionAdapter(request: request, typedText: typed)
+            var text = ""
+            for cumulative in replies {
+                let output = adapter.process(cumulative: cumulative)
+                text += output.text
+                if output.isFinished { return text }
+            }
+            return text + adapter.finish().text
+        }
+        XCTAssertEqual(run(["the", "the meet", "the meetings", "the meetings to", "the meetings to Friday"]), "",
+                       "not \" the meetings\" after \"the meeting\"")
+        XCTAssertEqual(run(["meet", "meeting", "meetings", "meetings for", "meetings for the team"]), "")
+        XCTAssertEqual(run(["with", "with the", "with the team"]), " with the team")
+    }
+
     func testReplyIsUndecidedWhileItCouldStillBeAnEcho() {
         XCTAssertNil(joined("Thanks for your email, I will", "Thanks for"))
         XCTAssertNil(joined("Thanks, I will", ""))

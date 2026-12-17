@@ -82,10 +82,11 @@ struct SuggestionPolicy {
         // about half the time.
         var midWord: Float = 0.50
         var afterWord: Float = 0.90
-        /// Below `afterWord`: the word before is known to be finished, and no forced healing token is multiplied in.
-        /// Kept well above `afterSpace`: in the shadow evaluation, the word after a used-up suggestion was right 11 of
-        /// 13 times at 0.85, but only 19 of 32 at 0.65.
-        var afterCompleteWord: Float = 0.85
+        /// The word before is known to be finished, so the score is the next word's alone: no forced healing token is
+        /// multiplied in. Measured on that score at the 168 spots in the quality texts where a suggestion was used up:
+        /// 0.80 showed 37 there with the first word right 19 times, 0.85 showed 28 with 14 right, 0.65 showed 64 with 28
+        /// right. Below 0.80 the extra ghosts were mostly wrong, on the tuning and the held-out texts alike.
+        var afterCompleteWord: Float = 0.80
         var afterSpace: Float = 0.65
         var afterClause: Float = 0.80
         var sentenceStart: Float = 0.90
@@ -119,7 +120,7 @@ struct SuggestionPolicy {
 
         /// Lets everything through (structural stops only, up to 8 words), for recording what the model would say.
         static let permissive = Thresholds(
-            midWord: 0, afterWord: 0, afterSpace: 0, afterClause: 0, sentenceStart: 0, midLineExtra: 0,
+            midWord: 0, afterWord: 0, afterCompleteWord: 0, afterSpace: 0, afterClause: 0, sentenceStart: 0, midLineExtra: 0,
             nextWord: 0, afterDanglingWord: 0, runningProduct: 0, minimumToken: 0, firstTokenMargin: 0, clauseCrossing: 0, allowedMass: 0,
             sentenceStartCap: 8, midLineCap: 8, unscoredCap: 8, maxCharacters: 400, maxWordsOverride: 8,
             guards: [], trimDanglingWords: false
@@ -177,7 +178,15 @@ struct SuggestionPolicy {
     var showsNothing: Bool { !scored && position.kind == .sentenceStart && thresholds.maxWordsOverride == nil }
 
     func firstWordThreshold(startsNewWord: Bool) -> Float {
-        let kind: CaretPosition.Kind = position.kind == .midWord && startsNewWord ? .afterWord : position.kind
+        let kind: CaretPosition.Kind
+        switch position.kind {
+        case .midWord where startsNewWord: kind = .afterWord
+        // Punctuation right after a finished word (", see you") keeps the mid-word bar it had before the word was known
+        // to be finished (its score no longer holds a healing token). A letter or digit there never gets this far
+        // (`ContinuationFilter` shows nothing).
+        case .afterCompleteWord where !startsNewWord: kind = .midWord
+        default: kind = position.kind
+        }
         return thresholds.showThreshold(kind) + (position.midLine ? thresholds.midLineExtra : 0)
     }
 

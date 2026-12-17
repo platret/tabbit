@@ -39,6 +39,14 @@ final class RequestGateModelTests: XCTestCase {
         XCTAssertFalse(TextRules.endsWithFinishedWord("Can we move the meeting", suggestion: ""))
     }
 
+    func testWhatLengthensTheWordBefore() {
+        XCTAssertTrue(TextRules.lengthensWord("s to Friday"))
+        XCTAssertTrue(TextRules.lengthensWord("-up call"))
+        XCTAssertFalse(TextRules.lengthensWord(", see you"))
+        XCTAssertFalse(TextRules.lengthensWord(" tomorrow"))
+        XCTAssertFalse(TextRules.lengthensWord(""))
+    }
+
     func testTheFirstWordMayOnlyBeFinished() {
         var finishing = ContinuationFilter(request: Self.request("Tha"))
         XCTAssertEqual(finishing.feed("nks for").text, "nks")
@@ -320,6 +328,24 @@ final class EngineFinishedWordTests: XCTestCase {
         await h.waitUntil("accepted") { h.focus.before == "Hello" }
         await h.settle()
         XCTAssertEqual(h.backend.requests.count, 1, "nothing left to finish, and one word says too little")
+    }
+
+    func testALearnedPhraseDoesNotLengthenAFinishedWord() async {
+        let h = EngineHarness(replies: [["ting"], [" today"]])
+        h.preferences.learnedPhrases = ["the meetings to Friday"]
+        h.type("Can we move the mee")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.presenter.events.last, .show("ting"))
+        XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
+        await h.waitUntil("the model is asked instead of offering \"s to Friday\"") { h.backend.requests.count == 2 }
+        XCTAssertTrue(h.backend.requests[1].typedWordIsComplete)
+        await h.waitUntil("the model's words show") { h.presenter.events.last == .show(" today") }
+
+        let typed = EngineHarness(replies: [])
+        typed.preferences.learnedPhrases = ["the meetings to Friday"]
+        typed.type("Can we move the meeting")
+        await typed.waitUntil("the phrase shows") { typed.presenter.isVisible }
+        XCTAssertEqual(typed.presenter.events.last, .show("s to Friday"), "a word the user typed may go on")
     }
 
     func testAChatReplyIsNotJoinedToAFinishedWord() async {

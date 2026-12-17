@@ -50,14 +50,14 @@ final class InferenceCaretPositionTests: XCTestCase {
         XCTAssertEqual(CaretPosition.classify(prefix: "I will ", suffix: "", typedWordIsComplete: true).kind, .afterSpace)
 
         let defaults = SuggestionPolicy.Thresholds.default
-        XCTAssertEqual(defaults.afterCompleteWord, 0.85)
+        XCTAssertEqual(defaults.afterCompleteWord, 0.80)
         let policy = SuggestionPolicy(thresholds: defaults, position: finished, scored: true, userCap: 4)
-        XCTAssertEqual(policy.firstWordThreshold(startsNewWord: true), 0.85, "below the 0.90 for a word that may go on")
-        XCTAssertEqual(policy.firstWordThreshold(startsNewWord: false), 0.85, "punctuation first is judged the same")
+        XCTAssertEqual(policy.firstWordThreshold(startsNewWord: true), 0.80, "below the 0.90 for a word that may go on")
+        XCTAssertEqual(policy.firstWordThreshold(startsNewWord: false), defaults.midWord,
+                       "punctuation first keeps the mid-word bar it had")
         XCTAssertEqual(policy.wordCap, 4)
         let midLine = SuggestionPolicy(thresholds: defaults, position: .init(kind: .afterCompleteWord, midLine: true), scored: true, userCap: 4)
-        XCTAssertEqual(midLine.firstWordThreshold(startsNewWord: true), defaults.afterCompleteWord + defaults.midLineExtra,
-                       accuracy: 1e-6)
+        XCTAssertEqual(midLine.firstWordThreshold(startsNewWord: false), defaults.midWord + defaults.midLineExtra, accuracy: 1e-6)
     }
 
     func testPolicyCapsAndThresholdsByPosition() {
@@ -261,8 +261,9 @@ final class InferenceDanglingWordTests: XCTestCase {
 
         var french = filter("Je voudrais un peu ", language: .french, maxWords: 2)
         XCTAssertEqual(french.feed("de").text + french.feed(" pain").text + french.feed(" et").text, "de pain")
-        var cut = filter("Je voudrais ", language: .french, maxWords: 2)
-        XCTAssertEqual(cut.feed("du").text + cut.feed(" pain").text + cut.finish(endOfText: false).text, "du pain")
+        var cut = filter("Je voudrais ", language: .french, maxWords: 3)
+        XCTAssertEqual(cut.feed("du").text + cut.feed(" pain").text + cut.feed(" ").text + cut.finish(endOfText: false).text,
+                       "du pain")
         var dangling = filter("Je voudrais un peu ", language: .french, maxWords: 1)
         XCTAssertEqual(dangling.feed("du").text + dangling.feed(" pain").text, "", "\"du\" alone dangles in French")
     }

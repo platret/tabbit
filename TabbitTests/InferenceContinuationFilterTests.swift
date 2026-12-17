@@ -282,11 +282,20 @@ extension InferenceContinuationFilterTests {
     }
 
     func testAfterAFinishedWordTheNextWordNeedsLessThanAfterATypedOne() {
-        let pieces: [(String, Float)] = [(" tomorrow", 0.87), (".", 0.99)]
-        XCTAssertEqual(scored(pieces, finished("See you at the meeting")), " tomorrow.", "0.86 reaches the 0.85 needed")
-        XCTAssertEqual(scored([(" tomorrow", 0.84), (".", 0.99)], finished("See you at the meeting")), "", "0.83 does not")
+        let pieces: [(String, Float)] = [(" tomorrow", 0.82), (".", 0.99)]
+        XCTAssertEqual(scored(pieces, finished("See you at the meeting")), " tomorrow.", "0.81 reaches the 0.80 needed")
+        XCTAssertEqual(scored([(" tomorrow", 0.79), (".", 0.99)], finished("See you at the meeting")), "", "0.79 does not")
         // Typed by the user, the same word is healed: the forced " meeting" counts too, and a new word needs 0.90.
         XCTAssertEqual(scored([("", 0.95)] + pieces, request("See you at the meeting"), healing: " meeting"), "")
+    }
+
+    func testAWordTheTokenBudgetCutOffIsLeftOut() {
+        // "Projektdok" may be half of "Projektdokumentation": accepted, it would pass for a finished word.
+        XCTAssertEqual(scored([("Projekt", 0.99), ("dok", 0.99)], request("Bitte schick mir die "), endOfText: false), "")
+        XCTAssertEqual(scored([(" the", 0.99), (" project", 0.99), (" docu", 0.99)], request("Please send me"), endOfText: false),
+                       " the project")
+        XCTAssertEqual(scored([(" the", 0.99), (" project", 0.99)], request("Please send me"), endOfText: true), " the project",
+                       "the model ended the text: its last word is whole")
     }
 
     func testAFinishedWordIsNeverLengthened() {
@@ -303,6 +312,20 @@ extension InferenceContinuationFilterTests {
     func testPunctuationAndNewWordsMayFollowAFinishedWord() {
         XCTAssertEqual(scored([(",", 0.95), (" then", 0.95), (".", 0.99)], finished("See you at the meeting")), ", then.")
         XCTAssertEqual(unscored([" with", " the", " team"], finished("Can we move the meeting")), " with the team")
+    }
+
+    func testPunctuationAfterAFinishedWordKeepsItsBar() {
+        // As when the chained request was taken for mid-word: the mid-word bar, now with no healing token in it.
+        XCTAssertEqual(scored([(",", 0.70), (" see", 0.95), (" you", 0.95)], finished("Thanks for the meeting")), ", see you")
+        XCTAssertEqual(scored([(",", 0.45), (" see", 0.95), (" you", 0.95)], finished("Thanks for the meeting")), "")
+    }
+
+    func testTheShadowPolicyLetsTheWordAfterAFinishedOneThrough() {
+        XCTAssertEqual(SuggestionPolicy.Thresholds.permissive.afterCompleteWord, 0)
+        var filter = ContinuationFilter(request: finished("See you at the meeting"), thresholds: .permissive, scored: true)
+        let text = filter.feed(" tomorrow", score: score(0.40)).text + filter.feed(" at", score: score(0.30)).text
+            + filter.finish().text
+        XCTAssertEqual(text, " tomorrow at")
     }
 
     func testTheContentRulesSeeTheFinishedWord() {

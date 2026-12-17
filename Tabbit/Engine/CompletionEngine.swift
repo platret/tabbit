@@ -666,11 +666,11 @@ final class CompletionEngine {
             return
         }
         flushSentences()
-        // A learned phrase is known for sure: offer it at once, even with no model loaded.
-        if showPhrase(for: field) { return }
         // Right after a used-up suggestion, the word it ends on is finished: the model wrote it whole. Only while the
         // field still ends with that suggestion, so never for text the user typed on their own.
         let typedWordIsComplete = usedUp.map { TextRules.endsWithFinishedWord(field.textBeforeCaret, suggestion: $0) } ?? false
+        // A learned phrase is known for sure: offer it at once, even with no model loaded.
+        if showPhrase(for: field, typedWordIsComplete: typedWordIsComplete) { return }
         // Where the model mostly guesses (a line start, finished text, a single word), it is not asked.
         if let rejection = RequestGate.modelRejection(for: field, typedWordIsComplete: typedWordIsComplete) {
             logger.debug("No model suggestion: \(rejection.rawValue, privacy: .public)")
@@ -680,9 +680,11 @@ final class CompletionEngine {
     }
 
     /// The rest of the learned phrase the user is typing, through the same path as a model's suggestion (so the
-    /// accept keys, undo and statistics treat it the same). False when no phrase fits.
-    private func showPhrase(for field: FieldSnapshot) -> Bool {
+    /// accept keys, undo and statistics treat it the same). False when no phrase fits. After a finished word
+    /// (`CompletionRequest.typedWordIsComplete`), a phrase that would lengthen it ("meeting" + "s to Friday") does not.
+    private func showPhrase(for field: FieldSnapshot, typedWordIsComplete: Bool) -> Bool {
         guard let match = phrases.continuation(forPrefix: field.textBeforeCaret),
+              !(typedWordIsComplete && TextRules.lengthensWord(match.rest)),
               let cleaned = CompletionCleaner.clean(match.rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
                                                     maxWords: max(maxSuggestionWords, Self.minimumPhraseWords)),
               showCompletion(cleaned.text, requestedFor: field, phrase: match.phrase) != nil else { return false }

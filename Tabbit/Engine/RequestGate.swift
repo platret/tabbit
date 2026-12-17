@@ -107,6 +107,13 @@ enum TextRules {
         return self.text(text, endsWith: suggestion)
     }
 
+    /// `continuation` goes on from the word before it rather than starting a new one: its first piece, up to the first
+    /// space, holds a letter or digit ("s to Friday", "-up call"; not ", see you" or " tomorrow").
+    static func lengthensWord<C: Collection<Character>>(_ continuation: C) -> Bool {
+        guard let first = continuation.first, !first.isWhitespace else { return false }
+        return continuation.prefix { !$0.isWhitespace }.contains { $0.isLetter || $0.isNumber }
+    }
+
     static func isBlank<S: StringProtocol>(_ text: S) -> Bool {
         text.allSatisfy(\.isWhitespace)
     }

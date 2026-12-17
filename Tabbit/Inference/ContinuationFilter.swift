@@ -3,8 +3,9 @@ import Foundation
 /// Decides how much of a streamed model continuation becomes the suggestion. It is the one place that cuts model text.
 ///
 /// Feed it text as it arrives (with the token's score, when the backend has one). It releases whole words only, once
-/// the next word has started or the model has stopped, so a half-generated word ("Th") is never shown. Each finished
-/// word is checked in turn and the suggestion ends before the first one that fails:
+/// the next word has started or the model has ended the text, so a half-generated word ("Th") is never shown; a last
+/// word that the token budget may have cut short is left out. Each finished word is checked in turn and the suggestion
+/// ends before the first one that fails:
 /// - structure: a line break, the word limit, 48 characters, the start of the text after the caret; a sentence end
 ///   (". ", "! ", "? ") ends it after that word;
 /// - confidence (`SuggestionPolicy`, scored backends only): the first word has to be likely enough for where the
@@ -125,7 +126,7 @@ struct ContinuationFilter {
     // MARK: - Deciding
 
     private mutating func advance(atEnd: StopReason?) -> Output {
-        let stop = decideWords(atEnd: atEnd != nil) ?? atEnd
+        let stop = decideWords(atEnd: atEnd) ?? atEnd
         let end: Int
         if let stop {
             isFinished = true
@@ -141,23 +142,25 @@ struct ContinuationFilter {
     }
 
     /// Checks every word that is complete and not decided yet. Returns why the suggestion stops, if it does.
-    private mutating func decideWords(atEnd: Bool) -> StopReason? {
+    /// `atEnd`: the model stopped (`endOfText`) or ran out of tokens (`budget`); nil while it is still going.
+    private mutating func decideWords(atEnd: StopReason?) -> StopReason? {
         let newline = received.firstIndex(where: \.isNewline)
         let limit = newline ?? received.count
         let words = Self.words(in: received[..<limit])
         let wordOfCharacter = Self.wordIndexByCharacter(words, count: received.count)
 
         provisional = nil
-        if kept.isEmpty, extendsFinishedWord(words) { return .notShown }
+        if kept.isEmpty, extendsFinishedWord { return .notShown }
         var index = kept.count
         while index < words.count {
             var word = words[index]
             switch suffixMatch(at: word.start) {
             case .full: return .suffix
-            case .partial where !atEnd && newline == nil: return nil
+            case .partial where atEnd == nil && newline == nil: return nil
             default: break
             }
-            let complete = word.end < received.count || atEnd
+            // Only the end of the text finishes the last word: cut off by the token budget, it may be half a word.
+            let complete = word.end < received.count || atEnd == .endOfText
             guard complete else {
                 provisional = finishedLetters(of: word, index: index, words: words, wordOfCharacter: wordOfCharacter)
                 return nil
@@ -210,11 +213,9 @@ struct ContinuationFilter {
     /// After a word known to be finished (`CaretPosition.Kind.afterCompleteWord`), word 0 goes on from it with a letter
     /// or digit ("meeting" + "s", "follow" + "-up"): that is no new word, and nothing is shown. Punctuation alone
     /// ("meeting" + ",") is fine. Decided as soon as the first letter or digit comes in.
-    private func extendsFinishedWord(_ words: [Word]) -> Bool {
-        guard let policy, policy.position.kind == .afterCompleteWord, let first = received.first, !first.isWhitespace else {
-            return false
-        }
-        return received[..<(words.first?.end ?? received.count)].contains { $0.isLetter || $0.isNumber }
+    private var extendsFinishedWord: Bool {
+        guard let policy, policy.position.kind == .afterCompleteWord else { return false }
+        return TextRules.lengthensWord(received)
     }
 
     /// `endingAt`: leave out the word's tokens that start at or after this position (its trailing punctuation).
