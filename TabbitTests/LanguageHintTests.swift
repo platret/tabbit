@@ -58,6 +58,22 @@ final class LanguageHintTests: XCTestCase {
         detector.hint(for: field, context: context, spellingLanguages: { spelling })
     }
 
+    /// The text before the caret after each key of `message`.
+    private func keyByKey(_ message: String) -> [String] {
+        (1...message.count).map { String(message.prefix($0)) }
+    }
+
+    /// Asks the detector for each text, the language first and then, while there is none, the hint, and returns the
+    /// language the prompt header gets each time.
+    private func headerLanguages(_ texts: [String], detector: LanguageDetector? = nil, context: String?,
+                                 spelling: [String] = ["en", "de"]) -> [WritingLanguage?] {
+        let detector = detector ?? LanguageDetector()
+        return texts.map { text in
+            let language = detector.language(for: field(text))
+            return language ?? hint(detector, field(text), context: context, spelling: spelling)
+        }
+    }
+
     func testNothingToGoOnGivesNoHint() {
         let detector = LanguageDetector()
         XCTAssertNil(hint(detector, field("Ha")))
@@ -122,15 +138,114 @@ final class LanguageHintTests: XCTestCase {
         XCTAssertEqual(hint(detector, field("Je vo"), context: HintContexts.german, spelling: ["de"]), .french)
     }
 
-    func testNoHintOnceThereAreLettersEnoughToTell() {
+    func testAWindowTitleAloneDoesNotSettleTheHint() {
         let detector = LanguageDetector()
-        XCTAssertEqual(hint(detector, field("Hallo zusammen"), spelling: ["de"]), .german)
-        let longer = "Hallo zusammen, wie geht"
-        XCTAssertTrue(LanguageDetection.hasEnoughLetters(longer))
-        XCTAssertNil(hint(detector, field(longer), spelling: ["de"]), "from here on the detector alone counts, as before")
+        let titleOnly = ContextAssembler.assemble(appName: "Messages", windowTitle: "Anna", pageHost: nil, visibleText: nil)!
+        XCTAssertNil(hint(detector, field("Je"), context: titleOnly))
+        XCTAssertEqual(hint(detector, field("Je v"), context: HintContexts.french), .french, "the screen text came later")
+        XCTAssertEqual(hint(detector, field("Je vo"), context: HintContexts.german), .french, "and then it stays")
     }
 
-    func testAShorterTextIsDecidedAgain() {
+    /// The header gets the same language from the first key to the last: from the hint while the detector cannot tell,
+    /// then from the detector, which agrees.
+    func testAMessageKeepsItsLanguageKeyByKey() {
+        let messages = [
+            "Hallo zusammen, ich komme morgen etwas später, weil der Zug wieder Verspätung hat",
+            "Hi Team, das Meeting von morgen ist verschoben, bitte gebt mir bis Freitag kurz Feedback",
+            "Hoi zäme, chunnt öpper hüt znacht no mit go es Bier trinke am See",
+        ]
+        for message in messages {
+            XCTAssertEqual(headerLanguages(keyByKey(message), context: HintContexts.german),
+                           Array(repeating: .german, count: message.count), message)
+        }
+        let spelled = "Kannst du mir bitte noch kurz sagen, wann wir uns morgen treffen wollen"
+        XCTAssertEqual(headerLanguages(keyByKey(spelled), context: nil, spelling: ["de_CH"]),
+                       Array(repeating: .german, count: spelled.count), "the only spelling language")
+        let french = "Je voulais te dire que je ne pourrai pas venir demain soir"
+        XCTAssertEqual(headerLanguages(keyByKey(french), context: HintContexts.french),
+                       Array(repeating: .french, count: french.count))
+    }
+
+    /// The whole prompt header, as `PromptBuilder` writes it, from the first key to the last.
+    func testThePromptHeaderStaysPutKeyByKey() {
+        let detector = LanguageDetector()
+        let message = "Hallo zusammen, ich komme morgen etwas später, weil der Zug wieder Verspätung hat"
+        let headers = keyByKey(message).map { text in
+            var request = CompletionRequest(prefix: text, suffix: "", context: nil, vocabulary: [], maxWords: 4,
+                                            appName: "Messages", writerName: "")
+            request.language = detector.language(for: field(text))
+            request.languageHint = hint(detector, field(text), context: HintContexts.german)
+            request.swissSpelling = true
+            return PromptBuilder().header(for: request)
+        }
+        XCTAssertEqual(Set(headers).count, 1, "one header for the whole message")
+        XCTAssertTrue(headers[0].contains("Language: German. Continue in German."))
+        XCTAssertTrue(headers[0].contains(WritingLanguage.swissSpellingLine))
+    }
+
+    func testABackspaceKeepsTheLanguageKeyByKey() {
+        let typed = keyByKey("Hallo zusammen, ich bin gleich dsa")
+        let fixed = keyByKey("Hallo zusammen, ich bin gleich da, wartet bitte noch kurz auf mich")
+        let texts = typed + [String(typed.last!.dropLast()), String(typed.last!.dropLast(2))] + fixed.dropFirst(32)
+        XCTAssertEqual(headerLanguages(texts, context: HintContexts.german), Array(repeating: .german, count: texts.count))
+        // Back below the letters it takes to tell: the language the detector found stays.
+        let detector = LanguageDetector()
+        let back = keyByKey("Hallo zusammen, ich bin gleich da") + ["Hallo zusammen, ich", "Hallo zusammen, ic"]
+        XCTAssertEqual(headerLanguages(back, detector: detector, context: HintContexts.french).suffix(3), [.german, .german, .german])
+    }
+
+    /// While the detector is unsure, the hint stays; once it is sure, its language takes over.
+    func testTheHintStaysUntilTheDetectorIsSure() {
+        var answer: WritingLanguage?
+        let detector = LanguageDetector(answering: { _ in answer })
+        let unsure = "Pizza Pasta Hotel Taxi Bar Kino Wein"
+        XCTAssertEqual(headerLanguages(keyByKey(unsure), detector: detector, context: nil, spelling: ["de"]),
+                       Array(repeating: .german, count: unsure.count))
+        answer = .french
+        let sure = unsure + " und Brot dazu, bitte"
+        XCTAssertEqual(detector.language(for: field(sure)), .french)
+        XCTAssertNil(hint(detector, field(sure), spelling: ["de"]), "the detector's language counts")
+        // Back below the letters it takes to tell: the language the detector found is the hint now.
+        XCTAssertEqual(headerLanguages(["Pizza Pasta"], detector: detector, context: nil, spelling: ["de"]), [.french])
+    }
+
+    func testAFieldFirstSeenWithLettersEnoughGetsNoHint() {
+        let detector = LanguageDetector(answering: { _ in nil })
+        XCTAssertNil(hint(detector, field("Pizza Pasta Hotel Taxi Bar Kino"), context: HintContexts.german, spelling: ["de"]))
+        XCTAssertNil(hint(detector, field("Pizza Pasta"), context: HintContexts.german, spelling: ["de"]), "as before")
+    }
+
+    /// Sure the text is in a language Tabbit does not know: the hint ends, in the field and for the app's next message.
+    func testAnotherLanguageEndsTheHint() {
+        let detector = LanguageDetector()
+        XCTAssertEqual(detector.language(for: field(LanguageSamples.german, pid: 777)), .german)
+        let portuguese = "Obrigado pela mensagem, eu queria saber se amanhã dá para falar"
+        let seen = headerLanguages(keyByKey(portuguese), detector: detector, context: nil)
+        XCTAssertEqual(seen.first, .german, "the app's language, until the detector can tell")
+        let rest = seen.drop { $0 == .german }
+        XCTAssertFalse(rest.isEmpty)
+        XCTAssertTrue(rest.allSatisfy { $0 == nil }, "no language line from then on")
+        XCTAssertNil(hint(detector, field("Obrigado pela")), "nor once the text gets shorter")
+        XCTAssertNil(hint(detector, field("Ol")), "nor in the next message")
+    }
+
+    func testABackspaceKeepsTheHint() {
+        let detector = LanguageDetector()
+        var looks = 0
+        func look(_ before: String, context: String) -> WritingLanguage? {
+            detector.hint(for: field(before), context: context, spellingLanguages: { looks += 1; return ["de"] })
+        }
+        XCTAssertEqual(look("Je v", context: HintContexts.french), .french)
+        XCTAssertEqual(look("Je vo", context: HintContexts.german), .french)
+        // A typo fixed while a German message comes in on screen: still the same message.
+        XCTAssertEqual(look("Je v", context: HintContexts.german), .french)
+        XCTAssertEqual(look("Je ", context: HintContexts.german), .french)
+        XCTAssertEqual(looks, 0)
+        // Emptied down to one word: a new start.
+        XCTAssertEqual(look("J", context: HintContexts.german), .german)
+    }
+
+    func testAClearedFieldIsDecidedAgain() {
         let detector = LanguageDetector()
         XCTAssertEqual(hint(detector, field("Ha"), context: HintContexts.german), .german)
         // The first message turns out French, and is sent; the next one starts in the same field.
@@ -148,7 +263,7 @@ final class LanguageHintTests: XCTestCase {
     }
 
     func testOnlyAFewAppsAreRemembered() {
-        let detector = LanguageDetector { _ in .german }
+        let detector = LanguageDetector(answering: { _ in .german })
         let count = LanguageDetector.rememberedPlaces
         for index in 0...count {
             XCTAssertEqual(detector.language(for: field(LanguageSamples.german, app: "app.\(index)", pid: pid_t(1000 + index))),
@@ -182,12 +297,6 @@ final class LanguageHintPromptTests: XCTestCase {
         XCTAssertEqual(header(request(hint: .english)), header(request(hint: nil)), "English adds nothing")
         XCTAssertTrue(header(request(hint: .german, swiss: true)).contains(WritingLanguage.swissSpellingLine))
         XCTAssertFalse(header(request(hint: .french, swiss: true)).contains(WritingLanguage.swissSpellingLine))
-    }
-
-    func testTheHeaderStaysWhenTheDetectorAgrees() {
-        let hinted = request(prefix: "Hallo zusammen", hint: .german, swiss: true)
-        let detected = request(prefix: "Hallo zusammen, ich wollte nur sagen", language: .german, hint: nil, swiss: true)
-        XCTAssertEqual(header(hinted), header(detected))
     }
 
     func testTheDetectedLanguageWins() {
@@ -241,6 +350,24 @@ final class EngineLanguageHintTests: XCTestCase {
         let header = PromptBuilder().header(for: request)
         XCTAssertTrue(header.contains(germanLine))
         XCTAssertTrue(header.contains(WritingLanguage.swissSpellingLine))
+    }
+
+    /// Typed key by key into the engine: every request's header has the language line, from the first letter on.
+    func testEveryRequestOfAMessageHasTheLanguageLine() async {
+        let h = EngineHarness(replies: [], context: FakeContextProvider(reply: HintContexts.german))
+        h.preferences.fixTypos = false
+        let message = "Hallo zusammen, ich komme morgen etwas später, weil der Zug wieder Verspätung hat"
+        var asked = 0
+        for character in message {
+            h.type(String(character))
+            let prefix = h.focus.before
+            guard RequestGate.modelRejection(prefix: prefix) == nil else { continue }
+            await h.waitUntil("asked for \(prefix)") { h.backend.requests.last?.prefix == prefix }
+            guard let request = h.backend.requests.last, request.prefix == prefix else { return }
+            XCTAssertTrue(PromptBuilder().header(for: request).contains(germanLine), prefix)
+            asked += 1
+        }
+        XCTAssertGreaterThan(asked, message.count / 2)
     }
 
     func testNoHintWithoutAnythingToGoOn() async {

@@ -74,8 +74,7 @@ struct PromptBuilder {
         if let tone = request.writingStyle.promptLine { lines.append(tone) }
 
         // The language being written and its spelling: fixed per field once detected, so the cached header stays put.
-        // Before there are letters enough to tell, the hint gives the same lines, so the header does not change when
-        // the detector agrees.
+        // Until the detector can tell, the hint gives the same lines, so the header does not change when it agrees.
         let language = request.language ?? request.languageHint
         if let line = language?.promptLine { lines.append(line) }
         if request.swissSpelling, language == .german { lines.append(WritingLanguage.swissSpellingLine) }

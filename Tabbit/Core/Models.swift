@@ -225,8 +225,8 @@ struct CompletionRequest {
     var phrases: [String] = []
     /// The language detected before the caret (`LanguageDetector`); nil or English adds nothing to the prompt.
     var language: WritingLanguage? = nil
-    /// The likely language while there are too few letters to detect one (`LanguageDetector.hint`). Only the prompt
-    /// header reads it, and only when `language` is nil: the content rules and word checks go by `language` alone.
+    /// The likely language while the detector cannot tell one yet (`LanguageDetector.hint`). Only the prompt header
+    /// reads it, and only when `language` is nil: the content rules and word checks go by `language` alone.
     var languageHint: WritingLanguage? = nil
     /// Swiss spelling is on: German is written with ss, never ß.
     var swissSpelling = false

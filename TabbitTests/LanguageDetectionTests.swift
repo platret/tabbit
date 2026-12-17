@@ -10,6 +10,18 @@ enum LanguageSamples {
     static let spanish = "Solo quería decirte que mañana no puedo ir porque todavía tengo que trabajar en la oficina."
 }
 
+extension LanguageDetector {
+    /// A detector whose recognizer answers `detect` whenever it is asked; with too few letters it still finds nothing,
+    /// as the real one.
+    convenience init(answering detect: @escaping (String) -> WritingLanguage?) {
+        self.init(find: { text in
+            let language = detect(text)
+            guard LanguageDetection.hasEnoughLetters(text) else { return .tooFewLetters }
+            return language.map(LanguageDetection.Finding.language) ?? .unsure
+        })
+    }
+}
+
 final class LanguageDetectionTests: XCTestCase {
     func testTellsLongSentencesApart() {
         XCTAssertEqual(LanguageDetection.detect(LanguageSamples.german), .german)
@@ -74,6 +86,16 @@ final class LanguageDetectionTests: XCTestCase {
         XCTAssertNil(LanguageDetection.detect(catalan), "not Spanish")
     }
 
+    /// Why no language: too few letters, or sure of a language Tabbit does not know (the hint goes by the difference).
+    func testFindsWhyThereIsNoLanguage() {
+        XCTAssertEqual(LanguageDetection.find("Hallo zusammen"), .tooFewLetters)
+        XCTAssertEqual(LanguageDetection.find(LanguageSamples.german), .language(.german))
+        XCTAssertEqual(LanguageDetection.find("Obrigado pela mensagem, eu queria saber se você pode me ajudar amanhã."),
+                       .otherLanguage)
+        XCTAssertEqual(LanguageDetection.find("Ik wilde je even laten weten dat ik morgen helaas niet kan komen."),
+                       .otherLanguage)
+    }
+
     func testThresholds() {
         XCTAssertEqual(LanguageDetection.sampleLength, 500)
         XCTAssertEqual(LanguageDetection.minimumLetters, 20)
@@ -100,10 +122,10 @@ final class LanguageDetectorCacheTests: XCTestCase {
     override func setUp() async throws {
         calls = []
         answer = nil
-        detector = LanguageDetector { [unowned self] text in
+        detector = LanguageDetector(answering: { [unowned self] text in
             calls.append(text)
             return answer
-        }
+        })
     }
 
     private func field(_ before: String, pid: pid_t = 4242, element: AXUIElement? = nil) -> FieldSnapshot {
@@ -128,13 +150,25 @@ final class LanguageDetectorCacheTests: XCTestCase {
         XCTAssertEqual(detector.language(for: field(LanguageSamples.french + " " + LanguageSamples.english)), .french)
     }
 
-    func testUndecidedLooksAgainOnlyAfterTwentyMoreCharacters() {
+    func testTooFewLettersLookAgainAsSoonAsThereAreEnough() {
         XCTAssertNil(detector.language(for: field("Hallo")))
         XCTAssertEqual(calls.count, 1)
-        XCTAssertNil(detector.language(for: field("Hallo" + String(repeating: "x", count: 19))))
+        XCTAssertNil(detector.language(for: field("Hallo zusammen, ich")))
+        XCTAssertEqual(calls.count, 1, "16 letters are still too few")
+        answer = .german
+        // The 20th letter, only 19 characters after the first look.
+        XCTAssertEqual(detector.language(for: field("Hallo zusammen, ich komm")), .german)
+        XCTAssertEqual(calls.count, 2)
+    }
+
+    func testUnsureLooksAgainOnlyAfterTwentyMoreCharacters() {
+        let unsure = String(repeating: "x", count: 25)
+        XCTAssertNil(detector.language(for: field(unsure)))
+        XCTAssertEqual(calls.count, 1)
+        XCTAssertNil(detector.language(for: field(unsure + String(repeating: "x", count: 19))))
         XCTAssertEqual(calls.count, 1, "19 more characters are not enough")
         answer = .german
-        XCTAssertEqual(detector.language(for: field("Hallo" + String(repeating: "x", count: 20))), .german)
+        XCTAssertEqual(detector.language(for: field(unsure + String(repeating: "x", count: 20))), .german)
         XCTAssertEqual(calls.count, 2)
     }
 

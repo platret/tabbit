@@ -11,45 +11,70 @@ enum LanguageDetection {
     /// How sure the recognizer has to be.
     static let minimumConfidence = 0.80
 
+    /// What a look at a text found.
+    enum Finding: Equatable {
+        /// Fewer than `minimumLetters` letters: too few to tell.
+        case tooFewLetters
+        /// Letters enough, but the recognizer is not sure of any one language.
+        case unsure
+        /// Sure the text is in a language Tabbit does not know (Portuguese, Dutch, …).
+        case otherLanguage
+        case language(WritingLanguage)
+
+        var language: WritingLanguage? {
+            if case .language(let language) = self { return language }
+            return nil
+        }
+    }
+
     /// The language of the last `sampleLength` characters of `text`, or nil when there is too little text, the
     /// recognizer is not sure enough, or the text is in a language Tabbit does not know (Portuguese, Dutch, …).
     static func detect(_ text: String) -> WritingLanguage? {
+        find(text).language
+    }
+
+    /// What `detect` sees in `text`, and when it is no language, why not.
+    static func find(_ text: String) -> Finding {
         recognize(String(text.suffix(sampleLength)))
     }
 
     /// The language of a selection as a whole, with the same rules as `detect`. Not just its end: an English mail
     /// that ends in a German disclaimer is still English.
     static func detect(selection: String) -> WritingLanguage? {
-        recognize(selection)
+        recognize(selection).language
     }
 
     /// The user's only writing language: every one of their spelling languages (System Settings) is the same one of
     /// Tabbit's, e.g. ["de_CH"] or ["de", "de_CH"]. nil when there are none, several, or one Tabbit does not know.
+    /// So only when a spelling language was picked by hand: with the default, "Automatic by Language", macOS lists
+    /// every spelling language it has.
     static func onlyLanguage(of spellingLanguages: [String]) -> WritingLanguage? {
         let bases = Set(spellingLanguages.map(SpellingLanguage.base(of:)))
         guard bases.count == 1, let base = bases.first else { return nil }
         return WritingLanguage(rawValue: base)
     }
 
-    private static func recognize(_ sample: String) -> WritingLanguage? {
-        guard hasEnoughLetters(sample) else { return nil }
+    private static func recognize(_ sample: String) -> Finding {
+        guard hasEnoughLetters(sample) else { return .tooFewLetters }
         // First among all the languages the recognizer knows: held to Tabbit's five only, it would call Portuguese
         // Spanish and Dutch German, and be sure of it.
         let open = NLLanguageRecognizer()
         open.processString(sample)
-        guard let dominant = open.dominantLanguage, let language = WritingLanguage(rawValue: dominant.rawValue) else {
-            return nil
+        guard let dominant = open.dominantLanguage, dominant != .undetermined else { return .unsure }
+        guard let language = WritingLanguage(rawValue: dominant.rawValue) else {
+            let confidence = open.languageHypotheses(withMaximum: 1)[dominant] ?? 0
+            return confidence >= minimumConfidence ? .otherLanguage : .unsure
         }
         let recognizer = NLLanguageRecognizer()
         recognizer.languageConstraints = WritingLanguage.allCases.map { NLLanguage(rawValue: $0.rawValue) }
         recognizer.processString(sample)
         guard let best = recognizer.languageHypotheses(withMaximum: 2).max(by: { $0.value < $1.value }),
-              best.key == dominant, best.value >= minimumConfidence else { return nil }
-        return language
+              best.key == dominant, best.value >= minimumConfidence else { return .unsure }
+        return .language(language)
     }
 
     /// At least `minimumLetters` letters: enough to tell the language.
-    static func hasEnoughLetters(_ sample: String) -> Bool {
+    static func hasEnoughLetters<Sample: StringProtocol>(_ sample: Sample) -> Bool {
         var letters = 0
         for character in sample where character.isLetter {
             letters += 1
@@ -64,7 +89,7 @@ enum LanguageDetection {
 /// text; for the hint, also the last language of each app (or site) this session, in memory only.
 @MainActor
 final class LanguageDetector {
-    /// While the language is not known yet, the text has to grow this much before it is looked at again.
+    /// While the recognizer is not sure, the text has to grow this much before it is looked at again.
     static let recheckGrowth = 20
     /// How many apps and sites keep their last language for the hint.
     static let rememberedPlaces = 32
@@ -90,16 +115,16 @@ final class LanguageDetector {
         var field: Field
         /// The length of the text before the caret when the language was decided (or last looked for).
         var length: Int
-        /// nil while undecided.
-        var language: WritingLanguage?
+        var finding: LanguageDetection.Finding
     }
 
     private struct FieldHint {
         var field: Field
-        /// The length of the text before the caret at the last look.
+        /// The length of the text before the caret at the last request.
         var length: Int
         var language: WritingLanguage?
-        /// Kept for the field from now on: the app's last language answered, or the screen context was in.
+        /// Kept for the field from now on: the app's last language answered, the screen said enough to tell, or the
+        /// detector found the language.
         var isSettled: Bool
     }
 
@@ -116,63 +141,107 @@ final class LanguageDetector {
 
     private var current: FieldLanguage?
     private var currentHint: FieldHint?
-    /// The language last detected in each app or site this session, newest last.
+    /// The language last detected in each app or site this session, newest last. None where the last text was in a
+    /// language Tabbit does not know.
     private var lastLanguages: [(place: Place, language: WritingLanguage)] = []
-    private let detect: (String) -> WritingLanguage?
+    private let find: (String) -> LanguageDetection.Finding
 
-    init(detect: @escaping (String) -> WritingLanguage? = LanguageDetection.detect(_:)) {
-        self.detect = detect
+    init(find: @escaping (String) -> LanguageDetection.Finding = LanguageDetection.find(_:)) {
+        self.find = find
     }
 
     /// The language written in `field`, or nil while it cannot be told.
     func language(for field: FieldSnapshot) -> WritingLanguage? {
-        let length = field.textBeforeCaret.count
-        if let known = current, known.field.matches(field), length >= known.length {
-            if let language = known.language { return language }
-            if length - known.length < Self.recheckGrowth { return nil }
-        }
-        // Another field, a field whose text got shorter than before (a message sent, the text cleared), or
-        // enough new text to try again.
-        let language = detect(field.textBeforeCaret)
-        current = FieldLanguage(field: Field(field), length: length, language: language)
-        if let language { remember(language, at: Place(field)) }
-        return language
+        finding(for: field, length: field.textBeforeCaret.count).language
     }
 
-    /// A stand-in for the prompt header while the field has too few letters to tell its language
-    /// (`LanguageDetection.minimumLetters`): the language last detected in this app (in a browser, on this site)
-    /// this session, else the language of the screen context, else the user's only spelling language. nil once there
-    /// are enough letters: from then on only `language(for:)` counts, as before. Never for the content rules or the
-    /// word checks, which wait for the real language.
+    /// A stand-in for the prompt header while the detector cannot tell the field's language yet: the language last
+    /// detected in this app (in a browser, on this site) this session, else the language of the screen context, else
+    /// the user's only spelling language. Never for the content rules or the word checks, which wait for the real
+    /// language.
     ///
-    /// Decided once per field, so the header stays put while the user types. Decided again in another field and when
-    /// the text gets shorter (a message sent, the text cleared). Until the app's last language answered or the context
-    /// was in, it is looked for on each request: context that arrives late changes the header anyway.
+    /// Decided while the field has too few letters to tell (`LanguageDetection.minimumLetters`), and then kept until
+    /// the detector is sure: of a language, which takes over (nil here, `language(for:)` has it), or of one Tabbit
+    /// does not know, which ends the hint. So the header stays put while the user types, also while the detector is
+    /// still unsure. A field first seen with letters enough gets no hint, as before. Decided again in another field
+    /// and once the field was cleared (a message sent); a backspace keeps it. Until the app's last language answered
+    /// or the screen said enough to tell, it is looked for on each request: screen text that arrives late changes
+    /// the header once more.
     func hint(for field: FieldSnapshot, context: String?, spellingLanguages: () -> [String]) -> WritingLanguage? {
         let length = field.textBeforeCaret.count
-        let enoughLetters = LanguageDetection.hasEnoughLetters(field.textBeforeCaret)
-        if var known = currentHint, known.field.matches(field), length >= known.length, known.isSettled {
-            known.length = length
-            currentHint = known
-            return enoughLetters ? nil : known.language
+        let finding = finding(for: field, length: length)
+        var known = currentHint.flatMap { hint -> FieldHint? in
+            let cleared = Self.wasCleared(field.textBeforeCaret, length: length, since: hint.length)
+            return hint.field.matches(field) && !cleared ? hint : nil
         }
-        guard !enoughLetters else {
-            currentHint = FieldHint(field: Field(field), length: length, language: nil, isSettled: false)
+        known?.length = length
+        switch finding {
+        case .language, .otherLanguage:
+            // The detector is sure, and its answer is already the field's hint (`finding(for:)`).
+            if let known { currentHint = known }
             return nil
+        case .unsure:
+            currentHint = known ?? FieldHint(field: Field(field), length: length, language: nil, isSettled: true)
+            return known?.language
+        case .tooFewLetters:
+            if let known, known.isSettled {
+                currentHint = known
+                return known.language
+            }
+            let remembered = lastLanguage(at: Place(field))
+            // A window title alone says too little to tell: the screen text may still come with a later request.
+            let screen = context.map { find(ContextAssembler.writtenText(of: $0)) }
+            let language = remembered ?? screen?.language ?? LanguageDetection.onlyLanguage(of: spellingLanguages())
+            currentHint = FieldHint(field: Field(field), length: length, language: language,
+                                    isSettled: remembered != nil || (screen.map { $0 != .tooFewLetters } ?? false))
+            return language
         }
-        let remembered = lastLanguage(at: Place(field))
-        let language = remembered
-            ?? context.flatMap { detect(ContextAssembler.writtenText(of: $0)) }
-            ?? LanguageDetection.onlyLanguage(of: spellingLanguages())
-        currentHint = FieldHint(field: Field(field), length: length, language: language,
-                                isSettled: remembered != nil || context != nil)
-        return language
     }
 
     /// Starts over, e.g. when the caret may have moved to another field. The apps' last languages stay.
     func forget() {
         current = nil
         currentHint = nil
+    }
+
+    /// The field's language as last looked for, looked for again in another field, when the text got shorter than
+    /// when it was decided (a message sent, the text cleared), as soon as there are letters enough to tell, and while
+    /// the recognizer is not sure, each time the text has grown by `recheckGrowth`.
+    private func finding(for field: FieldSnapshot, length: Int) -> LanguageDetection.Finding {
+        let text = field.textBeforeCaret
+        if let known = current, known.field.matches(field), length >= known.length {
+            switch known.finding {
+            case .language:
+                return known.finding
+            case .tooFewLetters:
+                let sample = text.suffix(LanguageDetection.sampleLength)
+                if !LanguageDetection.hasEnoughLetters(sample) { return known.finding }
+            case .unsure, .otherLanguage:
+                if length - known.length < Self.recheckGrowth { return known.finding }
+            }
+        }
+        let finding = find(text)
+        current = FieldLanguage(field: Field(field), length: length, finding: finding)
+        // Once the detector is sure, the field's hint is what it found, should the text get too short to tell again:
+        // the language, or no line for one Tabbit does not know. Then the app's earlier language is no hint for the
+        // next message either.
+        switch finding {
+        case .language(let language):
+            remember(language, at: Place(field))
+            currentHint = FieldHint(field: Field(field), length: length, language: language, isSettled: true)
+        case .otherLanguage:
+            lastLanguages.removeAll { $0.place == Place(field) }
+            currentHint = FieldHint(field: Field(field), length: length, language: nil, isSettled: true)
+        case .tooFewLetters, .unsure:
+            break
+        }
+        return finding
+    }
+
+    /// The field was cleared, as after a message was sent: its text got shorter than at the last request and is one
+    /// word at most. A backspace in a sentence is no new message.
+    private static func wasCleared(_ text: String, length: Int, since lastLength: Int) -> Bool {
+        length < lastLength && !text.contains(where: \.isWhitespace)
     }
 
     private func lastLanguage(at place: Place) -> WritingLanguage? {
