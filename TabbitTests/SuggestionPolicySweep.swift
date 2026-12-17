@@ -151,7 +151,7 @@ enum PolicySweep {
         ]
         let guardAxes: [(String, SuggestionGuard.Rules)] = [
             ("markup", .markup), ("emoji", .emoji), ("specifics", .specifics), ("unknownNames", .unknownNames),
-            ("repetition", .repetition), ("contextCopy", .contextCopy),
+            ("repetition", .repetition), ("contextCopy", .contextCopy), ("namesInLists", .namesInLists),
         ]
         func parse(_ spec: String) -> Setting {
             var setting = Setting(thresholds: .default)

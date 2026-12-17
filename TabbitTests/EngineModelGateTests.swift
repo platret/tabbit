@@ -212,6 +212,18 @@ final class EngineWordCheckTests: XCTestCase {
         XCTAssertEqual(getting, " getting", "a function word is never joined")
     }
 
+    /// "not", "its" or "par" leave a cut suggestion hanging, but they are no short function words: a chat reply is
+    /// still joined to them.
+    func testTheLongerDanglingWordsAreStillJoined() async {
+        let nothing = harness([" hing", " to", " worry"], known: ["not", "nothing"], chat: true)
+        let joined = await shown(nothing, typing: "There is not")
+        XCTAssertEqual(joined, "hing")
+
+        let itself = harness([" elf"], known: ["its", "itself", "elf"], chat: true)
+        let guessed = await shown(itself, typing: "The app fixes its")
+        XCTAssertNil(guessed, "\"itself\" or \"its elf\": two readings, so nothing")
+    }
+
     func testTheBuiltInModelAndLocalServersAreNotJoined() async {
         for kind in [ProviderKind.llama, .ollama, .lmStudio] {
             let h = harness([" day"], known: ["every", "everyday", "day"])

@@ -80,8 +80,12 @@ struct SuggestionPolicy {
         var afterSpace: Float = 0.65
         var afterClause: Float = 0.80
         var sentenceStart: Float = 0.90
-        /// Added to the first-word threshold when text follows the caret on the same line.
+        /// Added to the first-word threshold when text follows the caret on the same line: what is put in there has
+        /// to fit the text on both sides, so it has to be surer.
         var midLineExtra: Float = 0.15
+        /// The highest the mid-line extra raises a threshold. After a finished word and at a sentence start (0.90) the
+        /// sum would be 1.05, which no score reaches; mid-line, only a near-certain first word shows there.
+        var midLineCeiling: Float = 0.97
         /// Word k ≥ 2: its own score, the running product over all tokens so far, its weakest token and its first
         /// token's margin must all reach these.
         var nextWord: Float = 0.85
@@ -168,7 +172,10 @@ struct SuggestionPolicy {
 
     func firstWordThreshold(startsNewWord: Bool) -> Float {
         let kind: CaretPosition.Kind = position.kind == .midWord && startsNewWord ? .afterWord : position.kind
-        return thresholds.showThreshold(kind) + (position.midLine ? thresholds.midLineExtra : 0)
+        let threshold = thresholds.showThreshold(kind)
+        guard position.midLine else { return threshold }
+        // Mid-line asks for more, up to the ceiling; a threshold already above the ceiling stays as it is.
+        return max(threshold, min(threshold + thresholds.midLineExtra, thresholds.midLineCeiling))
     }
 
     /// Whether the word may be shown, as far as the model's confidence goes.
@@ -201,15 +208,50 @@ struct SuggestionPolicy {
         "le", "la", "les", "de", "du", "des", "et", "à", "au", "aux", "pour", "avec", "un", "une", "en", "sur", "dans",
         "mais", "que",
     ]
+    static let danglingItalian: Set<String> = [
+        "il", "lo", "la", "i", "gli", "le", "un", "una", "di", "del", "della", "dello", "dei", "degli", "delle", "a",
+        "al", "alla", "allo", "ai", "agli", "alle", "da", "dal", "dalla", "in", "nel", "nella", "sul", "sulla", "per",
+        "con", "tra", "fra", "e", "o", "ma", "che", "se", "non", "ogni",
+    ]
+    static let danglingSpanish: Set<String> = [
+        "el", "la", "los", "las", "lo", "le", "se", "un", "una", "unos", "unas", "de", "del", "a", "al", "en", "para",
+        "por", "con", "sin", "hasta", "desde", "hacia", "y", "e", "o", "u", "pero", "que", "porque", "mi", "mis",
+        "tus", "su", "sus", "muy", "cada",
+    ]
+    /// More words a cut suggestion should not end on ("the steps were not", "the fifth day of each", "Je te réponds
+    /// concernant"). Kept out of `shortFunctionWords`: many begin longer words ("not" + "ice", "par" + "fois").
+    static let moreDanglingEnglish: Set<String> = [
+        "not", "each", "every", "its", "their", "very", "were", "per", "via", "until", "unless", "whether", "although",
+    ]
+    static let moreDanglingGerman: Set<String> = [
+        "zum", "zur", "vom", "beim", "ins", "oder", "jede", "jeden", "jedes", "einem", "während", "weil", "wenn", "ob",
+        "als", "sobald", "bevor", "nachdem", "obwohl",
+    ]
+    static let moreDanglingFrench: Set<String> = [
+        "concernant", "par", "chez", "vers", "sans", "selon", "ce", "cet", "cette", "ces", "mon", "ma", "mes", "ta",
+        "tes", "sa", "ses", "notre", "votre", "nos", "vos", "ou", "chaque", "très", "lorsque", "puisque", "parce",
+    ]
+
+    /// English, German and French short function words: a chat reply is never glued to one of them ("for" +
+    /// "getting", `CompletionEngine`).
+    static let shortFunctionWords = danglingEnglish.union(danglingGerman).union(danglingFrench)
+
+    private static let danglingByLanguage: [WritingLanguage: Set<String>] = [
+        .english: danglingEnglish.union(moreDanglingEnglish),
+        .german: danglingGerman.union(moreDanglingGerman),
+        .french: danglingFrench.union(moreDanglingFrench),
+        .italian: danglingItalian,
+        .spanish: danglingSpanish,
+    ]
+    /// While the language is unknown: English, German and French. The Italian and Spanish lists wait for the language,
+    /// because many of their words end a phrase in German or Swiss German ("bin gleich da", "frög mi", "ich gseh di").
+    private static let danglingUnknownLanguage = danglingByLanguage[.english, default: []]
+        .union(danglingByLanguage[.german, default: []])
+        .union(danglingByLanguage[.french, default: []])
 
     static func danglingWords(for language: WritingLanguage?) -> Set<String> {
-        switch language {
-        case .english: return danglingEnglish
-        case .german: return danglingGerman
-        case .french: return danglingFrench
-        case .italian, .spanish: return danglingEnglish
-        case nil: return danglingEnglish.union(danglingGerman).union(danglingFrench)
-        }
+        guard let language else { return danglingUnknownLanguage }
+        return danglingByLanguage[language, default: []]
     }
 }
 
@@ -221,7 +263,8 @@ struct SuggestionGuard {
         /// Brackets, markdown, links, "KEYWORDS:" style labels, "Your Name".
         static let markup = Rules(rawValue: 1 << 0)
         static let emoji = Rules(rawValue: 1 << 1)
-        /// Numbers, weekdays, months and times that appear nowhere in the typed text or the context.
+        /// Numbers (in digits or spelled out, "quatre", "fifth"), weekdays, months and times that appear nowhere in the
+        /// typed text or the context.
         static let specifics = Rules(rawValue: 1 << 2)
         /// Capitalised words mid-sentence that are no known name (English, French or undetected text only).
         static let unknownNames = Rules(rawValue: 1 << 3)
@@ -233,15 +276,21 @@ struct SuggestionGuard {
         static let writerName = Rules(rawValue: 1 << 6)
         /// Letters outside the alphabets of the supported languages ("zięki") that the writer has not used.
         static let foreignLetters = Rules(rawValue: 1 << 7)
+        /// The narrow form of `unknownNames`: in a list or notes (`readsAsList`), a capitalised word right after
+        /// "for", "with" or "to" ("pour", "avec", "à") that is no known name ("Buy a present for Sarah"). English,
+        /// French or undetected text only.
+        static let namesInLists = Rules(rawValue: 1 << 8)
 
-        static let all: Rules = [.markup, .emoji, .specifics, .unknownNames, .repetition, .contextCopy, .writerName, .foreignLetters]
+        static let all: Rules = [.markup, .emoji, .specifics, .unknownNames, .repetition, .contextCopy, .writerName, .foreignLetters,
+                                 .namesInLists]
         /// What the app uses. `unknownNames` cut too many real words (job titles, "Hello", the writer's own name
         /// when none is set) for the made-up names it caught; the confidence rules already stop most of those.
-        static let standard: Rules = [.markup, .emoji, .specifics, .repetition, .contextCopy, .writerName, .foreignLetters]
+        static let standard: Rules = [.markup, .emoji, .specifics, .repetition, .contextCopy, .writerName, .foreignLetters,
+                                      .namesInLists]
     }
 
     enum Rule: String, Codable, Sendable {
-        case markup, emoji, specifics, unknownName, repetition, contextCopy, writerName, foreignLetters
+        case markup, emoji, specifics, unknownName, repetition, contextCopy, writerName, foreignLetters, nameInList
     }
 
     struct Stop: Equatable {
@@ -273,6 +322,13 @@ struct SuggestionGuard {
     private let prefixGrams: Set<String>
     private let prefixGrams3: Set<String>
     private let checksNames: Bool
+    /// The typed text reads as a list or notes (`readsAsList`).
+    private let typesList: Bool
+    /// Spelled-out numbers and ordinals of the text's language (`numberWords(for:)`).
+    private let numberWords: Set<String>
+    /// Months that are ordinary words elsewhere ("mayo" in English, "mai" in Italian) but months in this text's
+    /// language, where they count in lower case too.
+    private let monthsInAnyCase: Set<String>
     /// The last word typed, when the caret is after it (not inside it).
     private let lastTypedWord: String?
     /// The same, as written ("Thanks," keeps its comma).
@@ -319,6 +375,9 @@ struct SuggestionGuard {
         prefixGrams = Self.fourGrams(typedWords)
         prefixGrams3 = Self.grams(Array(typedWords.suffix(40)), length: 3)
         checksNames = request.language == nil || request.language == .english || request.language == .french
+        typesList = Self.readsAsList(tail)
+        numberWords = Self.numberWords(for: request.language)
+        monthsInAnyCase = request.language.flatMap { Self.ambiguousMonths[$0] } ?? []
         let endsInWord = request.prefix.last.map(PromptBuilder.isWordCharacter) ?? false
         lastTypedWord = endsInWord ? nil : prefixWords.last
         lastTypedWordAsWritten = endsInWord ? nil : tail.split(whereSeparator: \.isWhitespace).last.map(String.init)
@@ -355,6 +414,10 @@ struct SuggestionGuard {
         if rules.contains(.unknownNames), checksNames, !typedOn, !(index == 0 && startsSentence), !ownFact,
            isUnknownName(word, normalized: norm) {
             return Stop(rule: .unknownName, beforeWord: index)
+        }
+        if rules.contains(.namesInLists), checksNames, typesList, !typedOn, !ownFact,
+           isMadeUpNameInList(words, index: index, normalized: norm) {
+            return Stop(rule: .nameInList, beforeWord: index)
         }
         if rules.contains(.repetition) {
             if Self.isRepeatedUnit(whole), !ownFact, !knownWords.contains(wholeNorm) {
@@ -452,8 +515,10 @@ struct SuggestionGuard {
 
     private func isMadeUpSpecific(_ word: String, normalized norm: String) -> Bool {
         if Self.numbers(in: word).contains(where: { !evidenceNumbers.contains($0.text) }) { return true }
+        // A spelled-out number counts as written only as a whole word: "often" holds no "ten".
+        if numberWords.contains(norm), !knownWords.contains(norm) { return true }
         guard !norm.isEmpty, !evidence.contains(norm) else { return false }
-        if Self.calendarWords.contains(norm) { return true }
+        if Self.calendarWords.contains(norm) || monthsInAnyCase.contains(norm) { return true }
         // "May" and "March" are months only with a capital (and the ambiguous ones are left alone otherwise).
         if Self.capitalisedCalendarWords.contains(norm), word.first?.isUppercase == true { return true }
         let bare = word.trimmingCharacters(in: .punctuationCharacters)
@@ -491,6 +556,27 @@ struct SuggestionGuard {
         // "I", "I'm", "I'll", "I've", "I'd".
         if norm == "i" || norm.hasPrefix("i'") || norm.hasPrefix("i’") { return false }
         return !knownWords.contains(norm)
+    }
+
+    /// `words[index]` follows "for", "with" or "to" ("pour", "avec", "à") and reads as a first name: a capital and
+    /// then only small letters ("Sarah", "Sarah's"), unknown to the typed text, the screen and the learned terms.
+    /// Acronyms ("HR"), product-style names ("GitHub"), weekdays, months, holidays, languages and family words
+    /// ("Mom") are left alone.
+    private func isMadeUpNameInList(_ words: [String], index: Int, normalized norm: String) -> Bool {
+        // Word 0 that starts a new word goes after the last word typed, with or without a space ("for" + " Sarah").
+        let previous = index > 0 ? words[index - 1] : lastTypedWordAsWritten ?? typedToken
+        guard previous.last?.isLetter == true, Self.nameLeads.contains(Self.normalized(previous)) else {
+            return false
+        }
+        let word = words[index]
+        let letters = word.filter(\.isLetter)
+        guard word.first?.isLetter == true, letters.count >= 2, letters.first?.isUppercase == true,
+              letters.dropFirst().allSatisfy(\.isLowercase) else { return false }
+        let name = norm.hasSuffix("'s") ? String(norm.dropLast(2)) : norm
+        // "Lena's birthday" on screen knows "Lena".
+        if [name, norm, name + "'s"].contains(where: { knownWords.contains($0) }) { return false }
+        if Self.calendarWords.contains(name) || Self.capitalisedCalendarWords.contains(name) { return false }
+        return !Self.ordinaryCapitalisedWords.contains(name)
     }
 
     private func repetition(_ words: [String], index: Int, continuesTypedWord: Bool) -> Stop? {
@@ -537,9 +623,128 @@ struct SuggestionGuard {
         "januar", "februar", "märz", "juni", "juli", "oktober", "dezember",
         "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche",
         "janvier", "février", "avril", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+        "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "lunedi", "martedi", "mercoledi", "giovedi", "venerdi",
+        "sabato", "domenica",
+        "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
+        "dicembre",
+        "lunes", "martes", "miércoles", "miercoles", "jueves", "viernes", "sábado", "sabado", "domingo",
+        "enero", "febrero", "abril", "junio", "julio", "septiembre", "setiembre", "octubre", "noviembre", "diciembre",
         "o'clock", "uhr",
     ]
-    private static let capitalisedCalendarWords: Set<String> = ["may", "march", "mai", "mars"]
+    private static let capitalisedCalendarWords: Set<String> = ["may", "march", "mai", "mars", "mayo"]
+    /// In their own language these are months in any case ("en mai", "en mayo"); elsewhere only with a capital.
+    private static let ambiguousMonths: [WritingLanguage: Set<String>] = [.french: ["mai", "mars"], .spanish: ["mayo"]]
+
+    /// Spelled-out numbers and ordinals, by language. Left out: words that are just as often ordinary words, so a
+    /// made-up number could not be told from them: articles and pronouns ("un", "une", "ein", "eine", "eins", "one",
+    /// "uno"), "first" in every language, "second" where it is also an ordinary word ("a second", "secondo me",
+    /// "un segundo"), "third" and the like ("third party", "Dritte", "terzi", "tercero"), "neuf" (new), "sept"
+    /// ("Sept."), "cent" and "seize" (English words), "elf" and "acht" ("Acht geben"), "due", "sei" ("you are") and
+    /// "otto", "once", "quarto" and "cuarto" (a quarter, a room), and round numbers people use loosely ("a hundred
+    /// percent", "mille mercis").
+    private static let numberWordsEnglish: Set<String> = [
+        "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+        "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty",
+        "sixty", "seventy", "eighty", "ninety",
+        "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth",
+        "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth", "thirtieth",
+    ]
+    private static let numberWordsGerman: Set<String> = {
+        let cardinals: Set<String> = [
+            "zwei", "drei", "vier", "fünf", "sechs", "sieben", "neun", "zehn", "zwölf", "dreizehn", "vierzehn",
+            "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn", "zwanzig", "dreissig", "dreißig", "vierzig",
+            "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig",
+        ]
+        // "am fünften", "der zweite": every ending.
+        let ordinalStems = [
+            "zweit", "viert", "fünft", "sechst", "siebt", "neunt", "zehnt", "elft", "zwölft", "dreizehnt", "vierzehnt",
+            "fünfzehnt", "sechzehnt", "siebzehnt", "achtzehnt", "neunzehnt", "zwanzigst", "dreissigst", "dreißigst",
+        ]
+        return cardinals.union(ordinalStems.flatMap { stem in ["e", "en", "er", "es", "em"].map { stem + $0 } })
+    }()
+    private static let numberWordsFrench: Set<String> = [
+        "deux", "trois", "quatre", "cinq", "six", "huit", "dix", "onze", "douze", "treize", "quatorze", "quinze",
+        "seize", "vingt", "trente", "quarante", "cinquante", "soixante",
+        "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième",
+        "onzième", "douzième", "treizième", "quatorzième", "quinzième", "seizième", "vingtième", "trentième",
+    ]
+    private static let numberWordsItalian: Set<String> = [
+        "tre", "quattro", "cinque", "sette", "nove", "dieci", "undici", "dodici", "tredici", "quattordici", "quindici",
+        "sedici", "diciassette", "diciotto", "diciannove", "venti", "trenta", "quaranta", "cinquanta", "sessanta",
+        "settanta", "ottanta", "novanta",
+        "terzo", "terza", "quinto", "quinta", "sesto", "sesta", "settimo", "settima", "ottavo", "ottava", "nono", "nona",
+        "decimo", "decima",
+    ]
+    private static let numberWordsSpanish: Set<String> = [
+        "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "doce", "trece", "catorce", "quince",
+        "dieciséis", "dieciseis", "diecisiete", "dieciocho", "diecinueve", "veinte", "treinta", "cuarenta", "cincuenta",
+        "sesenta", "setenta", "ochenta", "noventa",
+        "quinto", "quinta", "sexto", "sexta", "séptimo", "séptima", "octavo", "octava", "noveno", "novena", "décimo",
+        "décima",
+    ]
+    /// While the language is unknown, every list but the words that are ordinary words in another of the languages:
+    /// "dos" (French: back), "tres" (French "très" typed without the accent), "ten" (Spanish: have), "quince" and
+    /// "seize" (English).
+    private static let numberWordsUnknownLanguage = numberWordsEnglish.union(numberWordsGerman).union(numberWordsFrench)
+        .union(numberWordsItalian).union(numberWordsSpanish).subtracting(["dos", "tres", "ten", "quince", "seize"])
+
+    static func numberWords(for language: WritingLanguage?) -> Set<String> {
+        switch language {
+        case .english: return numberWordsEnglish
+        case .german: return numberWordsGerman
+        case .french: return numberWordsFrench
+        case .italian: return numberWordsItalian
+        case .spanish: return numberWordsSpanish
+        case nil: return numberWordsUnknownLanguage
+        }
+    }
+
+    /// A name may follow these in a list ("Lunch with", "present for", "send to"; "avec", "pour", "à").
+    private static let nameLeads: Set<String> = ["for", "with", "to", "pour", "avec", "à"]
+    /// Capitalised after "for", "with" or "to", and no one's name.
+    private static let ordinaryCapitalisedWords: Set<String> = [
+        "mom", "mum", "mommy", "mummy", "dad", "daddy", "mama", "mamma", "papa", "grandma", "grandpa", "granny",
+        "grandad", "granddad", "nana", "maman", "mamie", "papi", "papy", "god",
+        "christmas", "xmas", "easter", "halloween", "thanksgiving", "noël", "noel", "pâques", "paques",
+        "english", "french", "german", "italian", "spanish", "swiss",
+    ]
+
+    private static let bullets: Set<Character> = ["-", "*", "•", "–", "·", "◦", "▪", "‣"]
+
+    /// The text reads as a list or notes, where a name has nothing to go on: the caret's line is a list item (`isListItem`),
+    /// or no line is longer than 60 characters and none ends a sentence (a to-do, an event title, notes without bullets).
+    static func readsAsList(_ text: String) -> Bool {
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        if let caretLine = lines.last, isListItem(caretLine) { return true }
+        return lines.allSatisfy { line in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.count <= 60 else { return false }
+            if let last = trimmed.last, CaretPosition.sentenceEnders.contains(last) { return false }
+            return !zip(trimmed, trimmed.dropFirst()).contains { CaretPosition.sentenceEnders.contains($0) && $1 == " " }
+        }
+    }
+
+    /// "- milk", "• milk", "* milk", "[ ] milk", "1. milk", "2) milk", "a) milk" (and "- [ ] milk", a bullet).
+    static func isListItem(_ line: Substring) -> Bool {
+        var item = line.drop(while: CaretPosition.isHorizontalSpace)
+        guard let first = item.first else { return false }
+        if bullets.contains(first) {
+            item = item.dropFirst()
+        } else if first == "[" {
+            guard item.count >= 3, item.dropFirst(2).first == "]" else { return false }
+            item = item.dropFirst(3)
+        } else {
+            let marker = item.prefix(while: \.isNumber)
+            if !marker.isEmpty, marker.count <= 3, let mark = item.dropFirst(marker.count).first, mark == "." || mark == ")" {
+                item = item.dropFirst(marker.count + 1)
+            } else if first.isLetter, item.dropFirst().first == ")" {
+                item = item.dropFirst(2)
+            } else {
+                return false
+            }
+        }
+        return item.first.map(CaretPosition.isHorizontalSpace) ?? false
+    }
 
     /// Lower-case letters of English, German, French, Italian and Spanish.
     static let latinLetters: Set<Character> = Set("abcdefghijklmnopqrstuvwxyzàáâäæçèéêëìíîïñòóôöœùúûüÿß")

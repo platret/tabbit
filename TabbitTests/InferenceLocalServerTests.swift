@@ -425,8 +425,8 @@ final class InferenceLocalServerTests: XCTestCase {
     // MARK: - Cancelling
 
     func testCancelStopsTheStreamAndNothingArrivesLate() async throws {
-        // Words are shown once the next one starts, so " three" stays held back.
-        let lines = [#"{"response":" one","done":false}"#, #"{"response":" two","done":false}"#, #"{"response":" three","done":false}"#]
+        // Words are shown once the next one starts, so " soon" stays held back.
+        let lines = [#"{"response":" you","done":false}"#, #"{"response":" all","done":false}"#, #"{"response":" soon","done":false}"#]
         let first = Data(lines.map { $0 + "\n" }.joined().utf8)
         let late = Data((#"{"response":" LATE","done":false}"# + "\n").utf8)
         let transport = StubLocalServerTransport(fallback: .init(chunks: [first], hang: true, lateChunks: [late]))
@@ -436,14 +436,14 @@ final class InferenceLocalServerTests: XCTestCase {
         var ended: Error?
         let consumer = Task {
             do {
-                for try await piece in backend.complete(Self.request("Count to", maxWords: 6)) { received.append(piece) }
+                for try await piece in backend.complete(Self.request("Talk to", maxWords: 6)) { received.append(piece) }
             } catch {
                 ended = error
             }
         }
         let deadline = Date().addingTimeInterval(2)
         while received.count < 2, Date() < deadline { try await Task.sleep(for: .milliseconds(2)) }
-        XCTAssertEqual(received, [" one", " two"])
+        XCTAssertEqual(received, [" you", " all"])
 
         backend.cancelAll()
         await consumer.value
@@ -452,7 +452,7 @@ final class InferenceLocalServerTests: XCTestCase {
 
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(transport.lateYields, 1, "the stub did try to send more")
-        XCTAssertEqual(received, [" one", " two"], "nothing arrives after the cancel")
+        XCTAssertEqual(received, [" you", " all"], "nothing arrives after the cancel")
     }
 
     func testANewRequestSupersedesTheOneInFlight() async throws {
