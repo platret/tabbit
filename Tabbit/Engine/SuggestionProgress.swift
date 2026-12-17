@@ -1,6 +1,7 @@
 /// How much of a completion the user has already typed or accepted.
 struct SuggestionProgress {
-    /// The full suggestion as shown when it appeared, grown while the model streams.
+    /// The full suggestion as shown when it appeared, grown while the model streams. Characters the user typed through
+    /// replace the ones shown (`consumeTyped`).
     private(set) var text: String
     private var consumedCount = 0
 
@@ -11,9 +12,33 @@ struct SuggestionProgress {
     var consumed: Substring { text.prefix(consumedCount) }
     var remaining: Substring { text.dropFirst(consumedCount) }
 
-    /// Consumes `typed` when the suggestion continues with exactly that text.
+    /// True when typing `typed` goes on through `remaining`. Curly and straight quotes and apostrophes count as the same
+    /// (`TextRules.normalized`), and so does letter case, unless the rest of that word in the suggestion has a capital:
+    /// "u" over "USA" would leave "uSA".
+    static func continues<S: StringProtocol>(_ remaining: S, with typed: String) -> Bool {
+        guard !typed.isEmpty else { return false }
+        var index = remaining.startIndex
+        var caseDiffers = false
+        for character in typed {
+            guard index < remaining.endIndex else { return false }
+            let shown = remaining[index]
+            if shown != character {
+                guard TextRules.folded(shown) == TextRules.folded(character) else { return false }
+                if TextRules.normalized(String(shown)) != TextRules.normalized(String(character)) { caseDiffers = true }
+            }
+            index = remaining.index(after: index)
+        }
+        guard caseDiffers else { return true }
+        return !remaining[index...].prefix(while: { $0.isLetter || $0.isNumber }).contains(where: \.isUppercase)
+    }
+
+    /// Consumes `typed` when the suggestion continues with that text (`continues(_:with:)`). The suggestion then holds
+    /// the characters as typed, so what it says was consumed is what the field shows.
     mutating func consumeTyped(_ typed: String) -> Bool {
-        guard !typed.isEmpty, remaining.hasPrefix(typed) else { return false }
+        guard Self.continues(remaining, with: typed) else { return false }
+        if !remaining.hasPrefix(typed) {
+            text = String(consumed) + typed + remaining.dropFirst(typed.count)
+        }
         consumedCount += typed.count
         return true
     }
@@ -37,7 +62,7 @@ struct SuggestionProgress {
         return String(chunk)
     }
 
-    /// Un-consumes `chunk` after the user undid accepting it, so it shows as ghost text again.
+    /// Un-consumes `chunk` after the user undid accepting it, so `remaining` is again what they turned down.
     /// Returns false (and changes nothing) unless the consumed text ends with exactly that chunk.
     mutating func giveBack(_ chunk: String) -> Bool {
         guard !chunk.isEmpty, chunk.count <= consumedCount, consumed.hasSuffix(chunk) else { return false }
@@ -46,10 +71,17 @@ struct SuggestionProgress {
     }
 
     /// Replaces the text with a newer version from the stream.
-    /// Returns false (and changes nothing) when it no longer starts with what was already consumed.
+    /// Returns false (and changes nothing) when it no longer starts with what was already consumed. Quotes and letter
+    /// case the user typed differently (`consumeTyped`) stay as typed.
     mutating func extend(to newText: String) -> Bool {
-        guard newText.hasPrefix(consumed) else { return false }
-        text = newText
+        if newText.hasPrefix(consumed) {
+            text = newText
+            return true
+        }
+        let start = newText.prefix(consumedCount)
+        guard start.count == consumedCount, zip(start, consumed).allSatisfy({ TextRules.folded($0) == TextRules.folded($1) })
+        else { return false }
+        text = String(consumed) + newText.dropFirst(consumedCount)
         return true
     }
 }

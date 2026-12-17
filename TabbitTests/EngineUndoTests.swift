@@ -112,7 +112,7 @@ final class EngineUndoTests: XCTestCase {
         return h
     }
 
-    func testEscapeUndoesTheAcceptedWordAndShowsItAgain() async {
+    func testEscapeUndoesTheAcceptedWordAndDoesNotOfferItAgain() async {
         let h = await harnessShowingSuggestion()
         var undos = 0
         h.engine.onUndo = { undos += 1 }
@@ -124,18 +124,19 @@ final class EngineUndoTests: XCTestCase {
 
         XCTAssertEqual(h.press(EngineHarness.escape), .swallow)
         XCTAssertEqual(undos, 1)
-        await h.waitUntil("the word is back as ghost text") { h.presenter.events.last == .show("me is Alex.") }
-        XCTAssertEqual(h.focus.before, "My na")
+        await h.waitUntil("the word is taken back") { h.focus.before == "My na" }
+        await h.settle()
         XCTAssertEqual(h.inserter.deletedCounts, [2])
-        XCTAssertTrue(h.presenter.isVisible)
+        XCTAssertFalse(h.presenter.isVisible, "undo means no: the word is not offered again")
+        XCTAssertEqual(h.presenter.events.filter { if case .show = $0 { return true }; return false }, [.show("me")])
         XCTAssertEqual(h.stats.accepted, [.init(words: 1, keystrokesSaved: 1)])
         XCTAssertEqual(h.stats.undone, [.init(words: 1, keystrokesSaved: 1)], "the accept is taken out of the stats")
-        XCTAssertEqual(h.stats.shownWords, [3], "bringing the suggestion back does not count it as shown again")
+        XCTAssertEqual(h.stats.shownWords, [3])
 
-        XCTAssertEqual(h.press(EngineHarness.tab), .swallow, "Tab re-accepts the same word")
-        await h.waitUntil("re-accepted") { h.focus.before == "My name" }
-        XCTAssertEqual(h.inserter.inserted, ["me", "me"])
-        XCTAssertEqual(h.backend.requests.count, 1, "undo and re-accept never ask the model")
+        XCTAssertEqual(h.press(EngineHarness.tab), .passThrough, "Tab does what Tab does: no undo loop")
+        await h.settle()
+        XCTAssertEqual(h.inserter.inserted, ["me"])
+        XCTAssertEqual(h.backend.requests.count, 2, "only the Tab that passed through asks again")
     }
 
     func testEachPressWalksBackOneChunk() async {
@@ -148,9 +149,9 @@ final class EngineUndoTests: XCTestCase {
 
         XCTAssertEqual(h.press(EngineHarness.escape), .swallow)
         XCTAssertEqual(h.press(EngineHarness.escape), .swallow, "a quick second press is queued behind the first")
-        await h.waitUntil("both undone") { h.presenter.events.last == .show("me is Alex.") && h.focus.before == "My na" }
+        await h.waitUntil("both undone") { h.focus.before == "My na" && h.stats.undone.count == 2 }
         XCTAssertEqual(h.inserter.deletedCounts, [3, 2])
-        XCTAssertEqual(h.stats.undone.count, 2)
+        XCTAssertFalse(h.presenter.isVisible)
 
         XCTAssertFalse(h.engine.canUndo)
         XCTAssertEqual(h.press(EngineHarness.escape), .passThrough, "nothing left to undo: Esc behaves as always")
@@ -167,16 +168,14 @@ final class EngineUndoTests: XCTestCase {
         XCTAssertEqual(h.focus.before, "My name is Alex")
 
         XCTAssertEqual(h.press(EngineHarness.escape), .swallow, "the last thing that happened was the accept")
-        await h.waitUntil("the accepted text is back as ghost text") { h.presenter.events.last == .show("me is Alex") }
-        XCTAssertEqual(h.focus.before, "My na")
+        await h.waitUntil("the accepted text is taken back") { h.focus.before == "My na" }
         XCTAssertEqual(h.inserter.deletedCounts, [10])
         XCTAssertEqual(h.stats.undone, [.init(words: 3, keystrokesSaved: 9)])
-
-        XCTAssertEqual(h.press(EngineHarness.grave), .swallow)
-        await h.waitUntil("re-accepted") { h.focus.before == "My name is Alex" }
+        XCTAssertEqual(h.presenter.events.last, .hide, "the next suggestion went away with the accept, and nothing is back")
+        XCTAssertFalse(h.presenter.isVisible)
     }
 
-    func testUndoingAPartialAcceptOfTheWholeLineShowsTheRest() async {
+    func testUndoingAPartialAcceptOfTheWholeLineTakesBackOnlyThatPart() async {
         let h = await harnessShowingSuggestion()
         h.press(EngineHarness.tab)
         await h.waitUntil("first word") { h.presenter.events.last == .update(" is Alex.") }
@@ -184,9 +183,35 @@ final class EngineUndoTests: XCTestCase {
         await h.waitUntil("the rest") { h.focus.before == "My name is Alex." }
 
         h.press(EngineHarness.escape)
-        await h.waitUntil("the rest is back") { h.presenter.events.last == .show(" is Alex.") }
-        XCTAssertEqual(h.focus.before, "My name")
+        await h.waitUntil("the rest is taken back") { h.focus.before == "My name" }
         XCTAssertEqual(h.inserter.deletedCounts, [9])
+        await h.settle()
+        XCTAssertFalse(h.presenter.isVisible)
+    }
+
+    func testATakenBackSuggestionDoesNotComeBackThere() async {
+        let h = await harnessShowingSuggestion(replies: [["me", " is", " Alex."], [], ["me", " is", " Alex."],
+                                                         ["e", " is", " Alex."]])
+        h.press(EngineHarness.tab)
+        await h.waitUntil("accepted") { h.focus.before == "My name" }
+        h.press(EngineHarness.escape)
+        await h.waitUntil("undone") { h.focus.before == "My na" }
+
+        // Away and back to the same spot: the model says the same thing, and it stays away.
+        h.type("x")
+        await h.waitUntil("asked after the x") { h.backend.requests.count == 2 }
+        h.press(EngineHarness.delete)
+        h.focus.before.removeLast()
+        await h.waitUntil("asked at the same spot again") { h.backend.requests.count == 3 }
+        await h.settle()
+        XCTAssertFalse(h.presenter.isVisible, "the same words at the same spot")
+
+        // Typing its first letter does not bring the rest of it back either.
+        h.type("m")
+        await h.waitUntil("asked after the m") { h.backend.requests.count == 4 }
+        await h.settle()
+        XCTAssertFalse(h.presenter.isVisible, "the same continuation, one letter further on")
+        XCTAssertEqual(h.presenter.events.filter { if case .show = $0 { return true }; return false }, [.show("me")])
     }
 
     func testTypingOrMovingTheCaretMakesTheAcceptFinal() async {
@@ -233,11 +258,11 @@ final class EngineUndoTests: XCTestCase {
         h.preferences.undoKey = KeyCombo(keyCode: 96, modifiers: 0)
         h.press(EngineHarness.tab)
         await h.waitUntil("accepted") { h.focus.before == "My name" }
-        XCTAssertEqual(h.press(EngineHarness.f5), .swallow)
-        await h.waitUntil("undone") { h.focus.before == "My na" && h.presenter.isVisible }
-
         h.press(EngineHarness.tab)
-        await h.waitUntil("re-accepted") { h.focus.before == "My name" }
+        await h.waitUntil("accepted again") { h.focus.before == "My name is" }
+        XCTAssertEqual(h.press(EngineHarness.f5), .swallow)
+        await h.waitUntil("undone") { h.focus.before == "My name" }
+
         XCTAssertEqual(h.press(EngineHarness.escape), .passThrough, "Esc is no longer the undo key")
         await h.settle()
         XCTAssertEqual(h.focus.before, "My name")

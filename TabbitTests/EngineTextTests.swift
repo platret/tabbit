@@ -113,9 +113,41 @@ final class EngineSuggestionProgressTests: XCTestCase {
         XCTAssertTrue(progress.consumeTyped("m"))
         XCTAssertTrue(progress.consumeTyped("e "))
         XCTAssertEqual(progress.remaining, "is Alex.")
-        XCTAssertFalse(progress.consumeTyped("I"), "matching is case-sensitive")
+        XCTAssertFalse(progress.consumeTyped("x"))
         XCTAssertFalse(progress.consumeTyped(""))
         XCTAssertEqual(progress.remaining, "is Alex.")
+    }
+
+    func testTypingThroughIgnoresQuotesAndLetterCaseAndKeepsWhatWasTyped() {
+        var progress = SuggestionProgress(text: "the team’s plan")
+        XCTAssertTrue(progress.consumeTyped("T"), "a capital where the suggestion has none")
+        XCTAssertEqual(progress.consumed, "T", "what the field shows")
+        XCTAssertEqual(progress.remaining, "he team’s plan")
+        XCTAssertTrue(progress.consumeTyped("he team"))
+        XCTAssertTrue(progress.consumeTyped("'"), "a straight apostrophe for a curly one")
+        XCTAssertEqual(progress.consumed, "The team'")
+        XCTAssertEqual(progress.remaining, "s plan")
+        XCTAssertTrue(progress.extend(to: "the team’s plan for"), "the stream goes on from what was typed")
+        XCTAssertEqual(progress.text, "The team's plan for")
+        XCTAssertFalse(progress.extend(to: "the club’s plan for"))
+        XCTAssertEqual(progress.text, "The team's plan for")
+
+        var quoted = SuggestionProgress(text: "\"Yes\" and")
+        XCTAssertTrue(quoted.consumeTyped("\u{201C}"), "a curly quote for a straight one")
+        XCTAssertEqual(quoted.remaining, "Yes\" and")
+    }
+
+    func testLetterCaseMayOnlyDifferWhereTheWordWouldStillReadRight() {
+        XCTAssertTrue(SuggestionProgress.continues("Meeting at noon", with: "m"))
+        XCTAssertTrue(SuggestionProgress.continues("is Alex.", with: "I"))
+        XCTAssertTrue(SuggestionProgress.continues("I think", with: "i"), "nothing more of that word to add")
+        XCTAssertFalse(SuggestionProgress.continues("USA today", with: "u"), "it would leave \"uSA\"")
+        XCTAssertFalse(SuggestionProgress.continues("McKinsey", with: "m"))
+        XCTAssertTrue(SuggestionProgress.continues("USA today", with: "U"))
+        XCTAssertTrue(SuggestionProgress.continues("USA today", with: "US"))
+        XCTAssertFalse(SuggestionProgress.continues("is", with: "is "), "longer than the suggestion")
+        XCTAssertFalse(SuggestionProgress.continues("is", with: "x"))
+        XCTAssertFalse(SuggestionProgress.continues("is", with: ""))
     }
 
     func testTakingChunksAndTheRest() {
@@ -240,7 +272,22 @@ final class EngineKeyPolicyTests: XCTestCase {
     func testTypingNeverAdvancesATypoFix() {
         let typo = ShownSuggestion(remaining: "the ", isTypo: true)
         XCTAssertEqual(KeyPolicy.plan(for: .text("t"), showing: typo), .restart)
+        XCTAssertEqual(KeyPolicy.plan(for: .text("T"), showing: typo), .restart)
         XCTAssertEqual(KeyPolicy.plan(for: .acceptWord, showing: typo), .acceptNextWord)
+    }
+
+    func testTypingThroughToleratesQuotesAndLetterCase() {
+        let shown = ShownSuggestion(remaining: "the team’s", isTypo: false)
+        XCTAssertEqual(KeyPolicy.plan(for: .text("T"), showing: shown), .advance("T"))
+        XCTAssertEqual(KeyPolicy.plan(for: .text("x"), showing: shown), .restart)
+        let apostrophe = ShownSuggestion(remaining: "’s fine", isTypo: false)
+        XCTAssertEqual(KeyPolicy.plan(for: .text("'"), showing: apostrophe), .advance("'"))
+        let straight = ShownSuggestion(remaining: "\"Yes\"", isTypo: false)
+        XCTAssertEqual(KeyPolicy.plan(for: .text("\u{201C}"), showing: straight), .advance("\u{201C}"))
+        XCTAssertEqual(KeyPolicy.plan(for: .text("u"), showing: ShownSuggestion(remaining: "USA", isTypo: false)), .restart,
+                       "a lower-case letter would leave \"uSA\"")
+        XCTAssertEqual(KeyPolicy.plan(for: .text("e"), showing: ShownSuggestion(remaining: "é", isTypo: false)), .restart,
+                       "accents are letters of their own")
     }
 
     func testNothingIsSwallowedWithoutASuggestion() {

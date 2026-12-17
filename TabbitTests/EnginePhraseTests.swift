@@ -491,17 +491,15 @@ final class EnginePhraseEngineTests: XCTestCase {
         await h.waitUntil("accepted") { h.focus.before == "Thanks for the" }
 
         XCTAssertEqual(h.press(EngineHarness.escape), .swallow)
-        await h.waitUntil("undone and shown again") { h.presenter.events.last == .show(" the quick reply.") }
-        XCTAssertEqual(h.focus.before, "Thanks for")
+        await h.waitUntil("undone") { h.focus.before == "Thanks for" && h.stats.undone.count == 1 }
         XCTAssertEqual(h.stats.undone, [.init(words: 1, keystrokesSaved: 3)])
 
-        h.press(EngineHarness.escape)
         h.monitor.onCaretMayHaveMoved?()
         h.focus.before = ""
         h.type("Thanks for")
         await h.waitUntil("the model is asked instead") { h.backend.requests.count == 1 }
-        XCTAssertEqual(h.presenter.events.filter { $0 == .show(" the quick reply.") }.count, 2,
-                       "the first offer and the undo; never again")
+        XCTAssertEqual(h.presenter.events.filter { $0 == .show(" the quick reply.") }.count, 1,
+                       "the first offer; not after the undo, and never again")
         XCTAssertEqual(h.preferences.learnedPhrases, [reply], "still learned; only paused for this session")
     }
 
