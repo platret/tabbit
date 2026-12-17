@@ -116,7 +116,7 @@ Practice is a scripted playground (`PlaygroundScript`, unit-tested): five lesson
 tone) with deterministic ghost text, using the user's real bindings. Bubbles give context; the key appears once, as a
 glowing keycap in the hint row (never as a bare glyph in prose). After a win the hint row turns into one orange
 "Next: …" button (Return), and lessons also auto-advance. Undo marks the span Esc would take back and praises the
-take-back (a 0.5 s wince, then happy); the typo shows a dotted orange underline with the fix waiting as a ghost chip;
+take-back (a 0.5 s wince, then happy); as in the app, nothing is offered in its place; the typo shows a dotted orange underline with the fix waiting as a ghost chip;
 the rewrite key again (or a click on the sentence) tries another tone. Keys come from a local `NSEvent` monitor
 limited to the onboarding window; the global rewrite hotkey arrives through `OnboardingKeyBridge`. The real engine
 never suggests in Tabbit's own windows, so the two never fight. Every animation (key presses, lesson changes, the
@@ -153,7 +153,7 @@ one rule for the instruction-tuned model: use the name only where the writer wou
 
 - Coordinates in `FieldSnapshot` are Quartz global (top-left origin). Convert with `CGRect.appKitRect(fromQuartz:)`.
 - Never read, store or suggest in secure fields (`FieldSnapshot.isSecure`).
-- Typed text never touches disk except what was learned or added. Stats store numbers and app names only; learned or added words (`Preferences.learnedWords`), learned or added phrases (`Preferences.learnedPhrases`) and the user's name are the only stored text. Word and phrase sightings stay in memory, and so do the suggestions turned down in the focused field (`SuggestionRejections`: Esc, an undone accept, or typed over twice and kept), forgotten in the next field.
+- Typed text never touches disk except what was learned or added. Stats store numbers and app names only; learned or added words (`Preferences.learnedWords`), learned or added phrases (`Preferences.learnedPhrases`) and the user's name are the only stored text. Word and phrase sightings stay in memory, and so do the suggestions turned down in the focused field (`SuggestionRejections`: Esc, an undone accept, or typed over twice and kept), forgotten in another field or app and when Tabbit pauses or stops.
 - No network except model downloads and Sparkle update checks.
 - UI-facing code is `@MainActor`. Model work runs off the main thread.
 - Anything that animates respects Reduce Motion (`accessibilityReduceMotion` / `accessibilityDisplayShouldReduceMotion`).

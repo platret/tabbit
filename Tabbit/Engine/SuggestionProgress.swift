@@ -13,18 +13,20 @@ struct SuggestionProgress {
     var remaining: Substring { text.dropFirst(consumedCount) }
 
     /// True when typing `typed` goes on through `remaining`. Curly and straight quotes and apostrophes count as the same
-    /// (`TextRules.normalized`), and so does letter case, unless the rest of that word in the suggestion has a capital:
-    /// "u" over "USA" would leave "uSA".
+    /// (`TextRules.normalized`), and so does a small letter typed for a capital ("i" for "I"), unless the rest of that
+    /// word in the suggestion has a capital too: "u" over "USA" would leave "uSA". A capital typed for a small letter
+    /// is most likely another word ("I" over "it", "T" over "the" for a name), so the suggestion does not go on.
     static func continues<S: StringProtocol>(_ remaining: S, with typed: String) -> Bool {
         guard !typed.isEmpty else { return false }
         var index = remaining.startIndex
         var caseDiffers = false
         for character in typed {
             guard index < remaining.endIndex else { return false }
-            let shown = remaining[index]
-            if shown != character {
-                guard TextRules.folded(shown) == TextRules.folded(character) else { return false }
-                if TextRules.normalized(String(shown)) != TextRules.normalized(String(character)) { caseDiffers = true }
+            let shown = TextRules.normalized(String(remaining[index]))
+            let typedCharacter = TextRules.normalized(String(character))
+            if shown != typedCharacter {
+                guard character.isLowercase, shown.lowercased() == typedCharacter else { return false }
+                caseDiffers = true
             }
             index = remaining.index(after: index)
         }

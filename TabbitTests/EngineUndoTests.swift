@@ -206,12 +206,12 @@ final class EngineUndoTests: XCTestCase {
         await h.settle()
         XCTAssertFalse(h.presenter.isVisible, "the same words at the same spot")
 
-        // Typing its first letter does not bring the rest of it back either.
+        // Typing its first letter is writing it: what follows is a new question.
         h.type("m")
         await h.waitUntil("asked after the m") { h.backend.requests.count == 4 }
-        await h.settle()
-        XCTAssertFalse(h.presenter.isVisible, "the same continuation, one letter further on")
-        XCTAssertEqual(h.presenter.events.filter { if case .show = $0 { return true }; return false }, [.show("me")])
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.presenter.events.filter { if case .show = $0 { return true }; return false },
+                       [.show("me"), .show("e")])
     }
 
     func testTypingOrMovingTheCaretMakesTheAcceptFinal() async {

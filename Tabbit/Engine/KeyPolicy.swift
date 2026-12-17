@@ -105,7 +105,7 @@ enum KeyPlan: Equatable {
     case dismiss
     /// Hide, stop pending work and ask again after the trigger delay.
     case restart
-    /// Take back the most recent accept and show that text as ghost text again.
+    /// Take back the most recent accept. A completion is not offered there again; a typo fix or text shortcut shows again.
     case undo
 
     var decision: KeyDecision {

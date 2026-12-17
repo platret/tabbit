@@ -79,8 +79,7 @@ final class CompletionEngine {
     /// A suggestion the user typed something else over. It counts towards turning it down only once the next key
     /// shows they kept what they typed: a Delete right after means a slip, not a no.
     private struct TypeOver {
-        let pid: pid_t
-        let element: AXUIElement
+        let field: FieldSnapshot
         let text: String
         let prefix: String
         let prefixIsWholeText: Bool
@@ -129,9 +128,10 @@ final class CompletionEngine {
     /// Form fields (element and kind) whose About me offer the user turned down this session, with Esc or by undoing it.
     private var declinedAboutMe: [(element: AXUIElement, kind: FieldKind)] = []
     private static let maximumDeclinedAboutMe = 32
-    /// Completions the user turned down in the field they are in (`rejectionsField`). Forgotten in another field.
+    /// Completions the user turned down in the field they are in (`rejectionsField`). Forgotten in another field or
+    /// app, and when Tabbit pauses or stops (`forgetTurnedDown`).
     private var rejections = SuggestionRejections()
-    private var rejectionsField: (pid: pid_t, element: AXUIElement)?
+    private var rejectionsField: (pid: pid_t, element: AXUIElement, bundleID: String)?
     /// The suggestion the last key typed over, until the next key shows whether the user kept what they typed.
     private var pendingTypeOver: TypeOver?
 
@@ -179,6 +179,7 @@ final class CompletionEngine {
         keyMonitor.onCaretMayHaveMoved = nil
         keyMonitor.onClick = nil
         caretMayHaveMoved()
+        forgetTurnedDown()
     }
 
     /// Hides the current suggestion and drops pending work, e.g. after a setting or shortcut turned suggestions off.
@@ -187,6 +188,7 @@ final class CompletionEngine {
         cancelPendingWork()
         endSession()
         forgetUndo()
+        if !preferences.isActive { forgetTurnedDown() }
     }
 
     /// True while the undo key would take back the last accept (for UI hints such as onboarding).
@@ -243,8 +245,7 @@ final class CompletionEngine {
             dropPendingText()
         case .restart:
             if intent.typedText != nil, showing != nil, let active, !active.replacesTypedText {
-                pendingTypeOver = TypeOver(pid: active.field.pid, element: active.field.element,
-                                           text: String(active.progress.remaining),
+                pendingTypeOver = TypeOver(field: active.field, text: String(active.progress.remaining),
                                            prefix: active.prefixTail + active.progress.consumed,
                                            prefixIsWholeText: active.prefixIsWholeText)
             }
@@ -406,6 +407,8 @@ final class CompletionEngine {
         pendingSentences.removeAll()
         expectedTail = nil
         languageDetector.forget()
+        // Another app came to the front: what was turned down in the field left behind is forgotten.
+        if let known = rejectionsField, focus.frontmostApp()?.bundleID != known.bundleID { forgetTurnedDown() }
     }
 
     // MARK: Accepting
@@ -622,6 +625,7 @@ final class CompletionEngine {
         guard preferences.isActive else {
             pendingTypedWords.removeAll()
             pendingSentences.removeAll()
+            forgetTurnedDown()
             return
         }
         let extraDelay: Duration = movingFocus && AboutMeFacts(preferences: preferences).hasAny ? timing.focusSettle : .zero
@@ -647,6 +651,7 @@ final class CompletionEngine {
         if let app = focus.frontmostApp(), app.bundleID == Brand.bundleID || preferences.isBlocked(bundleID: app.bundleID) {
             pendingTypedWords.removeAll()
             pendingSentences.removeAll()
+            forgetTurnedDown()
             return
         }
         guard let field = await settledSnapshot(generation: generation) else {
@@ -804,6 +809,9 @@ final class CompletionEngine {
         request.ownFacts = AboutMeFacts(preferences: preferences).guardExemptions
         var raw = ""
         var suggestionID: UUID?
+        /// The start of a suggestion the user turned down here ("the" of "the cat"), waiting for the rest of the stream
+        /// to show whether it is that one again or another ("the dog").
+        var held: String?
         /// A chat model's reply that finishes the typed word but came with a space ("invo" + " ice.") loses it.
         var joinsTypedWord = false
         do {
@@ -834,6 +842,10 @@ final class CompletionEngine {
                         logger.debug("No suggestion: it would not finish the typed word into a known one")
                         return
                     }
+                    if !cleaned.isFinal, startsATurnedDownOne(text, in: field) {
+                        held = text
+                        continue
+                    }
                     guard let shownID = showCompletion(text, requestedFor: field) else { return }
                     suggestionID = shownID
                 }
@@ -844,7 +856,10 @@ final class CompletionEngine {
         } catch {
             logger.error("Completion failed: \(error.localizedDescription)")
         }
-        guard isCurrent(generation), let suggestionID, active?.id == suggestionID else { return }
+        guard isCurrent(generation) else { return }
+        // The stream ended on only the start of what was turned down ("the" of "the cat"): that is another suggestion.
+        if suggestionID == nil, let held { suggestionID = showCompletion(held, requestedFor: field) }
+        guard let suggestionID, active?.id == suggestionID else { return }
         recordShownIfNeeded()
     }
 
@@ -948,7 +963,7 @@ final class CompletionEngine {
             return nil
         }
         useRejections(of: current)
-        if rejections.isTurnedDown(text, after: current.textBeforeCaret) {
+        if rejections.verdict(on: text, after: current.textBeforeCaret) == .turnedDown {
             logger.debug("No suggestion: the user turned it down here")
             return nil
         }
@@ -962,6 +977,13 @@ final class CompletionEngine {
         )
         presenter.show(suggestion, for: current)
         return suggestion.id
+    }
+
+    /// True while `text` is only the start of a suggestion the user turned down in `field` at the caret: it waits for
+    /// more of the stream before anything shows.
+    private func startsATurnedDownOne(_ text: String, in field: FieldSnapshot) -> Bool {
+        useRejections(of: field)
+        return rejections.verdict(on: spelled(text), after: field.textBeforeCaret) == .startOfOne
     }
 
     private func extendActiveSuggestion(to text: String) {
@@ -980,13 +1002,17 @@ final class CompletionEngine {
 
     /// Points `rejections` at `field`, forgetting what was turned down in another one.
     private func useRejections(of field: FieldSnapshot) {
-        useRejections(pid: field.pid, element: field.element)
+        if let known = rejectionsField, known.pid == field.pid, CFEqual(known.element, field.element) { return }
+        rejections = SuggestionRejections()
+        rejectionsField = (field.pid, field.element, field.appBundleID)
     }
 
-    private func useRejections(pid: pid_t, element: AXUIElement) {
-        if let known = rejectionsField, known.pid == pid, CFEqual(known.element, element) { return }
+    /// The user left the field (another app, a blocked one) or Tabbit paused or stopped: nothing of what they turned
+    /// down is kept.
+    private func forgetTurnedDown() {
         rejections = SuggestionRejections()
-        rejectionsField = (pid, element)
+        rejectionsField = nil
+        pendingTypeOver = nil
     }
 
     private func turnDown(_ text: String, after prefix: String, prefixIsWholeText: Bool, in field: FieldSnapshot) {
@@ -1003,7 +1029,7 @@ final class CompletionEngine {
         case .deleteBackward, .shortcut:
             return
         case .acceptWord, .acceptAll, .acceptSentence, .acceptWordAtLineEnd, .escape, .text, .other:
-            useRejections(pid: typeOver.pid, element: typeOver.element)
+            useRejections(of: typeOver.field)
             rejections.typedOver(typeOver.text, after: typeOver.prefix, prefixIsWholeText: typeOver.prefixIsWholeText)
         }
     }

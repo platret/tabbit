@@ -25,6 +25,8 @@ final class FakeFocus: FocusReading {
     var isFocused = true
     /// The pretend app; another one stands for another field.
     var pid: pid_t = 4242
+    /// Another field in the same app; nil for the app's one field.
+    var element: AXUIElement?
     /// The page's host when the pretend field is inside a browser.
     var browserHost: String?
     /// What the pretend field says about itself (placeholder, ids).
@@ -41,7 +43,7 @@ final class FakeFocus: FocusReading {
         snapshotCount += 1
         guard isFocused else { return nil }
         return FieldSnapshot(
-            appBundleID: bundleID, appName: appName, pid: pid, element: AXUIElementCreateApplication(pid),
+            appBundleID: bundleID, appName: appName, pid: pid, element: element ?? AXUIElementCreateApplication(pid),
             textBeforeCaret: before, textAfterCaret: after, selectedText: "",
             caretRect: CGRect(x: 100, y: 100, width: 1, height: 16), fieldFrame: CGRect(x: 0, y: 90, width: 400, height: 36),
             fontSize: 13, isSecure: isSecure, browserHost: browserHost, windowTitle: "Untitled", hints: hints,
@@ -60,7 +62,7 @@ final class FakeFocus: FocusReading {
     func glance() -> FieldGlance? {
         glanceCount += 1
         guard isFocused else { return nil }
-        return FieldGlance(element: AXUIElementCreateApplication(pid), hints: hints,
+        return FieldGlance(element: element ?? AXUIElementCreateApplication(pid), hints: hints,
                            characterCount: isTextReadable ? (before + after).count : nil, isSecure: isSecure)
     }
 }
