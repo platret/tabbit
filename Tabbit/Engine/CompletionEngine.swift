@@ -759,6 +759,10 @@ final class CompletionEngine {
             writerName: preferences.userName, writingStyle: preferences.writingStyle(forBundleID: field.appBundleID, host: field.browserHost)
         )
         request.language = languageDetector.language(for: field)
+        // Too few letters to tell yet: the prompt alone gets the likely language (the content rules and word checks
+        // keep going by the detected one).
+        request.languageHint = languageDetector.hint(for: field, context: context,
+                                                     spellingLanguages: { typoDetector.spellChecker.preferredLanguages })
         request.swissSpelling = preferences.swissSpelling
         // Only for the content rules: the details never go into a prompt.
         request.ownFacts = AboutMeFacts(preferences: preferences).guardExemptions

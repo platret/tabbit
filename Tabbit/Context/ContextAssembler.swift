@@ -11,6 +11,7 @@ enum ContextAssembler {
     static let characterLimit = 1800
     static let windowTitleLimit = 120
     static let visibleTextLabel = "Visible text:"
+    static let windowLabel = "Window: "
 
     /// Returns nil when there is nothing beyond the app name, which the request already carries.
     static func assemble(
@@ -22,7 +23,7 @@ enum ContextAssembler {
     ) -> String? {
         var header = ["App: \(appName)"]
         if let title = cleanWindowTitle(windowTitle, appName: appName) {
-            header.append("Window: \(title)")
+            header.append(windowLabel + title)
         }
         if let host = pageHost?.trimmingCharacters(in: .whitespaces), !host.isEmpty {
             header.append("Page: \(host)")
@@ -35,6 +36,18 @@ enum ContextAssembler {
             lines.append(contentsOf: text.lines)
         }
         return lines.count > 1 ? lines.joined(separator: "\n") : nil
+    }
+
+    /// The words in an assembled context that people wrote: the window title and the visible text, without the labels
+    /// and the app and page names, which say nothing about the language (`LanguageDetector.hint`).
+    static func writtenText(of context: String) -> String {
+        let lines = context.split(whereSeparator: \.isNewline)
+        let visibleStart = lines.firstIndex { $0 == visibleTextLabel } ?? lines.endIndex
+        var written = Array(lines[visibleStart...].dropFirst())
+        if let title = lines[..<visibleStart].first(where: { $0.hasPrefix(windowLabel) }) {
+            written.insert(title.dropFirst(windowLabel.count), at: 0)
+        }
+        return written.joined(separator: "\n")
     }
 
     /// Drops the "— Google Chrome" style suffix that repeats the app name, and titles that are just the app name.
