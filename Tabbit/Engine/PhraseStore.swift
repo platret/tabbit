@@ -2,8 +2,8 @@ import Foundation
 import os
 
 /// Sentences the user keeps typing ("Thanks for the quick reply.", "Let me know if that works.") and phrases
-/// they added in Settings. Once one is learned, typing its start brings up the rest at once, without the model,
-/// and the model is told about it too.
+/// they added in Settings. Once one is learned, typing its start brings up the rest at once, without the model.
+/// The model is not told about them: it would steer every text towards them (`PromptBuilder`).
 ///
 /// A sentence is learned once the user has finished the same one three times. Sightings stay in memory for the
 /// session and are never written anywhere; only learned phrases are stored, in `Preferences.learnedPhrases`.

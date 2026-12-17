@@ -221,7 +221,8 @@ struct CompletionRequest {
     var context: String?
     /// Learned names and acronyms the model should prefer.
     var vocabulary: [String]
-    /// Learned and added phrases (`PhraseStore`), oldest first. The prompt names the newest few.
+    /// Learned and added phrases (`PhraseStore`), oldest first. Not put into the prompt: the model would steer every
+    /// text towards them, and a typed phrase start is offered without the model (`PhraseMatcher`).
     var phrases: [String] = []
     /// The language detected before the caret (`LanguageDetector`); nil or English adds nothing to the prompt.
     var language: WritingLanguage? = nil

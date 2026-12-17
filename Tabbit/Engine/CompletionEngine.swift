@@ -907,7 +907,7 @@ final class CompletionEngine {
         guard partial.contains(where: \.isLetter) else { return .keep }
         let next = suggestion.drop(while: \.isWhitespace).prefix(while: PromptBuilder.isWordCharacter)
         guard next.contains(where: \.isLetter) else { return .keep }
-        let isFunctionWord = SuggestionPolicy.danglingWords(for: nil).contains(partial.lowercased())
+        let isFunctionWord = SuggestionPolicy.shortFunctionWords.contains(partial.lowercased())
         let partialIsAWord = isKnownWord(partial, request: request, typedPartial: partial)
         // "num" + " Is correct" is no "numIs": a capital starts a new word.
         if !isFunctionWord, next.first?.isLowercase == true,

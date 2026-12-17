@@ -151,7 +151,7 @@ enum PolicySweep {
         ]
         let guardAxes: [(String, SuggestionGuard.Rules)] = [
             ("markup", .markup), ("emoji", .emoji), ("specifics", .specifics), ("unknownNames", .unknownNames),
-            ("repetition", .repetition), ("contextCopy", .contextCopy),
+            ("repetition", .repetition), ("contextCopy", .contextCopy), ("namesInLists", .namesInLists),
         ]
         func parse(_ spec: String) -> Setting {
             var setting = Setting(thresholds: .default)
@@ -160,6 +160,11 @@ enum PolicySweep {
                 guard parts.count == 2 else { continue }
                 if parts[0] == "gate" { setting.gate = parts[1] == "1"; continue }
                 if parts[0] == "guards" { setting.thresholds.guards = SuggestionGuard.Rules(rawValue: Int(parts[1]) ?? 63); continue }
+                // "midLineSilent=none" or "midLineSilent=afterWord+sentenceStart".
+                if parts[0] == "midLineSilent" {
+                    setting.thresholds.midLineSilent = Set(parts[1].split(separator: "+").compactMap { CaretPosition.Kind(rawValue: String($0)) })
+                    continue
+                }
                 if let axis = floatAxes.first(where: { $0.0 == parts[0] }), let value = Float(parts[1]) {
                     setting.thresholds[keyPath: axis.1] = value
                 }
@@ -399,7 +404,7 @@ private final class Sweeper {
 
     // MARK: Output
 
-    static let csvHeader = "label,gate,midWord,afterWord,afterSpace,afterClause,sentenceStart,midLineExtra,nextWord,runningProduct,"
+    static let csvHeader = "label,gate,midWord,afterWord,afterSpace,afterClause,sentenceStart,midLineExtra,midLineSilent,nextWord,runningProduct,"
         + "minimumToken,firstTokenMargin,clauseCrossing,allowedMass,guards,violation,"
         + "tune_shownRate,tune_wordPrecision,tune_firstWordPrecision,tune_correctWords,tune_junkRate,tune_goodKept,tune_emptyCorrect,tune_meanWords,tune_caseRight,tune_caseWrong,"
         + "held_shownRate,held_wordPrecision,held_firstWordPrecision,held_correctWords,held_junkRate,held_goodKept,held_emptyCorrect,held_meanWords,held_caseRight,held_caseWrong"
@@ -415,18 +420,24 @@ private final class Sweeper {
                     "\(x.caseRight)", "\(x.caseWrong)"]
         }
         let values: [String] = [label, "\(setting.gate)"] + [t.midWord, t.afterWord, t.afterSpace, t.afterClause, t.sentenceStart,
-                                                             t.midLineExtra, t.nextWord, t.runningProduct, t.minimumToken,
-                                                             t.firstTokenMargin, t.clauseCrossing, t.allowedMass].map { String(format: "%.4g", $0) }
+                                                             t.midLineExtra].map { String(format: "%.4g", $0) }
+            + [silentMidLine(t)]
+            + [t.nextWord, t.runningProduct, t.minimumToken, t.firstTokenMargin, t.clauseCrossing, t.allowedMass].map { String(format: "%.4g", $0) }
             + ["\(t.guards.rawValue)", String(format: "%.4f", violation)] + m(tune) + m(held)
         return values.joined(separator: ",")
+    }
+
+    /// The mid-line positions where nothing is shown (`Thresholds.midLineSilent`), "none" when there are none.
+    static func silentMidLine(_ t: SuggestionPolicy.Thresholds) -> String {
+        t.midLineSilent.isEmpty ? "none" : t.midLineSilent.map(\.rawValue).sorted().joined(separator: "+")
     }
 
     static func describe(_ setting: PolicySweep.Setting) -> String {
         let t = setting.thresholds
         return String(format: "gate %@ midWord %.2f afterWord %.2f afterSpace %.2f afterClause %.2f sentenceStart %.2f midLine+%.2f "
-                      + "next %.2f afterDangling %.2f running %.2f minTok %.2f margin %.2f clause %.2f mass %.4g guards %d",
+                      + "silent %@ next %.2f afterDangling %.2f running %.2f minTok %.2f margin %.2f clause %.2f mass %.4g guards %d",
                       setting.gate ? "on" : "off", t.midWord, t.afterWord, t.afterSpace, t.afterClause, t.sentenceStart, t.midLineExtra,
-                      t.nextWord, t.afterDanglingWord, t.runningProduct, t.minimumToken, t.firstTokenMargin, t.clauseCrossing, t.allowedMass, t.guards.rawValue)
+                      silentMidLine(t), t.nextWord, t.afterDanglingWord, t.runningProduct, t.minimumToken, t.firstTokenMargin, t.clauseCrossing, t.allowedMass, t.guards.rawValue)
     }
 
     static func describe(_ m: PolicySweep.Metrics, baselineCorrect: Int) -> String {
