@@ -187,7 +187,7 @@ final class ContextServiceTests: XCTestCase {
     func testTheEngineWaitsALittleLongerThanTheServiceTimeBox() {
         let margin = CompletionEngine.Timing().contextTimeout - ContextService.Timing().budget
         XCTAssertGreaterThanOrEqual(margin, .milliseconds(20), "a tie would lose the service's answer")
-        XCTAssertLessThanOrEqual(margin, .milliseconds(50), "the first suggestion in a field must not wait much longer")
+        XCTAssertLessThanOrEqual(margin, .milliseconds(60), "the first suggestion in a field must not wait much longer")
     }
 
     func testFirstRequestInAFieldGetsTheTimeBoxedAnswerWhileTheScreenIsSlow() async {

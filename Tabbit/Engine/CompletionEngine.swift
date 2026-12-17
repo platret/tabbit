@@ -21,8 +21,9 @@ final class CompletionEngine {
         var resyncAttempts = 3
         /// The longest the first request in a field waits for context. A little longer than the context service's
         /// own time box (`ContextService.Timing.budget`), so its answer is not lost to a tie; the service answers at
-        /// the end of its time box, so the margin is only waited for when the main thread is held up.
-        var contextTimeout: Duration = .milliseconds(160)
+        /// the end of its time box, so the margin is only waited for when the main thread is held up, and then the
+        /// request could not go on any sooner.
+        var contextTimeout: Duration = .milliseconds(180)
         var contextLifetime: TimeInterval = 20
         /// Context that comes in while the user types joins the prompt once they stop this long (or in the next
         /// field): a different context makes the model read the whole prompt again.
