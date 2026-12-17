@@ -99,13 +99,13 @@ enum KeyPlan: Equatable {
     /// The suggestion up to and including its next sentence end (→ at the end of a line).
     case acceptSentence
     case acceptAll
-    /// The typed text matches the start of the suggestion: shorten it, no new model call.
+    /// The typed text matches the start of the suggestion (`SuggestionProgress.continues`): shorten it, no new model call.
     case advance(String)
     /// Hide and stop pending work without asking again (Escape, ⌘/⌃ shortcuts).
     case dismiss
     /// Hide, stop pending work and ask again after the trigger delay.
     case restart
-    /// Take back the most recent accept and show that text as ghost text again.
+    /// Take back the most recent accept. A completion is not offered there again; a typo fix or text shortcut shows again.
     case undo
 
     var decision: KeyDecision {
@@ -137,7 +137,7 @@ enum KeyPolicy {
         case .acceptWordAtLineEnd: return shown.isAtLineEnd ? .acceptNextWord : .restart
         case .escape, .shortcut: return .dismiss
         case .text(let typed):
-            return !shown.isTypo && shown.remaining.hasPrefix(typed) ? .advance(typed) : .restart
+            return !shown.isTypo && SuggestionProgress.continues(shown.remaining, with: typed) ? .advance(typed) : .restart
         case .deleteBackward, .other: return .restart
         }
     }

@@ -87,6 +87,12 @@ enum TextRules {
         })
     }
 
+    /// `normalized`, then lower-cased: for comparisons where letter case does not matter either.
+    static func folded(_ character: Character) -> Character {
+        let folded = normalized(String(character)).lowercased()
+        return folded.count == 1 ? folded.first! : character
+    }
+
     static func text(_ text: String, endsWith tail: String) -> Bool {
         normalized(text.suffix(tail.count)) == normalized(tail)
     }

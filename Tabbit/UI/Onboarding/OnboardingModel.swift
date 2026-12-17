@@ -524,7 +524,7 @@ final class OnboardingModel {
             MascotClap.shared.oops()
             play(.wince)
             // Still renders have no timers: they show the state that lasts (pleased), not the 0.5 s wince.
-            say(BubbleLine(title: "Taken back.", text: "It’s grey again, so you can still take it."),
+            say(BubbleLine(title: "Taken back.", text: "Got it. I won’t offer that there again."),
                 mood: isSnapshot ? .happy() : .oops)
             after(0.5) { [weak self] in self?.flash(.happy(), for: 1.9) }
             if script.lesson == .undo { advanceSoon(delay: 2.6) }

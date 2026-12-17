@@ -58,7 +58,7 @@ enum PlaygroundEvent: Equatable {
     case acceptedWord(lessonDone: Bool)
     /// The rest of the suggestion moved into the field.
     case acceptedLine
-    /// The last accept went back to ghost text.
+    /// The last accept was taken back. Like the app, nothing is offered in its place: no means no.
     case undone
     case fixedTypo
     case openedTones
@@ -219,7 +219,7 @@ struct PlaygroundScript: Equatable {
         case .word, .line, .undo:
             if matches(keys.undo), let last = undoStack.popLast() {
                 committed.removeLast(last.count)
-                ghost = last + ghost
+                ghost = ""
                 if lesson == .undo { completed.insert(.undo) }
                 return .undone
             }
