@@ -208,6 +208,8 @@ final class FakeStats: StatsUndoRecording {
 @MainActor
 final class FakeContextProvider: ContextProviding {
     var reply: String?
+    /// False: the reply stands for a lookup where a source missed the time box.
+    var isComplete = true
     var delay: Duration = .zero
     private(set) var calls = 0
 
@@ -215,10 +217,10 @@ final class FakeContextProvider: ContextProviding {
         self.reply = reply
     }
 
-    func context(for field: FieldSnapshot) async -> String? {
+    func context(for field: FieldSnapshot) async -> ContextAnswer {
         calls += 1
         if delay > .zero { try? await Task.sleep(for: delay) }
-        return reply
+        return ContextAnswer(text: reply, isComplete: isComplete)
     }
 }
 
@@ -262,7 +264,8 @@ final class EngineHarness {
     /// - Parameter timing: the engine's timing; by default a fast one, so tests do not wait on the app's settle time.
     init(replies: [[String]], knownWords: Set<String> = ["my", "i", "saw", "the", "name", "is", "alex"],
          guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5,
-         focusTabGrace: TimeInterval = 0, timing customTiming: CompletionEngine.Timing? = nil) {
+         focusTabGrace: TimeInterval = 0, contextPause: TimeInterval = 1,
+         timing customTiming: CompletionEngine.Timing? = nil) {
         spellChecker = FakeSpellChecker(known: knownWords, guesses: guesses)
         backend = FakeBackend(replies: replies)
         inserter = FakeInserter(focus: focus)
@@ -273,6 +276,7 @@ final class EngineHarness {
         timing.resync = .milliseconds(5)
         timing.resyncAttempts = 5
         timing.contextTimeout = .milliseconds(50)
+        timing.contextPause = contextPause
         timing.undoLifetime = undoLifetime
         timing.focusSettle = .zero
         timing.focusTabGrace = focusTabGrace
@@ -490,6 +494,57 @@ final class EngineCompletionTests: XCTestCase {
         h.type("x")
         await h.waitUntil("requested again") { h.backend.requests.count == 2 }
         XCTAssertNil(h.backend.requests[1].context)
+    }
+
+    func testContextThatComesInLateReachesAShortReplyWithoutAPause() async {
+        let provider = FakeContextProvider(reply: "Window: Chat")
+        provider.isComplete = false
+        let h = EngineHarness(replies: [], context: provider, contextPause: 0.5)
+        h.type("Hi")
+        await h.waitUntil("requested") { h.backend.requests.count == 1 }
+        XCTAssertEqual(h.backend.requests[0].context, "Window: Chat")
+
+        // The on-screen message the user answers comes in while they type.
+        provider.reply = "Window: Chat\nVisible text:\nLunch at noon?"
+        provider.isComplete = true
+        h.type(" t")
+        await h.waitUntil("requested while typing") { h.backend.requests.count == 2 }
+        await h.settle()
+        h.type("h")
+        await h.waitUntil("requested while still typing") { h.backend.requests.count == 3 }
+        XCTAssertEqual(h.backend.requests[1].context, "Window: Chat", "asked for again, not waited for")
+        XCTAssertEqual(h.backend.requests[2].context, "Window: Chat\nVisible text:\nLunch at noon?",
+                       "the first complete context joins a short reply at once")
+        XCTAssertEqual(provider.calls, 2)
+    }
+
+    func testTypingThroughASuggestionIsNoPause() async {
+        let provider = FakeContextProvider(reply: "Window: Chat")
+        provider.isComplete = false
+        let h = EngineHarness(replies: [[], ["me is Alex."], []], context: provider, contextPause: 0.5)
+        // Further into a long text, context that comes in late waits for a pause.
+        h.focus.before = String(repeating: "I saw the name. ", count: 13)
+        h.type("My n")
+        await h.waitUntil("first request") { h.backend.requests.count == 1 }
+        provider.reply = "Window: Chat\nVisible text:\nLunch at noon?"
+        provider.isComplete = true
+        h.type("a")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+        XCTAssertEqual(h.backend.requests[1].context, "Window: Chat")
+
+        for character in "me is Ale" {  // a key every 0.1 s, and no request while they match the suggestion
+            try? await Task.sleep(for: .milliseconds(100))
+            h.type(String(character))
+        }
+        try? await Task.sleep(for: .milliseconds(100))
+        h.type("z")
+        await h.waitUntil("a request for the key that did not match") { h.backend.requests.count == 3 }
+        XCTAssertEqual(h.backend.requests[2].context, "Window: Chat", "keys typed through the suggestion are typing")
+
+        try? await Task.sleep(for: .milliseconds(600))
+        h.type(" ")
+        await h.waitUntil("a request after a pause") { h.backend.requests.count == 4 }
+        XCTAssertEqual(h.backend.requests[3].context, "Window: Chat\nVisible text:\nLunch at noon?")
     }
 
     func testLearnedWordsReachThePrompt() async {
