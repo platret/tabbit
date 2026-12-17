@@ -948,3 +948,19 @@ final class EngineAboutMeTests: XCTestCase {
         XCTAssertEqual(h.presenter.events.last, .show("asse 12"))
     }
 }
+
+extension EngineAboutMeTests {
+    /// The overlay hid itself (the caret's place was lost) while the offer stays active: Esc then is not a "no" to it.
+    func testEscapeWhileTheOfferIsHiddenDoesNotDeclineIt() async {
+        let h = makeHarness()
+        enter(h, FieldHints(placeholder: "Email"))
+        h.press(EngineHarness.tab)
+        await h.waitUntil("the email shows") { h.presenter.isVisible }
+        h.presenter.hide()
+        XCTAssertEqual(h.press(EngineHarness.escape), .passThrough)
+
+        h.press(EngineHarness.tab)
+        await h.settle()
+        XCTAssertEqual(shows(h), [email, email], "never seen, so never turned down")
+    }
+}

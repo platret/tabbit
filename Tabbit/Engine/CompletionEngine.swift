@@ -253,12 +253,12 @@ final class CompletionEngine {
         case .advance(let typed):
             advance(by: typed)
         case .dismiss:
-            if intent == .escape, let active {
+            if intent == .escape, showing != nil, let active {
                 // Esc on a form field's About me offer or on the sign-off name: that field is left alone for the rest
                 // of the session.
                 if let kind = active.aboutMe?.declinedKind { declineAboutMe(kind, in: active.field) }
                 // Esc on a completion: it does not come back here.
-                if showing != nil, !active.replacesTypedText {
+                if !active.replacesTypedText {
                     turnDown(String(active.progress.remaining), after: active.prefixTail + active.progress.consumed,
                              prefixIsWholeText: active.prefixIsWholeText, in: active.field)
                 }
