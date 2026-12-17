@@ -74,6 +74,26 @@ enum AppCatalog {
         chromiumBrowsers.contains(bundleID) || otherBrowsers.contains(bundleID)
     }
 
+    /// Mail apps. Here and on `webMailHosts`, the line after a sign-off gets the writer's name (`SignOffName`).
+    static let mailApps: Set<String> = [
+        "com.apple.mail", "com.microsoft.Outlook", "org.mozilla.thunderbird", "com.readdle.smartemail-Mac",
+        "it.bloop.airmail2", "com.mimestream.Mimestream", "com.freron.MailMate",
+    ]
+
+    /// Web mail in any browser, by host; a host also covers its subdomains. Every web mail site with a built-in
+    /// writing style (`WritingStyleDefaults.sites`) is one.
+    static let webMailHosts: Set<String> = [
+        "mail.google.com", "outlook.live.com", "outlook.office.com", "outlook.office365.com", "outlook.cloud.microsoft",
+        "mail.yahoo.com", "mail.aol.com", "mail.proton.me", "app.fastmail.com", "mail.zoho.com", "mail.zoho.eu",
+    ]
+
+    /// A mail app, or a web mail page (`host`: the page's host when the field is in a browser).
+    static func isMail(bundleID: String, host: String?) -> Bool {
+        if mailApps.contains(bundleID) { return true }
+        guard let host = host?.lowercased(), !host.isEmpty else { return false }
+        return webMailHosts.contains(host) || webMailHosts.contains { host.hasSuffix("." + $0) }
+    }
+
     /// The family of an installed app, from its bundle: the frameworks it ships and its Info.plist.
     /// `RunningAppRegistry` caches the answer per process.
     static func family(bundleID: String, bundleURL: URL?, fileManager: FileManager = .default) -> AppFamily {

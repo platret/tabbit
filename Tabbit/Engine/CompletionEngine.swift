@@ -37,6 +37,13 @@ final class CompletionEngine {
         var formField: FieldKind?
         /// When it appeared in an empty field, for the Tab grace.
         var shownInEmptyFieldAt: Date?
+        /// The writer's name on the line after a sign-off (`SignOffName`). Turned down like a form field's detail: Esc
+        /// and undo stop it in that field for the session.
+        var isSignOff = false
+
+        /// What Esc and undo turn down in the field it was shown in, for the rest of the session. The sign-off name
+        /// is kept as `.fullName`: a mail body is never a form field that asks for it.
+        var declinedKind: FieldKind? { isSignOff ? .fullName : formField }
     }
 
     private struct ActiveSuggestion {
@@ -113,7 +120,8 @@ final class CompletionEngine {
     private var undoGeneration = 0
     /// The undo in flight. Each undo waits for the previous one, so quick presses walk back in order.
     private var undoTask: Task<Void, Never>?
-    /// Form fields (element and kind) whose About me offer the user turned down this session, with Esc or by undoing it.
+    /// Form fields (element and kind) whose About me offer the user turned down this session, with Esc or by undoing it,
+    /// and fields where they turned down the name after a sign-off (as `.fullName`).
     private var declinedAboutMe: [(element: AXUIElement, kind: FieldKind)] = []
     private static let maximumDeclinedAboutMe = 32
 
@@ -209,8 +217,9 @@ final class CompletionEngine {
         case .advance(let typed):
             advance(by: typed)
         case .dismiss:
-            // Esc on a form field's About me offer: that field is left alone for the rest of the session.
-            if intent == .escape, let active, let kind = active.aboutMe?.formField {
+            // Esc on a form field's About me offer or on the sign-off name: that field is left alone for the rest of
+            // the session.
+            if intent == .escape, let active, let kind = active.aboutMe?.declinedKind {
                 declineAboutMe(kind, in: active.field)
             }
             dismissSuggestion()
@@ -478,8 +487,9 @@ final class CompletionEngine {
             return
         }
         recordUndone(edit, suggestion: suggestion, app: field.appName)
-        // A form field's detail taken back: the field stays as the user left it, and is left alone from now on.
-        if let kind = suggestion.aboutMe?.formField {
+        // A form field's detail or the sign-off name taken back: the field stays as the user left it, and is left alone
+        // from now on.
+        if let kind = suggestion.aboutMe?.declinedKind {
             declineAboutMe(kind, in: field)
             return
         }
@@ -652,6 +662,8 @@ final class CompletionEngine {
         if showShortcut(for: field) { flushSentences(); return }
         // So is the user's own detail after "my email is", or the rest of their email: no model either.
         if purpose == .unknown, showAboutMeText(in: field, facts: facts) { flushSentences(); return }
+        // And their name on the line after "Best regards," in mail, a line start the model is never asked at.
+        if purpose == .unknown, showSignOffName(in: field, facts: facts) { flushSentences(); return }
         if preferences.fixTypos,
            let match = typoDetector.fix(prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
                                         vocabulary: vocabulary.words + phrases.terms, declined: declinedTypos,
@@ -986,6 +998,21 @@ final class CompletionEngine {
               let cleaned = CompletionCleaner.clean(match.rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
                                                     maxWords: max(1, WordChunker.wordCount(match.rest))),
               showCompletion(cleaned.text, requestedFor: field, aboutMe: AboutMeOffer(formField: nil, shownInEmptyFieldAt: nil)) != nil
+        else { return false }
+        recordShownIfNeeded()
+        return true
+    }
+
+    /// In mail, on the line after a sign-off ("Best regards,", "Liebe Grüsse"): the writer's name, or the rest of it
+    /// once its start is typed. Not again in a field where the user turned it down. False when nothing fits.
+    private func showSignOffName(in field: FieldSnapshot, facts: AboutMeFacts) -> Bool {
+        guard AppCatalog.isMail(bundleID: field.appBundleID, host: field.browserHost),
+              let name = facts.value(for: .fullName), !isAboutMeDeclined(.fullName, in: field),
+              let rest = SignOffName.rest(of: name, prefix: field.textBeforeCaret, suffix: field.textAfterCaret),
+              let cleaned = CompletionCleaner.clean(rest, prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+                                                    maxWords: max(1, WordChunker.wordCount(rest))),
+              showCompletion(cleaned.text, requestedFor: field,
+                             aboutMe: AboutMeOffer(formField: nil, shownInEmptyFieldAt: nil, isSignOff: true)) != nil
         else { return false }
         recordShownIfNeeded()
         return true
