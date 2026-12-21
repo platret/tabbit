@@ -25,6 +25,10 @@ struct MenuBarMenu: View {
         if preferences.isActive, let problem = InferenceService.shared.serverProblem {
             Text(problem)
         }
+        // Why the bunny in the menu bar has its ears down.
+        if preferences.isActive, let note = InferenceService.shared.sleepNote {
+            Text(note)
+        }
 
         Divider()
 

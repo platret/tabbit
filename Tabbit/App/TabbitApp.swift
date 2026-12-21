@@ -20,8 +20,8 @@ struct TabbitApp: App {
 }
 
 /// The menu bar icon: the template mark drawn at 18 pt (macOS tints it for light and dark menu bars).
-/// It claps its ears with the overlay badge on every accepted suggestion, winces when one is undone and closes its
-/// eyes while paused (`AppServices.start` calls `MenuBarClapAnimator.follow(preferences)`).
+/// It claps its ears with the overlay badge on every accepted suggestion, winces when one is undone, and
+/// closes its eyes and lowers its ears while paused or while the model is asleep (`MenuBarClapAnimator.follow`).
 struct MenuBarLabel: View {
     static let pointSize: CGFloat = 18
 

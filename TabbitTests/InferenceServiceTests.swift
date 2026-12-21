@@ -147,13 +147,27 @@ final class InferenceServiceTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(service.status, .idle)
         XCTAssertTrue(created[0].1.unloaded)
+        XCTAssertTrue(service.isAsleep)
+        XCTAssertEqual(service.sleepNote, "Asleep to save memory. Wakes when you type.")
 
         XCTAssertNil(service.backend, "The first request after an idle unload starts loading")
+        XCTAssertTrue(service.isAsleep, "still asleep until the model is back")
         for _ in 0..<50 where service.status != .ready {
             try await Task.sleep(for: .milliseconds(20))
         }
         XCTAssertEqual(service.status, .ready)
         XCTAssertEqual(created.count, 2)
+        XCTAssertFalse(service.isAsleep)
+        XCTAssertNil(service.sleepNote)
+    }
+
+    /// Typing does not bring back a model that cannot load, so the bunny does not pretend to nap.
+    func testAModelThatFailedToLoadIsNotAsleep() async throws {
+        try installSelectedModel()
+        let service = makeService(failing: true)
+        await service.reload()
+        XCTAssertFalse(service.isAsleep)
+        XCTAssertNil(service.sleepNote)
     }
 
     func testDefaultFactoryRejectsMLX() async {

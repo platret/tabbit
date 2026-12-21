@@ -73,8 +73,9 @@ final class AppServices {
 
         engine.onAccepted = { MascotClap.shared.clap() }
         engine.onUndo = { MascotClap.shared.oops() }
-        // Menu bar bunny sleeps while suggestions are off or paused and wakes when a timed pause ends.
-        MenuBarClapAnimator.shared.follow(preferences)
+        // Menu bar bunny sleeps while suggestions are off or paused, or the model is out of memory, and wakes when a
+        // timed pause ends or the model is back.
+        MenuBarClapAnimator.shared.follow(preferences, isModelAsleep: { [inference] in inference.isAsleep })
         engine.start()
         installRewriteHooks()
         hotkeys.onToggle = { [unowned self] in engine.dismissSuggestion() }

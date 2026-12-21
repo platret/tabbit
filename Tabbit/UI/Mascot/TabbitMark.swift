@@ -177,7 +177,7 @@ struct ClappingMascot: View {
 enum MenuBarMarkImages {
     private static var cache: [BunnyPose.CacheKey: NSImage] = [:]
 
-    /// The icon with the forward ear at `clap` and the eyes `sleep` closed (0 awake, 1 asleep, ears relaxed).
+    /// The icon with the forward ear at `clap` and the eyes `sleep` closed (0 awake, 1 asleep, ears down).
     static func image(clap: CGFloat, sleep: CGFloat = 0, pointSize: CGFloat) -> NSImage {
         image(pose: MenuBarClapAnimator.pose(clap: clap, sleep: sleep), pointSize: pointSize)
     }
@@ -204,7 +204,8 @@ enum MenuBarMarkImages {
     }
 }
 
-/// Drives the menu bar icon: claps, the undo wince and falling asleep while suggestions are off or paused.
+/// Drives the menu bar icon: claps, the undo wince and falling asleep while suggestions are off or paused, or the
+/// model is asleep.
 /// MenuBarExtra labels only take images, so the curves are stepped by a short timer (only while something
 /// moves) and the label swaps cached frames: `MenuBarMarkImages.image(pose: animator.current, pointSize: 18)`.
 @MainActor
@@ -216,7 +217,7 @@ final class MenuBarClapAnimator {
     private(set) var current: BunnyPose = .rest
     /// Forward ear pose of the running clap (0 at rest). `current` has the full pose.
     private(set) var pose: CGFloat = 0
-    /// How asleep the icon looks: 0 awake, 1 eyes closed and ears relaxed (suggestions off or paused).
+    /// How asleep the icon looks: 0 awake, 1 eyes closed and ears down.
     private(set) var sleep: CGFloat = 0
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var gestures: [(gesture: BunnyGesture, start: Date)] = []
@@ -225,8 +226,9 @@ final class MenuBarClapAnimator {
     @ObservationIgnored private var sleepFrom: CGFloat = 0
     @ObservationIgnored private var sleepStart: Date = .distantPast
     @ObservationIgnored private var preferences: Preferences?
+    @ObservationIgnored private var isModelAsleep: @MainActor () -> Bool = { false }
     @ObservationIgnored private var resumeTimer: Timer?
-    /// How many times `isActive` observation was registered (tests check it never stacks up).
+    /// How many times the `isAwake` observation was registered (tests check it never stacks up).
     @ObservationIgnored private(set) var observationRegistrations = 0
     private static let sleepDuration: Double = 0.45
 
@@ -243,8 +245,7 @@ final class MenuBarClapAnimator {
         let s = min(max(sleep, 0), 1)
         var base = BunnyPose.rest
         base.eyeOpen = 1 - s
-        base.leftEar = 0.6 * s
-        base.rightEar = -0.4 * s
+        base.droop = s
         var pose = base.applying(delta)
         pose.lift = 0
         pose.stretch = 0
@@ -267,7 +268,7 @@ final class MenuBarClapAnimator {
         startTimer()
     }
 
-    /// Closes (or opens) the icon's eyes.
+    /// Closes the icon's eyes and lowers its ears, or the other way round.
     func setSleeping(_ sleeping: Bool) {
         let target: CGFloat = sleeping ? 1 : 0
         guard target != sleepTarget else { return }
@@ -283,37 +284,45 @@ final class MenuBarClapAnimator {
         startTimer()
     }
 
-    /// Keeps the icon asleep exactly while `preferences.isActive` is false, including waking up by itself when
-    /// a timed pause runs out. Call once at launch (`MenuBarClapAnimator.shared.follow(Preferences.shared)`).
-    func follow(_ preferences: Preferences) {
+    /// Keeps the icon asleep exactly while `preferences.isActive` is false or the model is asleep, including waking up
+    /// by itself when a timed pause runs out. Call once at launch. `isModelAsleep` must read observable state.
+    func follow(_ preferences: Preferences, isModelAsleep: @escaping @MainActor () -> Bool = { false }) {
         self.preferences = preferences
+        self.isModelAsleep = isModelAsleep
         observe()
     }
 
-    /// Registers one observation of `isActive`; its change handler re-registers it (observation fires once).
+    /// Suggestions can come right now: they are on, and the model is in memory.
+    private var isAwake: Bool {
+        // Both are read every time, so a change of either is observed.
+        let isActive = preferences?.isActive ?? true, isModelAsleep = isModelAsleep()
+        return isActive && !isModelAsleep
+    }
+
+    /// Registers one observation of `isAwake`; its change handler re-registers it (observation fires once).
     /// Only this method registers, so timers that re-check the state never stack up extra registrations.
     private func observe() {
-        guard let preferences else { return }
+        guard preferences != nil else { return }
         observationRegistrations += 1
-        let active = withObservationTracking {
-            preferences.isActive
+        let awake = withObservationTracking {
+            isAwake
         } onChange: {
             Task { @MainActor [weak self] in self?.observe() }
         }
-        apply(active)
+        apply(awake)
     }
 
     /// Sleeps or wakes the icon, and schedules a re-check for when a timed pause runs out (the clock passing
     /// `pausedUntil` changes `isActive` without any observable write).
-    private func apply(_ active: Bool) {
-        setSleeping(!active)
+    private func apply(_ awake: Bool) {
+        setSleeping(!awake)
         resumeTimer?.invalidate()
         resumeTimer = nil
         if let until = preferences?.pausedUntil, until > Date() {
             let timer = Timer(fire: until.addingTimeInterval(0.05), interval: 0, repeats: false) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, let preferences = self.preferences else { return }
-                    self.apply(preferences.isActive)
+                    guard let self else { return }
+                    self.apply(self.isAwake)
                 }
             }
             RunLoop.main.add(timer, forMode: .common)

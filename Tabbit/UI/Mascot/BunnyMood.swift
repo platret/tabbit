@@ -287,6 +287,9 @@ struct BunnyPose: Hashable, Sendable {
     var stretch: CGFloat = 0
     /// Overall scale, anchored at the chin (breathing).
     var scale: CGFloat = 1
+    /// How far both ears hang down beside the head (`LopEars`): 0 up, 1 down. Above 0 it replaces `rightEar` and
+    /// `leftEar`. Only the menu bar icon uses it, asleep.
+    var droop: CGFloat = 0
 
     static let rest = BunnyPose()
 
@@ -301,7 +304,8 @@ struct BunnyPose: Hashable, Sendable {
     func cacheKey(size: CGFloat) -> CacheKey {
         func q(_ v: CGFloat, _ steps: CGFloat) -> Int { Int((v * steps).rounded()) }
         let values = [q(rightEar, 24), q(leftEar, 24), q(eyeOpen, 12), q(smile, 12), q(wince, 12), q(lookX, 8),
-                      q(lookY, 8), q(tilt, 2), q(lift, 100), q(stretch, 100), q(scale, 100), q(size, 2), q(squint, 12)]
+                      q(lookY, 8), q(tilt, 2), q(lift, 100), q(stretch, 100), q(scale, 100), q(size, 2), q(squint, 12),
+                      q(droop, 24)]
         var pose = BunnyPose()
         pose.rightEar = CGFloat(values[0]) / 24
         pose.leftEar = CGFloat(values[1]) / 24
@@ -315,6 +319,7 @@ struct BunnyPose: Hashable, Sendable {
         pose.stretch = CGFloat(values[9]) / 100
         pose.scale = CGFloat(values[10]) / 100
         pose.squint = CGFloat(values[12]) / 12
+        pose.droop = CGFloat(values[13]) / 24
         return CacheKey(values: values, pose: pose)
     }
 }

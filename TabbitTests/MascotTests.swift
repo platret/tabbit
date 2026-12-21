@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 import SwiftUI
 import XCTest
 @testable import Tabbit
@@ -318,6 +319,44 @@ final class MascotRendererTests: XCTestCase {
         XCTAssertEqual(animator.observationRegistrations, registrations + 1, "each change re-arms exactly once")
     }
 
+    /// The model is freed after a long idle time: the icon sleeps until it is back, though suggestions are on.
+    @MainActor
+    func testMenuBarSleepsWhileTheModelIsAsleep() {
+        let model = NappingModel()
+        let preferences = Preferences(defaults: UserDefaults(suiteName: "MascotTests-\(UUID().uuidString)")!)
+        let animator = MenuBarClapAnimator()
+        animator.follow(preferences, isModelAsleep: { model.isAsleep })
+        waitUntil { animator.sleep == 1 }
+
+        model.isAsleep = false
+        waitUntil { animator.sleep == 0 }
+        XCTAssertEqual(animator.current, .rest)
+
+        preferences.suggestionsEnabled = false
+        waitUntil { animator.sleep == 1 }
+        model.isAsleep = true
+        model.isAsleep = false
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(animator.sleep, 1, "off is off, also with the model awake")
+    }
+
+    /// Asleep, both ears hang beside the head instead of standing up, and the icon still fits its box.
+    func testSleepingMenuBarEarsHangDown() {
+        let rig = TabbitMarkRig.menuBar
+        func bounds(_ sleep: CGFloat) -> CGRect {
+            let pose = MenuBarClapAnimator.pose(clap: 0, sleep: sleep)
+            let transform = BunnyRenderer.transform(for: pose, rig: rig, in: CGRect(x: 0, y: 0, width: 18, height: 18))
+            return BunnyRenderer.outline(for: pose, rig: rig).boundingBoxOfPath.applying(transform)
+        }
+        let awake = bounds(0), asleep = bounds(1)
+        XCTAssertLessThan(awake.minY, 2, "ears up")
+        XCTAssertGreaterThan(asleep.minY, 6, "ears down")
+        XCTAssertGreaterThan(asleep.width, awake.width, "an ear on each side of the head")
+        for sleep in stride(from: 0.0, through: 1, by: 0.1) {
+            XCTAssertTrue(CGRect(x: 0, y: 0, width: 18, height: 18).contains(bounds(sleep)), "sleep \(sleep): \(bounds(sleep))")
+        }
+    }
+
     @MainActor
     private func waitUntil(timeout: TimeInterval = 2, _ condition: () -> Bool, line: UInt = #line) {
         let deadline = Date().addingTimeInterval(timeout)
@@ -352,6 +391,13 @@ final class MascotRendererTests: XCTestCase {
                                                            rig: .menuBar))
             try data.write(to: url.appendingPathComponent("menubar-\(mood.name).png"))
         }
+        for (index, sleep) in stride(from: 0.0, through: 1, by: 0.2).enumerated() {
+            for (name, scale) in [("large", 10.0), ("real", 2.0)] {
+                let data = try XCTUnwrap(BunnyRenderer.pngData(pose: MenuBarClapAnimator.pose(clap: 0, sleep: sleep), size: 18,
+                                                               scale: scale, style: .template, rig: .menuBar))
+                try data.write(to: url.appendingPathComponent("sleep-\(name)-\(index).png"))
+            }
+        }
         for mood in BunnyMood.allCases {
             let animator = BunnyAnimator(mood: .idle, breathes: false, blinks: false, seed: 1)
             _ = animator.pose(at: 0)
@@ -362,4 +408,11 @@ final class MascotRendererTests: XCTestCase {
             }
         }
     }
+}
+
+/// Stands in for `InferenceService.isAsleep`.
+@MainActor
+@Observable
+private final class NappingModel {
+    var isAsleep = true
 }

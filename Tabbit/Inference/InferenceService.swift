@@ -148,6 +148,18 @@ final class InferenceService {
         return message
     }
 
+    /// True while no model is in memory but typing brings it back: freed after a long idle time, or loading.
+    var isAsleep: Bool { status == .idle || status == .loading }
+
+    /// One line for the menu bar menu while the bunny sleeps for the model's sake; nil while it is awake.
+    var sleepNote: String? {
+        switch status {
+        case .idle: return "Asleep to save memory. Wakes when you type."
+        case .loading: return "Waking up…"
+        case .ready, .failed: return nil
+        }
+    }
+
     /// Frees the model. Call before the app quits so GPU resources are released cleanly.
     func unload() {
         loadGeneration += 1

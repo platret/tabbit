@@ -22,17 +22,20 @@ enum BunnyRenderer {
         let tilt = CGAffineTransform(translationX: -head.x, y: -head.y)
             .concatenating(CGAffineTransform(rotationAngle: pose.tilt * .pi / 180))
             .concatenating(CGAffineTransform(translationX: head.x, y: head.y))
-        let sy = pose.scale * (1 + pose.stretch)
-        let sx = pose.scale * (1 - pose.stretch * 0.6)
+        let scale = pose.scale * LopEars.scale(droop: pose.droop)
+        let sy = scale * (1 + pose.stretch)
+        let sx = scale * (1 - pose.stretch * 0.6)
         let squash = CGAffineTransform(translationX: -chin.x, y: -chin.y)
             .concatenating(CGAffineTransform(scaleX: sx, y: sy))
-            .concatenating(CGAffineTransform(translationX: chin.x, y: chin.y - pose.lift * rig.canvas))
+            .concatenating(CGAffineTransform(translationX: chin.x + LopEars.shift(droop: pose.droop, rig: rig),
+                                             y: chin.y - pose.lift * rig.canvas))
         return tilt.concatenating(squash).concatenating(rig.fitting(rect))
     }
 
     /// The outline (no eyes) in canvas units.
     static func outline(for pose: BunnyPose, rig: TabbitMarkRig) -> CGPath {
-        rig.outline(rightEar: pose.rightEar, leftEar: pose.leftEar)
+        pose.droop > 0 ? LopEars.outline(droop: pose.droop, rig: rig)
+            : rig.outline(rightEar: pose.rightEar, leftEar: pose.leftEar)
     }
 
     /// Both eyes in canvas units, left then right. `weight` is the closed-eye thickness as a fraction of an
