@@ -1,18 +1,24 @@
 import AppKit
+import SwiftUI
 
 /// Draws suggestions over the focused field: grey ghost text and a Tab chip right at the caret, or a floating
 /// pill under the caret line (mid-line, approximate caret, apps that draw their own text, or when the user
 /// asked for it), the letter-by-letter diff for typo fixes, and the mascot badge at the start of the caret line
 /// (inline only: the pill explains itself with its Tab keycap).
 ///
-/// Two click-through panels are created once and reused, so showing and updating is a view swap and a move.
+/// Two click-through panels are reused, so showing and updating is a view swap and a move.
 /// While it stays up in one field, the style does not flip between inline and pill (see `present`).
 @MainActor
 final class OverlayController: SuggestionPresenting {
-    private(set) var isVisible = false
+    /// True while the user can see a suggestion. The accept keys act on this, so it also asks whether the panel is on
+    /// the current desktop: a panel left on another one counts as shown for AppKit, but Tab must not insert its text.
+    var isVisible: Bool { isShown && isOnCurrentDesktop(contentPanel) }
 
-    let badgePanel = OverlayPanel(rootView: OverlayMascotBadge(size: 0, isLive: false))
-    let contentPanel = OverlayPanel(rootView: OverlayContentView(content: .empty))
+    /// Replaced only when macOS leaves one on another desktop (see `present(_:_:frame:)`).
+    private(set) var badgePanel = OverlayPanel(rootView: OverlayMascotBadge(size: 0, isLive: false))
+    private(set) var contentPanel = OverlayPanel(rootView: OverlayContentView(content: .empty))
+    /// The panels are up, on whichever desktop.
+    private var isShown = false
     /// The last placement drawn (the pill's own frame, not its panel's, in pill style). For tests and diagnostics.
     private(set) var placement: OverlayPlacement?
 
@@ -26,6 +32,7 @@ final class OverlayController: SuggestionPresenting {
     private let sampler = FieldBackgroundSampler()
     private let suggestionStyle: @MainActor () -> SuggestionStyle
     private let animatesAppearance: Bool
+    private let isOnCurrentDesktop: @MainActor (NSWindow) -> Bool
     private var presentation: Presentation?
     private var badgeSize: CGFloat = 0
 
@@ -34,14 +41,20 @@ final class OverlayController: SuggestionPresenting {
     ///     Defaults to the user's setting.
     ///   - animatesAppearance: Fade the pill in when it appears (never on keystroke updates, never with
     ///     Reduce Motion).
-    init(suggestionStyle: (@MainActor () -> SuggestionStyle)? = nil, animatesAppearance: Bool = true) {
+    ///   - isOnCurrentDesktop: Whether a panel is on the desktop (Space) the user is looking at.
+    init(
+        suggestionStyle: (@MainActor () -> SuggestionStyle)? = nil,
+        animatesAppearance: Bool = true,
+        isOnCurrentDesktop: @escaping @MainActor (NSWindow) -> Bool = { $0.isOnActiveSpace }
+    ) {
         self.suggestionStyle = suggestionStyle ?? { Preferences.shared.suggestionStyle }
         self.animatesAppearance = animatesAppearance
+        self.isOnCurrentDesktop = isOnCurrentDesktop
     }
 
     func show(_ suggestion: Suggestion, for field: FieldSnapshot) {
         present(Presentation(kind: suggestion.kind, text: suggestion.text, field: field))
-        guard isVisible else { return }
+        guard isShown else { return }
 
         let systemIsDark = OverlayScheme.systemIsDark
         sampler.sampleIfNeeded(for: field, systemIsDark: systemIsDark) { [weak self] key in
@@ -64,12 +77,12 @@ final class OverlayController: SuggestionPresenting {
     func hide() {
         presentation = nil
         placement = nil
-        guard isVisible else { return }
+        guard isShown else { return }
         contentPanel.orderOut(nil)
         badgePanel.orderOut(nil)
         // Swap the live bunny for a still one: a hidden panel's timeline would otherwise keep drawing.
         badgePanel.hostingView.rootView = OverlayMascotBadge(size: badgeSize, isLive: false)
-        isVisible = false
+        isShown = false
     }
 
     // MARK: Rendering
@@ -101,7 +114,7 @@ final class OverlayController: SuggestionPresenting {
 
         // Keep the style while the overlay stays up in the same field: some apps miss the exact caret for one
         // keystroke, which would flip inline text to the pill and back.
-        let previousStyle = isVisible && presentation.map { CFEqual($0.field.element, field.element) } == true
+        let previousStyle = isShown && presentation.map { CFEqual($0.field.element, field.element) } == true
             ? placement?.style : nil
         let inlineAllowed = OverlayLayout.allowsInline(source: source, bundleID: field.appBundleID, style: suggestionStyle(),
                                                        previousStyle: previousStyle,
@@ -128,7 +141,7 @@ final class OverlayController: SuggestionPresenting {
         let fadesIn = !contentPanel.isVisible && content.style == .bubble && animatesAppearance
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         contentPanel.alphaValue = fadesIn ? 0 : 1
-        contentPanel.present(OverlayContentView(content: content), frame: panelFrame)
+        contentPanel = present(contentPanel, OverlayContentView(content: content), frame: panelFrame)
         if fadesIn {
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.12
@@ -145,16 +158,33 @@ final class OverlayController: SuggestionPresenting {
                 screen: screen,
                 metrics: metrics
             )
-            if badgeSize != metrics.badgeSize || !badgePanel.isVisible {
+            if badgeSize != metrics.badgeSize || !badgePanel.isVisible || !isOnCurrentDesktop(badgePanel) {
                 badgeSize = metrics.badgeSize
-                badgePanel.present(OverlayMascotBadge(size: badgeSize), frame: badgeFrame)
+                badgePanel = present(badgePanel, OverlayMascotBadge(size: badgeSize), frame: badgeFrame)
             } else {
                 badgePanel.setFrameOrigin(badgeFrame.origin)
             }
         } else if badgePanel.isVisible {
             badgePanel.orderOut(nil)
         }
-        isVisible = true
+        isShown = true
+    }
+
+    /// Presents `panel`, or a new one in its place when it did not come up on the current desktop. Returns the panel used.
+    ///
+    /// The panels join every desktop, but macOS can lose that mark (seen on 27.3 after days of running). The panel then
+    /// stays on one desktop through every hide and show, and setting `collectionBehavior` again does nothing. A new
+    /// panel is on the current desktop at once.
+    private func present<Content: View>(_ panel: OverlayPanel<Content>, _ rootView: Content,
+                                        frame: CGRect) -> OverlayPanel<Content> {
+        panel.present(rootView, frame: frame)
+        guard !isOnCurrentDesktop(panel) else { return panel }
+        OverlayLog.logger.notice("An overlay panel was left on another desktop and has been replaced")
+        let replacement = OverlayPanel(rootView: rootView)
+        replacement.alphaValue = panel.alphaValue
+        panel.orderOut(nil)
+        replacement.present(rootView, frame: frame)
+        return replacement
     }
 
     /// Grey text right at the caret, when the caret is exact, inline is allowed for this app and setting,

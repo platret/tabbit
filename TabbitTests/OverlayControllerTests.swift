@@ -159,6 +159,80 @@ final class OverlayControllerTests: XCTestCase {
         XCTAssertLessThan(perCall, .milliseconds(5), "average \(perCall) per show/update")
     }
 
+    // MARK: Desktops (Spaces)
+
+    /// macOS can drop a panel's "on every desktop" mark and leave it on one desktop, where it stays through every hide
+    /// and show. The panels are then replaced, so the suggestion is on the desktop the user is looking at.
+    func testPanelsLeftOnAnotherDesktopAreReplaced() throws {
+        var stranded: Set<ObjectIdentifier> = []
+        controller = OverlayController(suggestionStyle: { .automatic }, animatesAppearance: false,
+                                       isOnCurrentDesktop: { !stranded.contains(ObjectIdentifier($0)) })
+        let oldContent = controller.contentPanel, oldBadge = controller.badgePanel
+        stranded = [ObjectIdentifier(oldContent), ObjectIdentifier(oldBadge)]
+
+        controller.show(Suggestion(kind: .completion, text: "me is Alex."), for: try makeField(textBeforeCaret: "My na"))
+
+        XCTAssertFalse(controller.contentPanel === oldContent)
+        XCTAssertFalse(controller.badgePanel === oldBadge)
+        XCTAssertFalse(oldContent.isVisible)
+        XCTAssertFalse(oldBadge.isVisible)
+        XCTAssertTrue(controller.contentPanel.isVisible)
+        XCTAssertTrue(controller.badgePanel.isVisible)
+        XCTAssertEqual(controller.contentPanel.frame, oldContent.frame)
+        XCTAssertEqual(controller.contentPanel.hostingView.rootView.content.line, .ghost("me is Alex."))
+        XCTAssertTrue(controller.isVisible)
+    }
+
+    /// The same while a suggestion is up: typing through it brings it back.
+    func testPanelsStrandedWhileShownAreReplacedOnTheNextUpdate() throws {
+        var stranded: Set<ObjectIdentifier> = []
+        controller = OverlayController(suggestionStyle: { .automatic }, animatesAppearance: false,
+                                       isOnCurrentDesktop: { !stranded.contains(ObjectIdentifier($0)) })
+        controller.show(Suggestion(kind: .completion, text: "me is Alex."), for: try makeField(textBeforeCaret: "My na"))
+        let oldContent = controller.contentPanel, oldBadge = controller.badgePanel
+        stranded = [ObjectIdentifier(oldContent), ObjectIdentifier(oldBadge)]
+
+        controller.update(remainingText: "e is Alex.", for: try makeField(textBeforeCaret: "My nam", caretX: 312))
+
+        XCTAssertFalse(controller.contentPanel === oldContent)
+        XCTAssertFalse(controller.badgePanel === oldBadge)
+        XCTAssertTrue(controller.contentPanel.isVisible)
+        XCTAssertTrue(controller.badgePanel.isVisible)
+        XCTAssertTrue(controller.isVisible)
+    }
+
+    /// The accept keys act on `isVisible`: Tab must not insert a suggestion the user cannot see.
+    func testASuggestionOnAnotherDesktopIsNotVisible() throws {
+        var isOnCurrentDesktop = true
+        controller = OverlayController(suggestionStyle: { .automatic }, animatesAppearance: false,
+                                       isOnCurrentDesktop: { _ in isOnCurrentDesktop })
+        controller.show(Suggestion(kind: .completion, text: " world"), for: try makeField(textBeforeCaret: "Hello"))
+        XCTAssertTrue(controller.isVisible)
+
+        isOnCurrentDesktop = false
+        XCTAssertFalse(controller.isVisible)
+        controller.hide()
+        XCTAssertFalse(controller.contentPanel.isVisible, "hiding still takes the panel down")
+        XCTAssertFalse(controller.badgePanel.isVisible)
+    }
+
+    /// The real thing, through the window server: takes the panel's "on every desktop" mark away and moves it to
+    /// another desktop. Needs a Mac with two desktops, so it is skipped elsewhere (CI).
+    func testAPanelReallyLeftOnAnotherDesktopComesBack() async throws {
+        let field = try makeField(textBeforeCaret: "My na")
+        controller.show(Suggestion(kind: .completion, text: "me is Alex."), for: field)
+        let old = controller.contentPanel
+        try await DesktopMover.strand(old)
+        XCTAssertTrue(old.isVisible, "AppKit still calls it visible")
+        XCTAssertFalse(controller.isVisible, "Tab passes through")
+
+        controller.hide()
+        controller.show(Suggestion(kind: .completion, text: "me is Alex."), for: field)
+        XCTAssertFalse(controller.contentPanel === old)
+        XCTAssertTrue(controller.contentPanel.isOnActiveSpace)
+        XCTAssertTrue(controller.isVisible)
+    }
+
     // MARK: Helpers
 
     /// A field on the main screen, 600 pt wide, with the caret at `caretX` (Quartz coordinates).
@@ -180,5 +254,38 @@ final class OverlayControllerTests: XCTestCase {
             browserHost: nil,
             windowTitle: nil
         )
+    }
+}
+
+/// Puts a window into the state macOS sometimes leaves one in, with the window server's private calls. Tests only.
+@MainActor
+private enum DesktopMover {
+    private typealias MainConnection = @convention(c) () -> Int32
+    private typealias CopySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
+    private typealias ActiveSpace = @convention(c) (Int32) -> UInt64
+    private typealias ClearTags = @convention(c) (Int32, Int32, UnsafePointer<Int32>, Int32) -> Int32
+    private typealias MoveWindows = @convention(c) (Int32, CFArray, UInt64) -> Void
+
+    private static func function<T>(_ name: String, as type: T.Type) throws -> T {
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { throw XCTSkip("no \(name) here") }
+        return unsafeBitCast(symbol, to: type)
+    }
+
+    static func strand(_ window: NSWindow) async throws {
+        let connection = try function("CGSMainConnectionID", as: MainConnection.self)()
+        let displays = try function("CGSCopyManagedDisplaySpaces", as: CopySpaces.self)(connection)?
+            .takeRetainedValue() as? [[String: Any]] ?? []
+        let active = try function("CGSGetActiveSpace", as: ActiveSpace.self)(connection)
+        let desktops = displays.flatMap { $0["Spaces"] as? [[String: Any]] ?? [] }
+            .filter { $0["type"] as? Int == 0 }
+            .compactMap { ($0["ManagedSpaceID"] as? Int).map(UInt64.init) }
+        guard let other = desktops.first(where: { $0 != active }) else { throw XCTSkip("needs a second desktop") }
+
+        let onEveryDesktop: [Int32] = [1 << 11, 0]
+        _ = try function("CGSClearWindowTags", as: ClearTags.self)(connection, Int32(window.windowNumber), onEveryDesktop, 64)
+        try await Task.sleep(for: .milliseconds(100))
+        try function("CGSMoveWindowsToManagedSpace", as: MoveWindows.self)(connection, [window.windowNumber] as CFArray, other)
+        for _ in 0..<40 where window.isOnActiveSpace { try await Task.sleep(for: .milliseconds(25)) }
+        if window.isOnActiveSpace { throw XCTSkip("this macOS did not move the window") }
     }
 }
