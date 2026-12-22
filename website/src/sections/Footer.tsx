@@ -81,7 +81,7 @@ export function Footer() {
                   © 2026 Tabbit · MIT license · <a href="/changelog/">Version {VERSION}</a>
                 </span>
                 <span>
-                  <a href={AUTHOR_URL} {...NEW_TAB}>Made by Alex</a> · <a href={X_URL} {...NEW_TAB}>@jacknos_ on X</a>
+                  <a href={AUTHOR_URL} {...NEW_TAB}>Made by Alex</a> · <a href={X_URL} {...NEW_TAB}>@alexplatret on X</a>
                 </span>
                 <p className="footer__note">This website counts visits with Cloudflare Web Analytics, without cookies. The app itself sends nothing.</p>
               </div>
