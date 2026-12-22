@@ -39,6 +39,8 @@ struct CaretRectResolver {
     /// With neither a seen caret nor a font size, a line box taller than this (about two default 13 pt lines)
     /// is taken for a paragraph.
     static let maxUnknownFontLineHeight: CGFloat = 34
+    /// How far boxes that touch may be apart (rounding).
+    static let shiftTolerance: CGFloat = 1.5
     /// A field at most this many lines tall is small enough to anchor a suggestion to its frame.
     static let maxElementFrameLines: CGFloat = 3
 
@@ -89,7 +91,8 @@ struct CaretRectResolver {
         anchor(caret: caret, length: length, previousCharacterIsNewline: previousCharacterIsNewline, bounds: bounds)?.rect
     }
 
-    /// Probes in order: the empty range at the caret, the character before it (right edge),
+    /// Probes in order: the empty range at the caret (moved down when the app reports it one box too high, see
+    /// `isShiftedUp`), the character before it (right edge),
     /// then the character after it (left edge). Returns a 1 pt wide caret, or nil.
     ///
     /// - Parameters:
@@ -104,7 +107,10 @@ struct CaretRectResolver {
         bounds: (Range<Int>) -> CGRect?
     ) -> CaretAnchor? {
         if !skipsEmptyRange, let rect = bounds(caret..<caret), isPlausible(rect, shape: .caret) {
-            return CaretAnchor(atX: rect.minX, line: rect, source: .exact)
+            let isShifted = isShiftedUp(
+                rect, caret: caret, length: length, previousCharacterIsNewline: previousCharacterIsNewline, bounds: bounds)
+            let line = isShifted ? rect.offsetBy(dx: 0, dy: rect.height) : rect
+            return CaretAnchor(atX: line.minX, line: line, source: .exact)
         }
         if caret > 0, !previousCharacterIsNewline, let rect = bounds((caret - 1)..<caret),
            isPlausible(rect, shape: previousCharacterIsTab ? .tab : .character) {
@@ -187,6 +193,42 @@ struct CaretRectResolver {
     }
 
     // MARK: Private
+
+    /// True when the app reports the empty range at the caret exactly one box height above its line, as the standard
+    /// AppKit text fields do on macOS 27.3 (x and height are right, and so are the boxes of characters).
+    /// Told from the answers, not from the macOS version: the box then ends where a character on the caret's line
+    /// begins. One extra probe for a healthy caret inside a line.
+    private func isShiftedUp(
+        _ rect: CGRect,
+        caret: Int,
+        length: Int,
+        previousCharacterIsNewline: Bool,
+        bounds: (Range<Int>) -> CGRect?
+    ) -> Bool {
+        func isRightAbove(_ character: CGRect, _ caretRect: CGRect) -> Bool {
+            abs(caretRect.maxY - character.minY) <= Self.shiftTolerance
+        }
+        guard length > 0 else {
+            // No character to compare with: a caret sticking out at the field's top that fits one box further down.
+            guard let fieldFrame, fieldFrame.height > 0 else { return false }
+            return rect.minY < fieldFrame.minY - Self.shiftTolerance
+                && rect.maxY + rect.height <= fieldFrame.maxY + Self.shiftTolerance
+        }
+        if caret > 0, previousCharacterIsNewline {
+            // The line break is on the line above, so ask about the caret in front of it instead.
+            guard let newline = bounds((caret - 1)..<caret), let before = bounds((caret - 1)..<(caret - 1)) else { return false }
+            return isRightAbove(newline, before)
+        }
+        if caret > 0, let previous = bounds((caret - 1)..<caret) {
+            if isRightAbove(previous, rect) { return true }
+            // At the character's edge and on its line: healthy.
+            if abs(rect.minX - previous.maxX) <= Self.shiftTolerance { return false }
+        }
+        // At the start of a wrapped line only the next character is on the caret's line. A healthy caret at the end of
+        // the line above is right above that character too, but not at its edge.
+        guard caret < length, let next = bounds(caret..<(caret + 1)), isRightAbove(next, rect) else { return false }
+        return min(abs(rect.minX - next.minX), abs(rect.minX - next.maxX)) <= Self.shiftTolerance
+    }
 
     private func isOnScreen(_ rect: CGRect) -> Bool {
         // Zero-width rects never "intersect" anything, so test a 1 pt wide version.
