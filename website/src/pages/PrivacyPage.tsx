@@ -12,7 +12,8 @@
  *                         Tabbit/Rewrite/RewriteSelectionCopier.swift (⌘C when an app doesn't expose the selection)
  *   Never reads           Tabbit/Input/SecureFieldDetector.swift (secure text fields for certain; one-time-code and
  *                         card fields by keywords, so "recognises"); Preferences.defaultBlockedApps; README "Blocklist"
- *   Keeps                 README "Privacy"; GeneralPage.swift (learned words, phrases, "Learn my phrases", "Your name");
+ *   Keeps                 README "Privacy"; GeneralPage.swift (learned words, phrases, "Learn my phrases");
+ *                         AboutMePage.swift (the name and the About me details);
  *                         Preferences.swift (blockedApps, blockedSites, other settings); SettingsNavigation.swift
  *                         (pages); ModelsPage.swift
  *   Online                README "Privacy" and "Install"; ModelCatalog.swift (Hugging Face); Info.plist (Sparkle feed);
@@ -79,7 +80,11 @@ export function PrivacyPage() {
         rows={[
           ["Words and phrases it learned from you, like names, terms and sentences you repeat", "Settings → General. Phrase learning can be switched off there."],
           ["Words and phrases you added yourself", "Settings → General"],
-          ["Your name, if you gave one. It is used for greetings and sign-offs in suggestions.", "Settings → General"],
+          ["Your name, if you gave one. It is used for greetings and sign-offs in suggestions.", "Settings → About me"],
+          [
+            "The details you enter in About me: your email, phone, address and work details. The About me details are never sent to the model. Once you accept one, it is part of your text like anything you type.",
+            "Settings → About me",
+          ],
           ["Your text shortcuts. They are never sent to the model or learned from.", "Settings → Shortcuts"],
           ["The writing style you picked for an app. Only the app and the style are stored.", "Settings → Style"],
           ["Statistics: counts and app names, never your text", "Settings → Statistics"],
