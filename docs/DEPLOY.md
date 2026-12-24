@@ -26,8 +26,9 @@ the film answers byte ranges.
   `packaging/homebrew-tap/Casks/tabbit.rb`, the version people can download now. "What's new" is built from
   `scripts/release/notes/<version>.html`; its dates and the sitemap's `lastmod` come from git history, so CI checks
   out with `fetch-depth: 0`.
-- **Headers.** `website/public/_headers` sets long caching for `/assets/*`, security headers, and `noindex` on the
-  `workers.dev` pull request previews.
+- **Headers.** `website/public/_headers` sets security headers, and `noindex` on the `workers.dev` pull request
+  previews. The build adds the caching rules, one per file in `/assets/` and `/app-icons/` (`website/scripts/headers.ts`):
+  a wildcard would also match missing files, and browsers would keep those 404s for a year.
 - **Structured data.** The home page's JSON-LD (`website/src/site/structuredData.ts`) has no rating or review, so the
   Rich Results Test and Search Console's "Software apps" report show "Either aggregateRating or review should be
   specified". That is expected. Never fix it with a rating or review: Tabbit has none to show.

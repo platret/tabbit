@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
+import { headers } from './scripts/headers.ts'
 
 /**
  * The site's public address, used for the canonical links, the absolute og:image / og:url that link previews need,
@@ -76,7 +77,7 @@ function releaseNotes(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), releaseNotes()],
+  plugins: [react(), releaseNotes(), headers()],
   define: {
     __SITE_ORIGIN__: JSON.stringify(SITE_URL),
     __TABBIT_VERSION__: JSON.stringify(VERSION),

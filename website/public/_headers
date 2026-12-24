@@ -2,12 +2,8 @@
 # file into dist/; Cloudflare applies it and never serves it. It does not reach responses made by the Worker
 # (/video/*, see worker/video-ranges.js), and it holds at most 100 rules.
 
-# Vite's hashed bundles never change under the same name.
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/app-icons/*
-  Cache-Control: public, max-age=604800
+# The caching rules for /assets/ and /app-icons/ are not here: scripts/headers.ts adds one per file at build time. A
+# wildcard such as /assets/* would also match a missing file, and browsers would keep that 404 for as long as the file.
 
 /*
   X-Content-Type-Options: nosniff
