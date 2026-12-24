@@ -76,7 +76,7 @@ jobs:
       - name: Check the prerendered pages
         run: |
           for f in dist/index.html dist/start/index.html dist/privacy/index.html dist/models/index.html dist/shortcuts/index.html \
-                   dist/changelog/index.html dist/404.html dist/llms.txt dist/_headers dist/robots.txt dist/sitemap.xml; do
+                   dist/changelog/index.html dist/changelog/feed.xml dist/404.html dist/llms.txt dist/_headers dist/robots.txt dist/sitemap.xml; do
             test -s "$f" || { echo "::error file=website/scripts/prerender.mjs::$f is missing"; exit 1; }
           done
           if grep -l -e "<!--app-->" -e "<!--head:start-->" -e "__SITE_URL__" dist/*.html dist/*/index.html; then
@@ -87,6 +87,16 @@ jobs:
           grep -q 'name="robots" content="noindex"' dist/404.html || { echo "::error::dist/404.html is not noindex"; exit 1; }
           test "$(grep -c '<loc>' dist/sitemap.xml)" -eq 6 || { echo "::error::dist/sitemap.xml should list 6 pages"; exit 1; }
           test "$(grep -c 'rel="canonical"' dist/privacy/index.html)" -eq 1 || { echo "::error::/privacy/ needs one canonical"; exit 1; }
+      # A feed without dates is not valid, and dates need the full history (fetch-depth: 0 above).
+      - name: Check the release feed
+        run: |
+          test "$(grep -c '<updated>' dist/changelog/feed.xml)" -eq "$(($(grep -c '<entry>' dist/changelog/feed.xml) + 1))" ||
+            { echo "::error::dist/changelog/feed.xml has an entry without a date"; exit 1; }
+      # tests/site.spec.ts on the built site, in Chromium only. Its headless build is all the tests need.
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Browser tests
+        run: npm test
       # Validates wrangler.jsonc and the assets without credentials; same Wrangler version as the deploy.
       - name: Wrangler dry run
         run: npx --yes wrangler@4.151.3 deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
