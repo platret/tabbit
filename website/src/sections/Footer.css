@@ -194,6 +194,18 @@
     grid-template-columns: 1fr;
   }
 }
+/* for a finger the links reach to the middle of the gap between two rows. Padding on inline text moves nothing; the
+   underline stays at the letters. */
+@media (max-width: 860px), (pointer: coarse) {
+  .footer__col a,
+  .footer__legal a {
+    padding-block: 9px;
+    background-origin: content-box;
+  }
+  .footer__legal a {
+    padding-block: 8px;
+  }
+}
 @media (max-width: 720px) {
   .footer__apps {
     grid-template-columns: 1fr;
