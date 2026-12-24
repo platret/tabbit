@@ -282,10 +282,6 @@ export function TryKeys() {
               <span className="gd-k">To:</span>
               <span className="gd-to">Priya Raman</span>
             </div>
-            <div className="gd-row">
-              <span className="gd-k">Subject:</span>
-              <span>Notes on the launch draft</span>
-            </div>
           </div>
           <div className="gd-body tk-body">
             {on ? (
