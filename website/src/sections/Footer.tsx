@@ -5,9 +5,12 @@
  * full contrast whatever colour drifts behind them; the big white name below is the scene the page ends on.
  * The download button and requirements live in the closing section right above, so the card carries links only.
  */
+import backstageIcon from "../assets/more/backstage.webp?no-inline";
+import lernspurIcon from "../assets/more/lernspur.webp?no-inline";
+import sideEyeIcon from "../assets/more/side-eye.webp?no-inline";
 import WetPaint from "../../components/design/WetPaint";
 import { Wordmark } from "../components/Brand";
-import { AUTHOR_URL, DISCUSSIONS_URL, FEED_PATH, NEW_TAB, tabFor, GITHUB_URL, LICENSE_URL, NEW_ISSUE_URL, RELEASES_URL, SECURITY_URL, X_URL } from "../lib/links";
+import { AUTHOR_URL, BACKSTAGE_URL, DISCUSSIONS_URL, FEED_PATH, NEW_TAB, tabFor, GITHUB_URL, LERNSPUR_URL, LICENSE_URL, NEW_ISSUE_URL, RELEASES_URL, SECURITY_URL, SIDE_EYE_URL, X_URL } from "../lib/links";
 import { VERSION } from "../site/facts";
 import "./Footer.css";
 
@@ -49,6 +52,13 @@ const COLUMNS = [
   },
 ];
 
+/** Alex's other apps. Each line says what the app's own site says about it; the icons are the apps' own, at 96 px. */
+const MORE = [
+  { name: "Side Eye", href: SIDE_EYE_URL, icon: sideEyeIcon, line: "A black island in the edge of your Mac." },
+  { name: "Backstage", href: BACKSTAGE_URL, icon: backstageIcon, line: "A hidden second user on your Mac, for AI." },
+  { name: "Lernspur", href: LERNSPUR_URL, icon: lernspurIcon, line: "A learning journal for iPhone, in German. Not in the App Store yet." },
+];
+
 export function Footer() {
   return (
     <footer className="footer">
@@ -77,6 +87,23 @@ export function Footer() {
                   </div>
                 ))}
               </nav>
+
+              <section className="footer__more" aria-labelledby="footer-more">
+                <h2 id="footer-more" className="label footer__col-title footer__more-title">
+                  More by Alex
+                </h2>
+                <ul className="footer__apps">
+                  {MORE.map((app) => (
+                    <li key={app.name}>
+                      <img src={app.icon} alt="" width={40} height={40} loading="lazy" decoding="async" />
+                      <div>
+                        <a href={app.href}>{app.name}</a>
+                        <p>{app.line}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
               <div className="footer__legal">
                 <span>
