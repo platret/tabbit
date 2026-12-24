@@ -51,7 +51,7 @@ function Changes({ release: r, open }: { release: Release; open: boolean }) {
   );
 }
 
-/** Opens or closes every row at once. Drawn only when JavaScript runs, in a row that keeps its height without it. */
+/** Opens or closes every row at once. Hidden until JavaScript runs, but its place is kept, so nothing below moves. */
 function OpenAll({ list }: { list: React.RefObject<HTMLDivElement | null> }) {
   const [ready, setReady] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
@@ -65,11 +65,11 @@ function OpenAll({ list }: { list: React.RefObject<HTMLDivElement | null> }) {
     el.addEventListener("toggle", update, true); // toggle does not bubble
     return () => el.removeEventListener("toggle", update, true);
   }, [list]);
-  if (!ready) return null;
   return (
     <button
       type="button"
       className="log__all"
+      style={ready ? undefined : { visibility: "hidden" }}
       onClick={() => list.current?.querySelectorAll("details").forEach((d) => (d.open = !allOpen))}
     >
       {allOpen ? "Close all details" : "Open all details"}
