@@ -12,6 +12,7 @@
   /* ink */
   --ink: #1d1c1a;
   --ink-2: #6e6d68; /* secondary text, second tone of headings (4.5:1 on cream) */
+  --ink-2-deep: #514e48; /* secondary text over a tinted or moving ground, such as the footer card on its paint */
   --ink-3: #9a968c; /* ghost text on light grounds, decorative only */
   --ink-on-night: #f3efe2;
   --ink-2-on-night: #a8a497;

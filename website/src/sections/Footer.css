@@ -42,7 +42,7 @@
 .footer__tagline {
   margin: 0;
   max-width: 34ch;
-  color: var(--ink-2);
+  color: var(--ink-2-deep);
   font-size: var(--fs-small);
   line-height: 1.5;
 }
@@ -56,6 +56,7 @@
   margin: 0 0 var(--s-4);
   font-size: var(--fs-label);
   text-transform: uppercase;
+  color: var(--ink-2-deep);
 }
 .footer__col ul {
   list-style: none;
@@ -86,7 +87,7 @@
   gap: var(--s-3);
   padding-top: var(--s-5);
   border-top: 1px solid var(--line);
-  color: var(--ink-2);
+  color: var(--ink-2-deep);
   font-size: var(--fs-small);
 }
 .footer__legal a {
@@ -97,7 +98,7 @@
   flex-basis: 100%;
   margin: 0;
   font-size: 13px;
-  color: var(--ink-2);
+  color: var(--ink-2-deep);
 }
 
 /* the scene: the name, white, cut by the sheet's bottom edge */
