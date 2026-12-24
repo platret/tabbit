@@ -102,7 +102,7 @@ export function Footer() {
                 <p id="footer-more" className="label footer__col-title footer__more-title">
                   More by Alex
                 </p>
-                <ul className="footer__apps">
+                <ul className="footer__apps" role="list">
                   {MORE.map((app) => (
                     <li key={app.name}>
                       <img src={app.icon} alt="" width={40} height={40} loading="lazy" decoding="async" />
