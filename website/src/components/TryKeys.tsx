@@ -50,12 +50,12 @@ const PRESS_MS = 160;
 const MAX_CHARS = 320;
 const MAX_LINES = 9;
 
-const CAPS: { key: TryKey; faces: string[]; name: string; does: string }[] = [
-  { key: "tab", faces: ["tab"], name: "Tab", does: "takes the next word" },
-  { key: "tick", faces: ["`"], name: "Backtick", does: "takes all of it" },
-  { key: "right", faces: ["→"], name: "Right arrow", does: "takes the rest of the sentence" },
-  { key: "optright", faces: ["⌥", "→"], name: "Option-arrow", does: "takes one word, like Tab" },
-  { key: "esc", faces: ["esc"], name: "Esc", does: "takes it back, or hides it" },
+/** Option-arrow works in the field too, but it does what Tab does; the keys page has it. */
+const CAPS: { key: TryKey; face: string; name: string; does: string }[] = [
+  { key: "tab", face: "tab", name: "Tab", does: "takes the next word" },
+  { key: "tick", face: "`", name: "Backtick", does: "takes all of it" },
+  { key: "right", face: "→", name: "Right arrow", does: "takes the rest of the sentence" },
+  { key: "esc", face: "esc", name: "Esc", does: "takes it back, or hides it" },
 ];
 
 /** The line under the text: what just happened, or what to try next. */
@@ -425,9 +425,7 @@ export function TryKeys() {
             onClick={() => onCap(c.key)}
           >
             <span className="tk-cap__keys" aria-hidden="true">
-              {c.faces.map((face) => (
-                <Keycap key={face} label={face} size="lg" wide={c.key === "tab"} pressed={lit === c.key} />
-              ))}
+              <Keycap label={c.face} size="lg" wide={c.key === "tab"} pressed={lit === c.key || (c.key === "tab" && lit === "optright")} />
             </span>
             <span className="gd-key__cap">
               <b>{c.name}</b> {c.does}
