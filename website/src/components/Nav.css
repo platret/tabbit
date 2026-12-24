@@ -20,12 +20,15 @@
   box-shadow: 0 0 0 1px rgba(29, 28, 26, 0);
   transition: background-color var(--t-med) ease, box-shadow var(--t-med) ease, max-width var(--t-med) var(--ease-out);
 }
+/* html without data-js: JavaScript is off or did not load, so nothing would notice the scroll (index.html) */
+html:not([data-js]) .nav__bar,
 .nav.is-scrolled .nav__bar {
   max-width: 920px;
   background: rgba(251, 250, 246, 0.96);
   box-shadow: 0 0 0 1px var(--line), 0 10px 30px -12px rgba(60, 40, 10, 0.25);
 }
 @supports (backdrop-filter: blur(1px)) {
+  html:not([data-js]) .nav__bar,
   .nav.is-scrolled .nav__bar {
     background: rgba(251, 250, 246, 0.92);
     /* prefixed first: the other way round the build keeps only the prefixed line, which Chrome ignores */
