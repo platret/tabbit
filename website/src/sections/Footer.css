@@ -181,8 +181,9 @@
   pointer-events: none;
 }
 
-/* three narrow columns leave no room for the icons, so the heading moves above and the apps take the full width */
-@media (max-width: 1180px) {
+/* beside the icons the link columns leave too few words on a line up to here, so the heading moves above and the apps
+   take the full width */
+@media (max-width: 1360px) {
   .footer__more {
     grid-template-columns: 1fr;
     gap: var(--s-4);
