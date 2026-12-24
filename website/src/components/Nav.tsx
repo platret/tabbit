@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { DOWNLOAD_URL, GITHUB_URL, NEW_TAB } from "../lib/links";
+import { GITHUB_URL, NEW_TAB } from "../lib/links";
 import { Wordmark } from "./Brand";
-import { AppleGlyph, GitHubGlyph } from "./icons";
+import { GetButton } from "./GetTabbit";
+import { GitHubGlyph } from "./icons";
 import "./Nav.css";
 
 /** Sections of the home page. On the home page they are #anchors; on every other page, links back to them. */
@@ -91,10 +92,7 @@ export function Nav({ home }: { home: boolean }) {
             <GitHubGlyph size={18} />
             <span>GitHub</span>
           </a>
-          <a className="btn btn--primary btn--sm" href={DOWNLOAD_URL}>
-            <AppleGlyph size={15} />
-            Download
-          </a>
+          <GetButton short />
           <button
             ref={toggle}
             type="button"

@@ -1,0 +1,34 @@
+/* One button per device, chosen by <html data-device> (set in index.html before the first paint). No attribute, as
+   without JavaScript or on a device we do not know: the Mac's, a plain link to the file. */
+html:not([data-device]) [data-for]:not([data-for~="mac"]),
+html[data-device="mac"] [data-for]:not([data-for~="mac"]),
+html[data-device="touch"] [data-for]:not([data-for~="touch"]),
+html[data-device="other"] [data-for]:not([data-for~="other"]) {
+  display: none;
+}
+
+.get-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+.get-note__file {
+  /* a small line of text with a finger's worth of room around it */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, var(--orange) 60%, transparent);
+  text-underline-offset: 3px;
+}
+.get-note__file:hover {
+  color: var(--ink);
+}
+/* the narrowest phones: the menu bar's button gives its arrow up so the name beside it keeps its room */
+@media (max-width: 340px) {
+  .btn--sm[data-for="touch"] svg {
+    display: none;
+  }
+}
