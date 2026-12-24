@@ -21,6 +21,7 @@ const COLUMNS = [
     links: [
       { label: "Features", href: "/#features" },
       { label: "Languages", href: "/#languages" },
+      { label: "Getting started", href: "/start/" },
       { label: "Privacy in detail", href: "/privacy/" },
       { label: "Models", href: "/models/" },
       { label: "Keys and shortcuts", href: "/shortcuts/" },

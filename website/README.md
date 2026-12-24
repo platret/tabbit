@@ -21,6 +21,7 @@ Where things live:
 | `src/site/structuredData.ts` | The home page's JSON-LD (WebSite, SoftwareApplication, Person; never a rating) |
 | `src/App.tsx` | Picks the page from the URL path |
 | `src/pages/` | One component per page: `Home.tsx` (section order), the text pages on `DocPage.tsx`, and the 404 |
+| `src/pages/StartPage.tsx` | `/start/`, the steps after the download. Its header lists the source file of every step; `src/assets/tour/` holds the pictures of the app's welcome tour (version 0.4.2), to be redone when the tour changes |
 | `src/sections/` | One component and one stylesheet per home section (Hero, AppWall, Features, Film, RewriteBelt, Languages, Privacy, Faq, Glance, Download, Footer) |
 | `src/components/` | Shared pieces (Shell, Nav, GhostDemo, TryKeys, Keycap, MacWindow, brand marks, icons) |
 | `src/lib/trykeys.ts` | The practice field in the hero (`TryKeys.tsx`): its prepared lines and what each key does. `tests/trykeys.test.ts` checks both |
