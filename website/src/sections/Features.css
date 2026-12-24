@@ -478,6 +478,7 @@
 .fx-mark {
   position: relative;
   z-index: 0;
+  white-space: nowrap; /* the mark is one box, so its words stay on one line */
 }
 .fx-mark::before {
   content: "";
