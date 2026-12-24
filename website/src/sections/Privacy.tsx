@@ -17,7 +17,7 @@ import "./Privacy.css";
 
 const FACTS: { k: string; v: string }[] = [
   { k: "Runs on the chip", v: "Apple silicon does the thinking. There is no GPU server somewhere else." },
-  { k: "Held in memory", v: "Your sentence lives in memory while you write. What it saves is what you give it: your name, learned words and phrases, shortcuts and settings, on this Mac." },
+  { k: "Held in memory", v: "Your sentence lives in memory while you write. What it saves is what you give it: your name, your About me details, learned words and phrases, shortcuts and settings, on this Mac." },
   { k: "Online only for two things", v: "To fetch the model you pick, and to check for updates: when it starts and once a day." },
   { k: "Open source", v: "Every line is on GitHub, so you can read exactly what it does." },
 ];
