@@ -103,8 +103,8 @@ const QUESTIONS: QA[] = [
     a: (
       <p>
         Tab takes the next word, the backtick key (<code>`</code>) takes the whole suggestion, and Esc takes back what you just accepted. Select text and
-        press Option and backtick to rewrite it. You can change every key in Settings → Keyboard. All keys, text shortcuts and Siri actions are on
-        the <a href="/shortcuts/">keys and shortcuts page</a>.
+        press Option and backtick to rewrite or translate it. At the end of a line the arrow keys work too: → takes the rest of the sentence, Option and →
+        one word. You can change the keys, or switch the arrows off, in Settings → Keyboard. All keys, text shortcuts and Siri actions are on the <a href="/shortcuts/">keys and shortcuts page</a>.
       </p>
     ),
   },

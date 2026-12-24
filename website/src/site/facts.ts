@@ -9,9 +9,9 @@
  *   Offline      README "Models" and "Privacy"
  *   Your text    README "Privacy", Tabbit/Input/SecureFieldDetector.swift (secure text fields for certain; one-time-code and
  *                card fields by keywords, so "recognises")
- *   Keys         Tabbit/Core/Preferences.swift (tab, grave, escape), README "Keyboard"
+ *   Keys         Tabbit/Core/Preferences.swift (tab, grave, escape, acceptWithArrowKeys), README "Keyboard"
  *   Languages    Tabbit/Engine/WritingLanguage.swift, Tabbit/Engine/SwissSpelling.swift
- *   Also         README "Everything else Tabbit does", Tabbit/Stats/DayStats.swift (time saved)
+ *   Also         README "Everything else Tabbit does" (About me among them), Tabbit/Stats/DayStats.swift (time saved)
  *   Install      README "Install"
  *   Version      packaging/homebrew-tap/Casks/tabbit.rb (read by vite.config.ts)
  */
@@ -32,11 +32,11 @@ export const GLANCE: Fact[] = [
   },
   { term: "Offline", text: "Works offline once the model is downloaded. Tabbit goes online only to download a model and to check for updates." },
   { term: "Your text", text: "Never leaves your Mac. No account, no analytics, no telemetry. Password fields are never read, nor fields Tabbit recognises as one-time-code or card-number fields." },
-  { term: "Keys", text: "Tab takes the next word, backtick takes the whole suggestion, Esc undoes, Option-backtick rewrites the selected text." },
+  { term: "Keys", text: "Tab takes the next word, backtick takes the whole suggestion, Esc undoes, Option-backtick rewrites or translates the selected text. At the end of a line, → takes the rest of the sentence and Option-→ takes one word." },
   { term: "Languages", text: "English, German, French, Italian and Spanish, detected per text field. Optional Swiss spelling (ss instead of ß)." },
   {
     term: "Also",
-    text: "Learns your words and phrases. Text shortcuts. A writing style per app. An off switch per app or website. Statistics with time saved. Actions for Shortcuts, Spotlight and Siri.",
+    text: "Learns your words and phrases. Offers your email, phone, address and work details when a form asks for them (About me). Text shortcuts. A writing style per app. An off switch per app or website. Statistics with time saved. Actions for Shortcuts, Spotlight and Siri.",
   },
   { term: "Install", text: "Signed and notarised DMG, or Homebrew. Updates itself." },
   { term: "Latest version", text: VERSION },
