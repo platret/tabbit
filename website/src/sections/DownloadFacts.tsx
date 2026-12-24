@@ -21,7 +21,7 @@ export function DownloadFacts() {
         <dd>
           <b>{MODEL_SIZE.size}</b>
           <span>
-            For the recommended one; {SMALLEST_MODEL.size} for the smallest. You pick on first launch. <a href="/models/">All models</a>
+            For the one Tabbit offers on first launch. The smallest in its settings is {SMALLEST_MODEL.size}. <a href="/models/">All models</a>
           </span>
         </dd>
       </div>

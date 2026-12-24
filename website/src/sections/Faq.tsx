@@ -122,9 +122,9 @@ const QUESTIONS: QA[] = [
     q: "What does it download?",
     a: (
       <p>
-        The app itself, {APP_SIZE}, then the one model you choose on first launch. The model is the big part: {MODEL_SIZE.size} for {MODEL_SIZE.name},
-        the one we recommend, and {SMALLEST_MODEL.size} for {SMALLEST_MODEL.name}, the smallest. Every size is on the <a href="/models/">models page</a>, and
-        you can switch whenever you like in settings. With Apple Intelligence there is no model to download.
+        The app itself, {APP_SIZE}, then one model. The model is the big part: {MODEL_SIZE.size} for {MODEL_SIZE.name}, the one Tabbit offers you on
+        first launch. In settings you can pick another, down to {SMALLEST_MODEL.size} for {SMALLEST_MODEL.name}. Every size is on
+        the <a href="/models/">models page</a>. With Apple Intelligence there is no model to download.
       </p>
     ),
   },
