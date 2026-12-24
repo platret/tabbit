@@ -109,9 +109,18 @@
 .log__name::-webkit-details-marker {
   display: none;
 }
-.log__line {
-  padding: 12px 0;
-  color: var(--ink);
+/* changes that are one sentence: nothing to open, so they are text and not rows */
+.log__lines {
+  display: grid;
+  gap: var(--s-3);
+  max-width: var(--measure);
+  margin-top: var(--s-4);
+  padding-left: 1.1em;
+  list-style: disc;
+  color: var(--ink-2);
+}
+.log__lines li::marker {
+  color: var(--ink-3);
 }
 .log__text {
   max-width: var(--measure);
