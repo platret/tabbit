@@ -11,7 +11,7 @@ const PAGE_NOTES: Partial<Record<PageId, [string, string]>> = {
   home: ["Home", "what Tabbit does, at a glance, and a FAQ"],
   privacy: ["Privacy", "what Tabbit reads, keeps and sends"],
   models: ["Models", "every model, its download size, and setting up Ollama or LM Studio"],
-  shortcuts: ["Keys and shortcuts", "keys, text shortcuts, Shortcuts and Siri actions"],
+  shortcuts: ["Keys and shortcuts", "keys, rewriting and translating, About me, text shortcuts, Shortcuts and Siri actions"],
   changelog: ["What's new", "release notes"],
 };
 

@@ -67,7 +67,7 @@ export const PAGES: Page[] = [
     path: "/shortcuts/",
     title: "Tabbit keys, text shortcuts and Shortcuts actions",
     description:
-      "Tab takes the next word, backtick the whole suggestion, Esc undoes, Option-backtick rewrites a selection. Plus text shortcuts and Siri actions.",
+      "Tab takes the next word, backtick the whole suggestion, Esc undoes, Option-backtick rewrites or translates. Plus arrow keys, About me and Siri actions.",
     sources: ["website/src/pages/ShortcutsPage.tsx", THIS_FILE],
   },
   {

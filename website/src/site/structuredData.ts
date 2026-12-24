@@ -50,10 +50,10 @@ export function homeStructuredData() {
         featureList: [
           "AI suggestions in grey at the text cursor in nearly any Mac app",
           "Tab accepts the next word, backtick the whole suggestion, Esc undoes",
-          "Option-backtick rewrites selected text in a chosen tone",
+          "Option-backtick rewrites selected text in a chosen tone, or translates it into English, German, French, Italian or Spanish",
           "Runs on the Mac: llama.cpp with Gemma, Qwen or Llama, Apple Intelligence, Ollama or LM Studio",
           "Writes in English, German, French, Italian and Spanish, with optional Swiss spelling",
-          "Learns your words and phrases; text shortcuts; a writing style per app",
+          "Learns your words and phrases; offers your About me details when a form asks for them; text shortcuts; a writing style per app",
           "Off per app or website; password fields, and fields it recognises as one-time-code or card-number fields, are never read",
         ],
         author: { "@id": PERSON_ID },
