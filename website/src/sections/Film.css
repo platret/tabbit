@@ -73,6 +73,10 @@
   color: var(--ink-2);
   font-size: var(--fs-small);
 }
+.film__note span {
+  display: block;
+  text-wrap: balance;
+}
 
 /* the film's on-screen words as text: a quiet disclosure under the note */
 .film__script {
