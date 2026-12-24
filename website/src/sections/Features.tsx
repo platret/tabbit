@@ -1,14 +1,14 @@
 /**
  * Section 3, #features: "Six small habits." A 12-column bento on paper with a hierarchy: the core habit (the next
- * word) is one full-width lead card with its demo large; four cards of live mini-demos follow; the three keys close
- * the section as a bare row of big keycaps on the paper, with no card around them
+ * word) is one full-width lead card with its demo large; four cards of live mini-demos follow; the one shortcut the hero does
+ * not have closes the section as a bare row on the paper, two big keycaps with no card around them
  * (src/sections/features/Demos.tsx). Demos are decorative
  * (aria-hidden) and each card carries an sr-only description of what its demo shows.
  * Motion reference: Kiln's streaming-chat and code-window loops (calm, one change every 1–2 s).
  */
 import type { CSSProperties, ReactNode } from "react";
 import { SectionHead } from "../components/SectionHead";
-import { KeysDemo, LearnDemo, MidLineDemo, NextWordDemo, RoomDemo, TypoDemo } from "./features/Demos";
+import { LearnDemo, MidLineDemo, NextWordDemo, RewriteDemo, RoomDemo, TypoDemo } from "./features/Demos";
 import "./Features.css";
 
 type Card = { key: string; title: string; text: string; sr: string; demo: ReactNode };
@@ -51,10 +51,10 @@ const CARDS: Card[] = [
   },
   {
     key: "keys",
-    title: "Three keys do the work",
-    text: "Tab for a word, backtick for the rest, Option and backtick to say it another way.",
-    sr: "Example: on the line “Running late, please start without me.”, Tab accepts one word, the backtick key accepts the rest, and Option plus backtick rewrites the selection in a friendly tone.",
-    demo: <KeysDemo />,
+    title: "Rewrites what you select",
+    text: "Select a sentence, press Option and backtick, and pick how it should sound.",
+    sr: "Example: the line “Running late, please start without me.” is selected. Option and backtick rewrite it in a friendly tone: “Sorry, I’m running a little late! Please start without me.”",
+    demo: <RewriteDemo />,
   },
 ];
 

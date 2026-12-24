@@ -5,7 +5,7 @@
  *   MidLineDemo    a caret inside a sentence, the suggestion floating in a bubble under the line
  *   LearnDemo      a name and an acronym become chips the second time they are typed, then get suggested
  *   RoomDemo       a message on screen is read and shapes the grey reply beside it
- *   KeysDemo       Tab, backtick and Option-backtick pressing in turn on one line
+ *   RewriteDemo    a finished line is selected, Option and backtick go down, and it says the same in a friendly tone
  * The suggestions follow the app's own rules; they are listed at the top of components/GhostDemo.tsx.
  * All are decorative (the card wrapper is aria-hidden and carries an sr-only description).
  * Kiln's streaming-chat and code-window loops were the motion reference: one visible change every 1–2 s,
@@ -261,61 +261,33 @@ export function RoomDemo() {
   );
 }
 
-/* ------------------------------------------------------------------ 6. three keys */
-const START = { typed: "Running late, please", ghost: " start without me." };
-const KEYS = script({ ...START, sel: false, tone: false, key: "" as "" | "tab" | "tick" | "opt", row: -1, fading: false })
-  .to({}, 1200)
-  .to({ key: "tab", row: 0 }, 170)
-  .to({ key: "", typed: "Running late, please start", ghost: " without me." }, 1100)
-  .to({ key: "tick", row: 1 }, 170)
-  .to({ key: "", typed: "Running late, please start without me.", ghost: "" }, 1100)
-  .to({ sel: true }, 650)
-  .to({ key: "opt", row: 2 }, 200)
-  .to({ key: "", sel: false, tone: true, typed: "Sorry, I’m running a little late! Please start without me." }, 2400)
+/* ------------------------------------------------------------------ 6. say it another way */
+const DRAFT = "Running late, please start without me.";
+const REWRITE = script({ typed: DRAFT, sel: false, tone: false, key: false, fading: false })
+  .to({}, 1100)
+  .to({ sel: true }, 900)
+  .to({ key: true }, 220)
+  .to({ key: false, sel: false, tone: true, typed: "Sorry, I’m running a little late! Please start without me." }, 2600)
   .rest()
   .to({ fading: true }, 420)
-  .to({ ...START, tone: false, row: -1, fading: false }, 500)
+  .to({ typed: DRAFT, tone: false, fading: false }, 500)
   .end();
 
-export function KeysDemo() {
-  const [ref, f] = useSteps(KEYS);
-  const rows: { keys: ReactNode; label: string }[] = [
-    { keys: <Keycap label="tab" size="lg" wide pressed={f.key === "tab"} />, label: "One word" },
-    { keys: <Keycap label="`" size="lg" pressed={f.key === "tick"} />, label: "The rest" },
-    {
-      keys: (
-        <>
-          <Keycap label="⌥" size="lg" pressed={f.key === "opt"} />
-          <Keycap label="`" size="lg" pressed={f.key === "opt"} />
-        </>
-      ),
-      label: "Rewrite",
-    },
-  ];
+export function RewriteDemo() {
+  const [ref, f] = useSteps(REWRITE);
   return (
     <div ref={ref} className="fx-keys">
       <div className="fx-panel fx-keys__field">
         <p className={cx("fx-line fx-fade", f.fading && "is-fading")}>
           <span className={cx("fx-sel", f.sel && "is-on")}>{f.typed}</span>
-          {f.ghost ? (
-            <>
-              <Caret blink={false} />
-              <Ghost>{f.ghost}</Ghost>
-            </>
-          ) : (
-            <Caret blink={!f.tone} />
-          )}
+          <Caret blink={!f.sel && !f.tone} />
         </p>
         <span className={cx("fx-tone", f.tone && !f.fading && "is-on")}>Friendly</span>
       </div>
-      <ul className="fx-keys__rows">
-        {rows.map((r, n) => (
-          <li key={r.label} className={cx("fx-keyrow", f.row === n && "is-on")}>
-            <span className="fx-keyrow__keys">{r.keys}</span>
-            <span className="fx-keyrow__label">{r.label}</span>
-          </li>
-        ))}
-      </ul>
+      <p className="fx-keys__caps">
+        <Keycap label="⌥" size="lg" pressed={f.key} />
+        <Keycap label="`" size="lg" pressed={f.key} />
+      </p>
     </div>
   );
 }

@@ -62,7 +62,7 @@
   max-width: 620px;
 }
 
-/* the keys: no card, no tint; three big keycaps on the paper, the copy beside them */
+/* the keys: no card, no tint; two big keycaps on the paper, the copy beside them */
 .feat--keys {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
@@ -545,7 +545,7 @@
   }
 }
 
-/* ------------------------------------------------------------------ 6. three keys */
+/* ------------------------------------------------------------------ 6. say it another way */
 .fx-keys {
   display: grid;
   justify-items: center;
@@ -600,55 +600,14 @@
   opacity: 1;
   transform: none;
 }
-.fx-keys__rows {
+.fx-keys__caps {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px clamp(8px, 2vw, 24px);
-}
-.fx-keyrow {
-  position: relative;
-  z-index: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px 12px;
-}
-.fx-keyrow::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 12px;
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--line);
-  opacity: 0;
-  transform: scale(0.98);
-  transition:
-    opacity 220ms ease-out,
-    transform 300ms var(--ease-out);
-}
-.fx-keyrow.is-on::before {
-  opacity: 1;
-  transform: none;
-}
-.fx-keyrow__keys {
-  display: inline-flex;
-  gap: 6px;
-}
-.fx-keyrow__label {
-  font-size: 15px;
-  font-weight: 600;
+  gap: 8px;
 }
 @media (max-width: 520px) {
   .fx-keys .keycap--lg {
-    --k: 46px;
-    border-radius: 11px;
-  }
-  .fx-keyrow {
-    padding: 10px 8px 8px;
-    gap: 10px;
+    --k: 56px;
+    border-radius: 12px;
   }
 }
 
@@ -658,8 +617,7 @@
   .fx-bubble,
   .fx-chip,
   .fx-mark::before,
-  .fx-tone,
-  .fx-keyrow::before {
+  .fx-tone {
     transition: none;
   }
 }

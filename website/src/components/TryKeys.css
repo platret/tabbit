@@ -208,7 +208,7 @@
 /* ---------- the keys ---------- */
 .tk-caps {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-top: 40px;
 }
@@ -225,7 +225,6 @@
 }
 .tk-cap__keys {
   display: flex;
-  gap: 6px;
 }
 .tk-cap .keycap--lg {
   --k: 56px;
@@ -296,14 +295,9 @@
     min-height: 44px;
     font-size: 13px;
   }
-  /* Option-arrow does what Tab does: four keys fit one row */
   .tk-caps {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
     margin-top: 28px;
-  }
-  .tk-cap--optright {
-    display: none;
   }
   .tk-cap {
     gap: 10px;
