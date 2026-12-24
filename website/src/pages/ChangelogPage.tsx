@@ -8,7 +8,8 @@
  */
 import { RELEASES } from "virtual:release-notes";
 import { useEffect, useRef, useState } from "react";
-import { NEW_TAB, RELEASES_URL, releaseTagUrl } from "../lib/links";
+import { FeedGlyph } from "../components/icons";
+import { FEED_PATH, NEW_TAB, RELEASES_URL, releaseTagUrl } from "../lib/links";
 import { VERSION } from "../site/facts";
 import { ReleasePicture } from "./ReleasePictures";
 import "./DocPage.css";
@@ -95,6 +96,10 @@ export function ChangelogPage() {
             .
           </p>
           <div className="log__bar">
+            <a className="log__feed" href={FEED_PATH} type="application/atom+xml">
+              <FeedGlyph />
+              Follow in a feed reader
+            </a>
             <OpenAll list={list} />
           </div>
         </header>

@@ -1,5 +1,5 @@
 // Prerender every page in src/site/pages.ts into dist/<path>/index.html (the 404 into dist/404.html), then write
-// dist/sitemap.xml and dist/llms.txt from the same list. Each page's content is in its HTML without JavaScript, and its
+// dist/sitemap.xml and dist/llms.txt from the same list, and dist/changelog/feed.xml from the release notes. Each page's content is in its HTML without JavaScript, and its
 // head (title, description, canonical, social cards, JSON-LD on the home page) replaces the marked block in index.html.
 import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
@@ -40,5 +40,8 @@ const entries = ssr.PAGES.filter((p) => !p.noindex).map((p) => ({
 }));
 await writeFile(path.join(root, "dist/sitemap.xml"), ssr.sitemapXml(entries));
 await writeFile(path.join(root, "dist/llms.txt"), ssr.llmsTxt());
-console.log(`wrote dist/sitemap.xml (${entries.length} pages) and dist/llms.txt`);
+const feed = ssr.atomFeed();
+await writeFile(path.join(root, "dist", ssr.FEED_PATH), feed);
+if (!feed.includes("<updated>")) console.warn("release feed: no dates, because this clone is shallow. A feed needs them; CI has the full history.");
+console.log(`wrote dist/sitemap.xml (${entries.length} pages), dist/llms.txt and dist${ssr.FEED_PATH}`);
 await rm(path.join(root, "dist-ssr"), { recursive: true, force: true });

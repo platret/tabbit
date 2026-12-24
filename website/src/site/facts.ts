@@ -24,6 +24,9 @@ export const APP_SIZE = "14 MB";
 export const MODEL_SIZE = { name: "Gemma 4 E2B", size: "3.1 GB" } as const;
 export const SMALLEST_MODEL = { name: "Gemma 3 1B", size: "0.8 GB" } as const;
 
+/** The name of the release feed (site/feed.ts), as a feed reader shows it. */
+export const FEED_TITLE = "Tabbit releases";
+
 export type Fact = { term: string; text: string };
 
 export const GLANCE: Fact[] = [

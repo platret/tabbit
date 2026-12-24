@@ -11,6 +11,8 @@ export const RELEASES_URL = "https://github.com/platret/tabbit/releases";
 export const SECURITY_URL = "https://github.com/platret/tabbit/security";
 /** One release on GitHub. Tags are v<version> (scripts/release/release.sh). */
 export const releaseTagUrl = (version: string) => `${RELEASES_URL}/tag/v${version}`;
+/** The release notes as an Atom feed, written by scripts/prerender.mjs (site/feed.ts). */
+export const FEED_PATH = "/changelog/feed.xml";
 /** Tabbit's Product Hunt page (structured data sameAs only). */
 export const PRODUCT_HUNT_URL = "https://www.producthunt.com/products/tabbit-3";
 /** Homebrew 7 loads third-party taps only after "brew trust", so the line taps, trusts and installs. */

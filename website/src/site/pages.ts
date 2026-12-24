@@ -4,8 +4,9 @@
  * index.html, and builds dist/sitemap.xml from the same list. In the browser, App picks the page by its path.
  */
 import { PUBLISHED_VERSIONS } from "virtual:release-notes";
+import { FEED_PATH } from "../lib/links";
 import { homeStructuredData } from "./structuredData";
-import { VERSION } from "./facts";
+import { FEED_TITLE, VERSION } from "./facts";
 
 export type PageId = "home" | "start" | "privacy" | "models" | "shortcuts" | "changelog" | "notfound";
 
@@ -122,6 +123,7 @@ export function headFor(p: Page): string {
   const social = p.ogTitle ?? p.title;
   lines.push(
     `<link rel="canonical" href="${esc(url)}" />`,
+    `<link rel="alternate" type="application/atom+xml" title="${FEED_TITLE}" href="${esc(`${SITE}${FEED_PATH}`)}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="Tabbit" />`,
     `<meta property="og:title" content="${esc(social)}" />`,
