@@ -32,7 +32,8 @@ export function Nav({ home }: { home: boolean }) {
   const bar = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
-  // the menu closes on Escape (focus returns to its button), on a click outside, and when the page grows wide
+  // the menu closes on Escape (focus returns to its button), on a click outside, when the keyboard moves on into the page
+  // (it would cover what has the focus), and when the page grows wide
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -41,17 +42,19 @@ export function Nav({ home }: { home: boolean }) {
         toggle.current?.focus();
       }
     };
-    const onDown = (e: PointerEvent) => {
+    const onLeave = (e: PointerEvent | FocusEvent) => {
       if (!bar.current?.contains(e.target as Node)) setOpen(false);
     };
     const mq = window.matchMedia("(min-width: 821px)");
     const onWide = () => mq.matches && setOpen(false);
     document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("pointerdown", onLeave);
+    document.addEventListener("focusin", onLeave);
     mq.addEventListener("change", onWide);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerdown", onLeave);
+      document.removeEventListener("focusin", onLeave);
       mq.removeEventListener("change", onWide);
     };
   }, [open]);
