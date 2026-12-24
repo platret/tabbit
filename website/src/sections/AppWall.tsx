@@ -38,7 +38,10 @@ const OFF: App[] = [
 function AppIcon({ app }: { app: App }) {
   return (
     <span className={`apps__icon${app.tile ? " apps__icon--tile" : ""}`}>
-      <img src={`/app-icons/${app.icon}.png`} alt="" width={160} height={160} loading="lazy" decoding="async" />
+      <picture>
+        <source srcSet={`/app-icons/${app.icon}.webp`} type="image/webp" />
+        <img src={`/app-icons/${app.icon}.png`} alt="" width={160} height={160} loading="lazy" decoding="async" />
+      </picture>
     </span>
   );
 }
