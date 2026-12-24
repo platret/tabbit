@@ -196,7 +196,7 @@
 @media (max-width: 720px) {
   .footer__apps {
     grid-template-columns: 1fr;
-    gap: var(--s-4);
+    gap: 20px; /* each link reaches 6px past its entry, so 8px stay free between two of them */
   }
 }
 @media (prefers-reduced-motion: reduce) {
