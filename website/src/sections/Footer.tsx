@@ -52,12 +52,21 @@ const COLUMNS = [
   },
 ];
 
+interface OtherApp {
+  name: string;
+  href: string;
+  icon: string;
+  line: string;
+  /** the language of the app's site, when it is not English */
+  lang?: string;
+}
+
 /** Alex's other apps. The order, the lines and the icon files (96 px, round corners in the file) are the same on all of
  * his app sites, so change them there too. */
-const MORE = [
+const MORE: OtherApp[] = [
   { name: "Side Eye", href: SIDE_EYE_URL, icon: sideEyeIcon, line: "Thirteen tools in the edge of your Mac." },
   { name: "Backstage", href: BACKSTAGE_URL, icon: backstageIcon, line: "A hidden second user on your Mac, for AI." },
-  { name: "Lernspur", href: LERNSPUR_URL, icon: lernspurIcon, line: "A learning journal for iPhone, in German. Not in the App Store yet." },
+  { name: "Lernspur", href: LERNSPUR_URL, icon: lernspurIcon, lang: "de", line: "A learning journal for iPhone, in German. Not in the App Store yet." },
 ];
 
 export function Footer() {
@@ -98,7 +107,7 @@ export function Footer() {
                     <li key={app.name}>
                       <img src={app.icon} alt="" width={40} height={40} loading="lazy" decoding="async" />
                       <div>
-                        <a href={app.href}>{app.name}</a>
+                        <a href={app.href} hrefLang={app.lang}>{app.name}</a>
                         <p>{app.line}</p>
                       </div>
                     </li>
