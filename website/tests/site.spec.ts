@@ -64,6 +64,42 @@ for (const [size, use] of Object.entries(SIZES)) {
   })
 }
 
+test('the small-screen menu closes when the keyboard moves on into the page', async ({ page, baseURL }) => {
+  await watch(page, baseURL!)
+  await page.setViewportSize({ width: 640, height: 400 })
+  await page.goto('/start/')
+  const menu = page.locator('#nav-menu')
+  await expect(async () => {
+    await page.locator('.nav__menu').click()
+    await expect(menu).toBeVisible({ timeout: 300 })
+  }).toPass()
+  await menu.getByRole('link').last().focus()
+  await expect(menu).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(menu).toBeHidden()
+  await expect(page.locator('main :focus')).toHaveCount(1)
+})
+
+test('no table is cut at the edge of a small phone', async ({ page, baseURL }) => {
+  await watch(page, baseURL!)
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const path of ['/models/', '/privacy/', '/shortcuts/']) {
+    await page.goto(path)
+    const hidden = await page.locator('.doc__table').evaluateAll((all) => all.map((box) => box.scrollWidth - box.clientWidth))
+    expect(hidden.length, path).toBeGreaterThan(0)
+    expect(Math.max(...hidden), path).toBe(0)
+  }
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+  test('the menu bar has its background', async ({ page, baseURL }) => {
+    await watch(page, baseURL!)
+    await page.goto('/')
+    await expect(page.locator('.nav__bar')).toHaveCSS('background-color', 'rgba(251, 250, 246, 0.92)')
+  })
+})
+
 test('every page has one h1, a title and a description of its own', async ({ page, request }) => {
   const titles = new Set<string>()
   const descriptions = new Set<string>()
