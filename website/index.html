@@ -15,7 +15,8 @@
     <!-- Which device is this? Decided before the first paint, so the download button never changes under the visitor's
          eyes. data-device is "mac", "touch" (phones and tablets; an iPad says it is a Mac, but a Mac has no touch points)
          or "other" (Windows, Linux). Unknown devices and pages without JavaScript have none and keep the plain download
-         link. It is not sent anywhere. Read by src/components/GetTabbit.css. -->
+         link. data-arrived: the visitor comes from a download button, and /start/ says so. Neither is sent anywhere.
+         Read by src/lib/getTabbit.ts and src/components/GetTabbit.css. -->
     <script>
       (function (n, d) {
         var ua = n.userAgent;
@@ -24,6 +25,9 @@
         else if (mac) d.device = "mac";
         else if (matchMedia("(hover: none) and (pointer: coarse)").matches) d.device = "touch";
         else if (/Windows|Linux|X11|CrOS/.test(ua)) d.device = "other";
+        try {
+          if (location.pathname.indexOf("/start") === 0 && Date.now() - sessionStorage.getItem("tabbit-download") < 6e4) d.arrived = "";
+        } catch (e) {}
       })(navigator, document.documentElement.dataset);
     </script>
   </head>

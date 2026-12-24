@@ -27,7 +27,7 @@ Where things live:
 | `src/lib/trykeys.ts` | The practice field in the hero (`TryKeys.tsx`): its prepared lines and what each key does. `tests/trykeys.test.ts` checks both |
 | `components/design/` | Three licensed third-party blocks (WetPaint footer paint, FileHatch download button, ActivityHeatmap). Not in the public repo, see below |
 | `src/styles/tokens.css` | Colours, type scale, spacing, radii, shadows, motion. Use these variables and never add a new hex in a section |
-| `src/components/GetTabbit.tsx`, `src/lib/getTabbit.ts` | The main button per device: Download on a Mac, Send it to my Mac on phones and tablets, the film on Windows and Linux. A small script in `index.html` sets `<html data-device>`; `data-for="mac"` and so on shows an element there only |
+| `src/components/GetTabbit.tsx`, `src/lib/getTabbit.ts` | The main button per device: Download on a Mac (leads to `/start/`, which starts the file), Send it to my Mac on phones and tablets, the film on Windows and Linux. A small script in `index.html` sets `<html data-device>`; `data-for="mac"` and so on shows an element there only |
 | `src/lib/links.ts` | Every outbound URL (download, GitHub, issues and so on) |
 | `public/` | Favicons, app icons, `og.png`, `site.webmanifest`, `robots.txt`, `_headers` (Cloudflare caching and security headers) |
 

@@ -2,8 +2,8 @@
  * #download: the close. "Free. No word limits. No catch." (one tone: the grey half is kept for ghost text) The app icon, one line, and Construct Design
  * `file-hatch` (components/design/FileHatch.tsx) as the Download pill: a real link to the latest Tabbit.dmg, so a
  * plain click downloads it in place (no new tab); the hatch folds into a progress disc and opens into the Tabbit.dmg card
- * (the familiar drag-to-Applications window) beside it, as a flourish. No self-play: a CTA never presses itself.
- * Phones, tablets and PCs get their own button.
+ * (the familiar drag-to-Applications window) beside it, as a flourish, and /start/ takes over from there (downloadAndStart
+ * waits for the card to open). No self-play: a CTA never presses itself. Phones, tablets and PCs get their own button.
  * The cream ground runs on without a border into the footer's paint sheet, so the page ends on the orange scene.
  */
 import type { CSSProperties } from "react";
@@ -13,6 +13,7 @@ import { BrewLine } from "../components/BrewLine";
 import { GetButton, GetNote } from "../components/GetTabbit";
 import { AppleGlyph, ArrowGlyph, GitHubGlyph } from "../components/icons";
 import { AUTHOR_URL, DOWNLOAD_HREF_IN_PLACE, GITHUB_URL, NEW_TAB, REQUIREMENTS } from "../lib/links";
+import { downloadAndStart } from "../lib/getTabbit";
 import { VERSION } from "../site/facts";
 import { DownloadFacts } from "./DownloadFacts";
 import "./Download.css";
@@ -47,6 +48,9 @@ function DmgWindow() {
   );
 }
 
+/** How long the hatch takes to open, in ms. The card then shows for 0.8 s before /start/ opens. */
+const HATCH_MS = 900;
+
 export function Download() {
   return (
     <section id="download" className="section ground-cream download" aria-labelledby="download-title">
@@ -68,6 +72,7 @@ export function Download() {
           data-for="mac"
           data-reveal
           style={{ "--d": 3 } as CSSProperties}
+          onClickCapture={(e) => downloadAndStart(e, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : HATCH_MS + 800)}
         >
           <FileHatch
             href={DOWNLOAD_HREF_IN_PLACE}
@@ -78,6 +83,7 @@ export function Download() {
             badge="Ready"
             file="Tabbit.dmg"
             meta="Drag Tabbit to Applications"
+            duration={HATCH_MS}
             art={<DmgWindow />}
             accent="var(--orange)"
             autoplay={false}

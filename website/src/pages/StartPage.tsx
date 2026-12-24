@@ -1,5 +1,6 @@
 /**
- * /start/: from the download to the first Tab, in the order it happens on the Mac.
+ * /start/: from the download to the first Tab, in the order it happens on the Mac. A download button on a Mac leads
+ * here, and this page starts the file (src/lib/getTabbit.ts).
  *
  * Sources, step by step (keep them in step when the app changes):
  *   1 Drag         scripts/dmg/background.html and dmg-settings.py (the real installer window and its icon positions),
@@ -27,6 +28,7 @@ import { ArrowGlyph } from "../components/icons";
 import { Keycap } from "../components/Keycap";
 import { MacWindow } from "../components/MacWindow";
 import { DOWNLOAD_URL, REQUIREMENTS } from "../lib/links";
+import { startHandedOverDownload } from "../lib/getTabbit";
 import { useInView, useReducedMotion } from "../lib/motion";
 import { ApplicationsFolder } from "../sections/Download";
 import { APP_SIZE, MODEL_SIZE, SMALLEST_MODEL } from "../site/facts";
@@ -223,6 +225,8 @@ const TROUBLE: [string, ReactNode][] = [
 ];
 
 export function StartPage() {
+  useEffect(startHandedOverDownload, []);
+
   return (
     <>
       <section className="section ground-cream start" aria-labelledby="start-title">
