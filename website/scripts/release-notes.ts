@@ -1,6 +1,8 @@
 // Reads one release note (scripts/release/notes/<version>.html) into the parts the changelog page shows: a title, an
 // opening line, and one entry per change with its short name and its explanation. The notes are written as
 //   <h2>Tabbit 0.4.2: the title</h2>  <p>opening</p>  <ul> <li><strong>Short name.</strong> Explanation.</li> … </ul>  <p>closing</p>
+// A note whose heading is only "Tabbit 0.2.1" has no title of its own, so its first change gives one: the short name is
+// the title and the explanation the opening line, instead of the version a second time beside the version.
 // Nothing is reworded. A note written in another way is shown whole instead (`whole`), so no line can get lost.
 
 export type Change = {
@@ -54,5 +56,12 @@ export function parseReleaseNote(html: string, version: string): ReleaseNote {
   if (!note || !changes.length || read !== note[3].length) {
     return { title, opening: null, changes: [], closing: null, whole: html.replace(/<h2>[\s\S]*?<\/h2>\s*/, '').trim() }
   }
-  return { title, opening: note[2]?.trim() ?? null, changes, closing: note[4]?.trim() ?? null, whole: null }
+  const opening = note[2]?.trim() ?? null
+  const closing = note[4]?.trim() ?? null
+  const [first, ...others] = changes
+  // the title is plain text, so a name with tags or entities in it stays in the list
+  if (heading === `Tabbit ${version}` && !opening && first.text && others.length && !/[<&]/.test(first.name)) {
+    return { title: first.name, opening: first.text, changes: others, closing, whole: null }
+  }
+  return { title, opening, changes, closing, whole: null }
 }
