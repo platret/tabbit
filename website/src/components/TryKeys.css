@@ -1,0 +1,339 @@
+/* The hero's mail window (TryKeys.tsx): the frame, the field someone can type in, the line of help, the keys. */
+.tk {
+  scroll-margin-block: 88px 20px;
+}
+/* the window, with a slow drift on its shadow underneath so the frame never sits dead still */
+.gd-shadow {
+  position: relative;
+}
+.gd-shadow::before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: -18px;
+  height: 60%;
+  border-radius: 40px;
+  background: radial-gradient(60% 70% at 50% 60%, rgba(200, 90, 20, 0.22), rgba(200, 90, 20, 0));
+  filter: blur(18px);
+  z-index: -1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gd-shadow::before {
+    animation: gd-drift 6s var(--ease-in-out) infinite alternate;
+  }
+}
+@keyframes gd-drift {
+  from {
+    transform: scale(1) translateY(0);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.04, 1.08) translateY(6px);
+    opacity: 1;
+  }
+}
+
+.gd-win .macwin__title {
+  color: #5d5b55;
+}
+.gd-send {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  border-radius: 6px;
+  color: #6e6d68;
+}
+.gd-head {
+  padding: 4px 22px 0;
+  font-size: 14px;
+  color: #3a3935;
+}
+.gd-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gd-k {
+  color: #8f8c83;
+}
+.gd-to {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--orange) 10%, white);
+  color: #5a2a0a;
+}
+.gd-body {
+  padding: 18px 22px 22px;
+}
+
+.gd-win .macwin__tools {
+  z-index: 1;
+}
+/* the way in, in the window's own toolbar, so it is on the first screen with the title bar */
+.tk-try {
+  position: relative;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: var(--white);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgba(60, 40, 10, 0.08);
+  color: var(--orange-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* a finger gets the whole height of the bar */
+.tk-try::after {
+  content: "";
+  position: absolute;
+  inset: -9px -10px;
+}
+
+/* ---------- the field: see-through letters over the drawn ones ---------- */
+.tk-body {
+  position: relative;
+  cursor: text;
+}
+.tk-ink {
+  white-space: pre-wrap;
+}
+.tk-field {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: inherit;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  forced-color-adjust: none;
+}
+/* the browser's own caret, for when it is not at the end of the text */
+.is-on .tk-field:not([data-end]) {
+  caret-color: var(--orange);
+}
+.tk-field::selection {
+  background: color-mix(in oklab, var(--orange) 24%, transparent);
+  color: transparent;
+}
+.tk-caret.is-away {
+  visibility: hidden;
+}
+/* the window itself shows that it is live */
+.gd-win:has(.tk-field:focus) {
+  outline: 2px solid var(--orange-btn);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* words that were taken go from grey to ink */
+  .tk-taken {
+    animation: tk-take 200ms ease-out;
+  }
+}
+@keyframes tk-take {
+  from {
+    color: var(--ink-3);
+  }
+}
+
+/* ---------- one line of help ---------- */
+.tk-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 10px 0 22px;
+  border-top: 1px solid var(--line);
+  background: #faf8f3;
+  font-family: var(--font-sans);
+}
+.tk-hint {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.tk-if-touch {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .tk-if-mouse {
+    display: none;
+  }
+  .tk-if-touch {
+    display: inline;
+  }
+}
+.tk-next {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--orange-ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tk-try:active,
+.tk-next:active {
+  background: var(--orange-pale);
+}
+@media (hover: hover) {
+  .tk-try:hover,
+  .tk-next:hover {
+    background: var(--orange-pale);
+  }
+}
+
+/* ---------- the keys ---------- */
+.tk-caps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 40px;
+}
+.tk-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  text-align: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.tk-cap__keys {
+  display: flex;
+  gap: 6px;
+}
+.tk-cap .keycap--lg {
+  --k: 56px;
+  border-radius: 12px;
+}
+.tk-cap .keycap__face {
+  transition: opacity 160ms ease;
+}
+.gd-key__cap {
+  max-width: 17ch;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.gd-key__cap b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+/* a key that was used keeps its orange letters */
+.tk-cap.is-used .keycap:not(.is-pressed) {
+  color: var(--orange-ink);
+}
+/* nothing is suggested: the key has nothing to take */
+.tk-cap[aria-disabled="true"] .keycap:not(.is-pressed) .keycap__face {
+  opacity: 0.4;
+}
+@media (hover: hover) {
+  .tk-cap:not([aria-disabled="true"]):hover .keycap:not(.is-pressed) {
+    transform: translateY(1px);
+  }
+}
+.tk-note {
+  margin-top: 20px;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+/* the next section's sheet rises behind the window, so the keys and the line under them stand fully on it */
+.hero + .sheet {
+  --sheet-overlap: 268px;
+}
+
+@media (max-width: 640px) {
+  .gd-head {
+    padding: 2px 16px 0;
+    font-size: 13px;
+  }
+  .gd-body {
+    padding: 14px 16px 18px;
+  }
+  .tk .gd-field {
+    --lines: 6;
+    font-size: 16px;
+  }
+  .tk-try__more {
+    display: none;
+  }
+  .tk-foot {
+    min-height: 52px;
+    padding: 0 4px 0 16px;
+  }
+  .tk-hint {
+    font-size: 13px;
+  }
+  .tk-next {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  /* Option-arrow does what Tab does: four keys fit one row */
+  .tk-caps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 28px;
+  }
+  .tk-cap--optright {
+    display: none;
+  }
+  .tk-cap {
+    gap: 10px;
+    padding: 4px 0;
+  }
+  .tk-cap .keycap--lg {
+    --k: 50px;
+  }
+  .tk-cap .keycap--wide {
+    min-width: 66px;
+    padding-left: 14px;
+  }
+  .gd-key__cap {
+    font-size: 13px;
+  }
+  .tk-note {
+    margin-top: 16px;
+    font-size: 13px;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 350px) {
+  .tk .macwin__title {
+    max-width: 124px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tk-cap .keycap__face {
+    transition: none;
+  }
+}

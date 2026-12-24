@@ -9,9 +9,9 @@
  * - The loop pauses off screen and while the tab is hidden.
  *
  * Reuse it anywhere:
- *   <GhostDemo />                                   the hero: a Mail compose window with the keys below
- *   <GhostDemo chrome="none" keys={false} script={[{ type: "type", text: "Running about 10 min" },
- *     { type: "ghost", text: " late, start without me." }, { type: "accept", key: "tick" }, { type: "hold", ms: 1400 }, { type: "clear" }]} />
+ *   <GhostDemo script={[{ type: "type", text: "Running about 10 min" }, { type: "ghost", text: " late, start without me." },
+ *     { type: "accept", key: "tick" }, { type: "hold", ms: 1400 }, { type: "clear" }]} />
+ * The hero's mail window (TryKeys.tsx) plays its script with the same pieces: useGhostLoop() and <GhostLines/>.
  *
  * Every suggestion on this site has to be one the app would really show. The rules are Tabbit's own
  * (Tabbit/Inference/SuggestionPolicy.swift, Preferences.swift, ValueFloor.swift, TypoDetector.swift):
@@ -25,8 +25,6 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BunnyBadge } from "./Brand";
-import { Keycap } from "./Keycap";
-import { MacWindow } from "./MacWindow";
 import { TabGlyph } from "./icons";
 import { useInView, useReducedMotion } from "../lib/motion";
 import "./GhostDemo.css";
@@ -58,9 +56,9 @@ export type Beat =
   | { type: "clear" }; // fade out and start again
 
 type FixState = { pre: string; del: string; ins: string; suf: string; whole: string };
-type Frame = { lines: string[]; cur: string; ghost: string; fix: FixState | null; key: "tab" | "tick" | null; fading: boolean; ms: number };
+export type Frame = { lines: string[]; cur: string; ghost: string; fix: FixState | null; key: "tab" | "tick" | null; fading: boolean; ms: number };
 
-const diff = (wrong: string, right: string) => {
+export const diff = (wrong: string, right: string) => {
   let a = 0;
   while (a < wrong.length && a < right.length && wrong[a] === right[a]) a++;
   let b = 0;
@@ -113,45 +111,9 @@ function compile(script: Beat[]): { frames: Frame[]; rest: number } {
   return { frames, rest };
 }
 
-/* ------------------------------------------------------------------ the default hero script */
-export const HERO_SCRIPT: Beat[] = [
-  { type: "type", text: "Hi Pr" },
-  { type: "ghost", text: "iya,", hold: 650 },
-  { type: "accept", key: "tab" },
-  { type: "newline" },
-  { type: "newline", ms: 120 },
-  { type: "type", text: "Thanks for the notes, I’ll" },
-  { type: "ghost", text: " send the draft tonight.", hold: 800 },
-  { type: "accept", key: "tab", hold: 520 },
-  { type: "accept", key: "tick", hold: 700 },
-  { type: "newline" },
-  { type: "type", text: "See you at the meeitng." },
-  { type: "fix", wrong: "meeitng.", right: "meeting.", hold: 1100 },
-  { type: "accept", key: "tab", hold: 1900 },
-  { type: "clear" },
-];
-
-const HERO_DESCRIPTION =
-  "Example: writing an email in Mail. After “Hi Pr”, Tabbit suggests “iya,” in grey and Tab accepts it. After “Thanks for the notes, I’ll”, it suggests “send the draft tonight.”: Tab takes one word, the backtick key takes the rest. Then the typo “meeitng” is shown corrected to “meeting”, and Tab applies the fix.";
-
-/* ------------------------------------------------------------------ component */
-export function GhostDemo({
-  script = HERO_SCRIPT,
-  chrome = "mail",
-  keys = true,
-  description = HERO_DESCRIPTION,
-  className = "",
-  to = "Priya Raman",
-  subject = "Notes on the launch draft",
-}: {
-  script?: Beat[];
-  chrome?: "mail" | "none";
-  keys?: boolean;
-  description?: string;
-  className?: string;
-  to?: string;
-  subject?: string;
-}) {
+/* ------------------------------------------------------------------ playing it */
+/** Walks the script while `ref` is on screen. `stopped` holds it where it is. */
+export function useGhostLoop(script: Beat[], stopped = false) {
   const { frames, rest } = useMemo(() => compile(script), [script]);
   const [i, setI] = useState(rest);
   const [ref, active] = useInView<HTMLDivElement>("0px", 0.2);
@@ -160,6 +122,7 @@ export function GhostDemo({
   iRef.current = i;
 
   useEffect(() => {
+    if (stopped) return;
     if (reduced) {
       setI(rest);
       return;
@@ -167,16 +130,19 @@ export function GhostDemo({
     if (!active) return;
     const id = window.setTimeout(() => setI((n) => (n + 1) % frames.length), frames[iRef.current]?.ms ?? 400);
     return () => window.clearTimeout(id);
-  }, [i, active, reduced, frames, rest]);
+  }, [i, active, reduced, stopped, frames, rest]);
 
-  const f = frames[i] ?? frames[rest];
+  return { ref, frame: frames[i] ?? frames[rest] };
+}
+
+/** One frame of a script: the lines so far, the caret, and what is suggested after it. */
+export function GhostLines({ frame: f }: { frame: Frame }) {
   const suggesting = Boolean(f.ghost || f.fix);
-
-  const field = (
+  return (
     <div className={`gd-field${f.fading ? " is-fading" : ""}`} aria-hidden="true">
       {f.lines.map((l, n) => (
         <p className="gd-line" key={n}>
-          {l || " "}
+          {l || " "}
         </p>
       ))}
       <p className="gd-line gd-line--cur">
@@ -195,58 +161,17 @@ export function GhostDemo({
       </p>
     </div>
   );
+}
 
-  const keyRow = keys ? (
-    <div className="gd-keys" aria-hidden="true">
-      <span className="gd-key">
-        <Keycap label="tab" size="lg" wide pressed={f.key === "tab"} />
-        <span className="gd-key__cap">
-          <b>Tab</b> takes the next word
-        </span>
-      </span>
-      <span className="gd-key">
-        <Keycap label="`" size="lg" pressed={f.key === "tick"} />
-        <span className="gd-key__cap">
-          <b>Backtick</b> takes all of it
-        </span>
-      </span>
-    </div>
-  ) : null;
-
+/** A bare line that types by itself, for the small demos inside cards. */
+export function GhostDemo({ script, description, className = "" }: { script: Beat[]; description: string; className?: string }) {
+  const { ref, frame } = useGhostLoop(script);
   return (
-    <div ref={ref} className={`gd gd--${chrome} ${className}`}>
+    <div ref={ref} className={`gd gd--none ${className}`}>
       <p className="sr-only">{description}</p>
-      {chrome === "mail" ? (
-        <div className="gd-shadow">
-          <MacWindow
-            title="Notes on the launch draft"
-            className="gd-win"
-            toolbar={
-              <span className="gd-send" aria-hidden="true">
-                <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
-                  <path d="M2 8.2 14 2.5 10.6 14 8 9.3z" />
-                  <path d="M8 9.3 14 2.5" />
-                </svg>
-              </span>
-            }
-          >
-            <div className="gd-head" aria-hidden="true">
-              <div className="gd-row">
-                <span className="gd-k">To:</span>
-                <span className="gd-to">{to}</span>
-              </div>
-              <div className="gd-row">
-                <span className="gd-k">Subject:</span>
-                <span>{subject}</span>
-              </div>
-            </div>
-            <div className="gd-body">{field}</div>
-          </MacWindow>
-        </div>
-      ) : (
-        <div className="gd-bare">{field}</div>
-      )}
-      {keyRow}
+      <div className="gd-bare">
+        <GhostLines frame={frame} />
+      </div>
     </div>
   );
 }

@@ -46,7 +46,7 @@ export function NextWordDemo() {
         </div>
       </div>
       <div className="fx-chat__compose">
-        <GhostDemo chrome="none" keys={false} script={NEXT_SCRIPT} description="" className="fx-ghost" />
+        <GhostDemo script={NEXT_SCRIPT} description="" className="fx-ghost" />
       </div>
     </div>
   );
