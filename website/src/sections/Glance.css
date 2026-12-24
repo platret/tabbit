@@ -1,4 +1,4 @@
-/* #glance: hairline rows like the FAQ; the term in mono, the fact in body text, two columns from 720px. */
+/* #glance: hairline rows like the FAQ; the term in mono, the fact in body text and its link at the end of the row. */
 .glance {
   margin-top: var(--s-6);
   border-top: 1px solid var(--line-strong);
@@ -21,13 +21,35 @@
   text-transform: uppercase;
 }
 .glance dd {
-  max-width: var(--measure);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s-5);
   color: var(--ink);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
 }
 .glance dd a {
+  white-space: nowrap;
   color: var(--orange-ink);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
+}
+/* one column: the link moves up beside the term, so it costs no line of its own */
+@media (max-width: 719px) {
+  .glance__row {
+    position: relative;
+  }
+  .glance dd a {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .glance dd a::after {
+    content: "";
+    position: absolute;
+    inset: -12px 0 -12px -16px;
+  }
 }

@@ -1,6 +1,6 @@
 /**
- * #glance: "Tabbit, in twelve lines." Short, self-contained facts under one heading, for people who skim and for search
- * engines and AI answers that quote them. The rows come from src/site/facts.ts, which also writes /llms.txt, so the two
+ * #glance: "Tabbit, in twelve lines." Twelve self-contained facts of one line each, for people who skim and for search
+ * engines and AI answers that quote them; a link at the end of a row leads to the details. The rows come from src/site/facts.ts, which also writes /llms.txt, so the two
  * never drift apart. The version row is the visible match for the structured data's softwareVersion.
  */
 import { SectionHead } from "../components/SectionHead";
@@ -16,7 +16,10 @@ export function Glance() {
           {GLANCE.map((f) => (
             <div key={f.term} className="glance__row">
               <dt className="label">{f.term}</dt>
-              <dd>{f.term === "Latest version" ? <a href="/changelog/">{f.text}</a> : f.text}</dd>
+              <dd>
+                <span>{f.line ?? f.text}</span>
+                {f.more ? <a href={f.more.href}>{f.more.label}</a> : null}
+              </dd>
             </div>
           ))}
         </dl>
