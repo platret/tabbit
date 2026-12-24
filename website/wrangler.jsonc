@@ -20,5 +20,8 @@
   // workers.dev URL, so set both explicitly: with routes present, workers_dev would default to false.
   "workers_dev": false,
   "preview_urls": true,
+  // `wrangler preview` refuses to run without this block. It can stay empty: the site has no variables or bindings
+  // of its own, and assets and the compatibility date are taken from the top level.
+  "previews": {},
   "observability": { "enabled": false }
 }
