@@ -10,9 +10,10 @@
  */
 import type { CSSProperties } from "react";
 import { BrewLine } from "../components/BrewLine";
-import { AppleGlyph, GitHubGlyph } from "../components/icons";
+import { GetButton, GetNote } from "../components/GetTabbit";
+import { GitHubGlyph } from "../components/icons";
 import { TryKeys } from "../components/TryKeys";
-import { DOWNLOAD_URL, GITHUB_URL, NEW_TAB, REQUIREMENTS } from "../lib/links";
+import { GITHUB_URL, NEW_TAB } from "../lib/links";
 import "./Hero.css";
 
 export function Hero() {
@@ -48,18 +49,15 @@ export function Hero() {
         </p>
 
         <div className="hero__cta">
-          <a className="btn btn--primary" href={DOWNLOAD_URL}>
-            <AppleGlyph />
-            Download for Mac
-          </a>
+          <GetButton />
           <a className="btn btn--secondary" href={GITHUB_URL} {...NEW_TAB}>
             <GitHubGlyph />
             View on GitHub
           </a>
         </div>
         <div className="hero__fine">
-          <p className="hero__meta">{REQUIREMENTS}</p>
-          <div className="hero__brew">
+          <GetNote />
+          <div className="hero__brew" data-for="mac">
             <BrewLine />
           </div>
         </div>

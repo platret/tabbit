@@ -185,4 +185,8 @@
   .nav__gh span {
     display: none;
   }
+  /* "Send to Mac" needs the room; GitHub is the second button of the hero and in the footer */
+  html[data-device="touch"] .nav__gh {
+    display: none;
+  }
 }

@@ -44,6 +44,14 @@
   font-weight: 500;
 }
 
+/* the button of phones, tablets and PCs, where the hatch would be */
+.download__alt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-block: var(--s-6) var(--s-4);
+}
 .download__more {
   display: flex;
   flex-direction: column;

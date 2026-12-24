@@ -12,6 +12,20 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <!-- Which device is this? Decided before the first paint, so the download button never changes under the visitor's
+         eyes. data-device is "mac", "touch" (phones and tablets; an iPad says it is a Mac, but a Mac has no touch points)
+         or "other" (Windows, Linux). Unknown devices and pages without JavaScript have none and keep the plain download
+         link. It is not sent anywhere. Read by src/components/GetTabbit.css. -->
+    <script>
+      (function (n, d) {
+        var ua = n.userAgent;
+        var mac = /Macintosh/.test(ua);
+        if (/iPhone|iPad|iPod|Android/.test(ua) || (mac && n.maxTouchPoints > 1)) d.device = "touch";
+        else if (mac) d.device = "mac";
+        else if (matchMedia("(hover: none) and (pointer: coarse)").matches) d.device = "touch";
+        else if (/Windows|Linux|X11|CrOS/.test(ua)) d.device = "other";
+      })(navigator, document.documentElement.dataset);
+    </script>
   </head>
   <body>
     <div id="root"><!--app--></div>

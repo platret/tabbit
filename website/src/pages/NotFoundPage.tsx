@@ -1,6 +1,5 @@
 /** dist/404.html: Cloudflare serves it with status 404 for any unknown URL (wrangler.jsonc "404-page"). noindex. */
-import { AppleGlyph } from "../components/icons";
-import { DOWNLOAD_URL } from "../lib/links";
+import { GetButton } from "../components/GetTabbit";
 import { DocPage } from "./DocPage";
 
 export function NotFoundPage() {
@@ -14,10 +13,7 @@ export function NotFoundPage() {
         <a className="btn btn--secondary" href="/">
           Go to the home page
         </a>
-        <a className="btn btn--primary" href={DOWNLOAD_URL}>
-          <AppleGlyph />
-          Download for Mac
-        </a>
+        <GetButton />
       </div>
     </DocPage>
   );

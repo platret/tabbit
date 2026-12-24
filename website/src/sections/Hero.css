@@ -203,10 +203,6 @@
   max-width: 100%;
   margin-top: 14px;
 }
-.hero__meta {
-  font-size: var(--fs-small);
-  color: var(--ink-2);
-}
 .hero__brew {
   min-width: 0;
 }
