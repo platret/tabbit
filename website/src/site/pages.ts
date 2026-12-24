@@ -5,6 +5,7 @@
  */
 import { PUBLISHED_VERSIONS } from "virtual:release-notes";
 import { FEED_PATH } from "../lib/links";
+import { shareCardFor } from "./shareCards";
 import { homeStructuredData } from "./structuredData";
 import { FEED_TITLE, VERSION } from "./facts";
 
@@ -85,7 +86,7 @@ export const PAGES: Page[] = [
     title: "What's new in Tabbit: release notes",
     description: `Every Tabbit release, newest first. Tabbit is a free, open-source AI autocomplete for Mac. The latest version is ${VERSION}.`,
     // Only the notes of published versions: notes committed ahead of a release are not on the page yet.
-    sources: ["website/src/pages/ChangelogPage.tsx", THIS_FILE, ...PUBLISHED_VERSIONS.map((v) => `scripts/release/notes/${v}.html`), CASK],
+    sources: ["website/src/pages/ChangelogPage.tsx", "website/src/pages/ReleasePictures.tsx", THIS_FILE, ...PUBLISHED_VERSIONS.map((v) => `scripts/release/notes/${v}.html`), CASK],
   },
   {
     id: "notfound",
@@ -104,8 +105,6 @@ export function pageForPath(pathname: string): Page {
   return PAGES.find((x) => x.path === withSlash && !x.noindex) ?? PAGES.find((x) => x.id === "notfound")!;
 }
 
-const OG_IMAGE_ALT = "Tabbit: autocomplete for your whole Mac. A text field with grey suggested text after the cursor.";
-
 /** Escapes text for an HTML attribute value or element content. */
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -119,7 +118,8 @@ export function headFor(p: Page): string {
     return lines.join("\n    ");
   }
   const url = `${SITE}${p.path}`;
-  const image = `${SITE}/og.png`;
+  const card = shareCardFor(p.id);
+  const image = `${SITE}${card.image}`;
   const social = p.ogTitle ?? p.title;
   lines.push(
     `<link rel="canonical" href="${esc(url)}" />`,
@@ -132,11 +132,12 @@ export function headFor(p: Page): string {
     `<meta property="og:image" content="${esc(image)}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${esc(OG_IMAGE_ALT)}" />`,
+    `<meta property="og:image:alt" content="${esc(card.alt)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(social)}" />`,
     `<meta name="twitter:description" content="${esc(p.description)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
+    `<meta name="twitter:image:alt" content="${esc(card.alt)}" />`,
   );
   if (p.id === "home") {
     // JSON in a script element: only "<" can end it early, so it is escaped as \u003c (still valid JSON).
