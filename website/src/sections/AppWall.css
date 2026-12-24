@@ -44,6 +44,13 @@
   height: var(--icon);
   transition: transform var(--t-med) var(--ease-out);
 }
+/* only the image takes part in the layout, not the <picture> and <source> around it */
+.apps__icon picture {
+  display: contents;
+}
+.apps__icon source {
+  display: none;
+}
 .apps__icon img {
   display: block;
   width: 124%;
