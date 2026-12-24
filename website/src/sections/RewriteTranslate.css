@@ -1,0 +1,67 @@
+/* The Translate result: language buttons, then the sentence. The four sentences share one grid cell. */
+.rwt__langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: -4px 0 0 -10px;
+}
+.rwt__lang {
+  position: relative;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+/* a taller target for fingers; the pill itself stays small */
+.rwt__lang::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.rwt__lang:hover {
+  color: var(--ink);
+  background: var(--orange-pale);
+}
+.rwt__lang[aria-pressed="true"] {
+  background: var(--orange-tint);
+  color: var(--orange-ink);
+}
+.rwt__lang:focus-visible {
+  border-radius: var(--r-pill);
+  outline-offset: 1px;
+}
+.rwt__stack {
+  display: grid;
+}
+.rwt__text {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.rwt__text.is-on {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rwt__text {
+    opacity: 0;
+    transition: opacity 120ms ease, visibility 0s 120ms;
+  }
+  .rwt__text.is-on {
+    opacity: 1;
+    transition: opacity var(--t-med) var(--ease-out);
+  }
+}
+/* phones: the four languages fit on one line at 390px */
+@media (max-width: 719px) {
+  .rwt__langs {
+    gap: 4px 0;
+    margin-left: -7px;
+  }
+  .rwt__lang {
+    padding: 0 7px;
+    font-size: 13.5px;
+  }
+}
