@@ -28,8 +28,8 @@ const CARDS: Partial<Record<PageId | "start", ShareCard>> = {
   start: {
     image: "/og/start.png",
     title: ["From download to", "your first Tab."],
-    show: { names: ["Download", "Two permissions", "Pick a model", "Press Tab"] },
-    alt: "Tabbit: from download to your first Tab. Download it, turn on two permissions, pick a model, press Tab.",
+    show: { names: ["Download", "Two permissions", "Get the model", "Press Tab"] },
+    alt: "Tabbit: from download to your first Tab. Download it, turn on two permissions, get the model, press Tab.",
   },
   privacy: {
     image: "/og/privacy.png",
