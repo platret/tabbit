@@ -116,6 +116,21 @@
   font-weight: 600;
   min-width: 9em;
 }
+/* small phones: closer columns, so the last one is not cut at the edge; the narrowest also need smaller letters */
+@media (max-width: 374px) {
+  .doc__table th,
+  .doc__table td {
+    padding-right: 10px;
+  }
+  .doc__table tbody th {
+    min-width: 6.2em;
+  }
+}
+@media (max-width: 340px) {
+  .doc__table tbody {
+    font-size: 15px;
+  }
+}
 /* the keys table: caps large enough to read their signs, the name in words beside them (under them on a phone) */
 .doc__keys {
   display: flex;
