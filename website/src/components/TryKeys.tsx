@@ -72,6 +72,7 @@ function hint(s: TryState, used: ReadonlySet<TryKey | "type">, touch: boolean, c
   }
   if (s.last === "undone") return touch ? "Taken back. Try the next example." : "Taken back. Type on, or press Tab to leave the field.";
   if (s.last === "hidden") return touch ? "Hidden. Try the next example." : "Hidden. Type on, or press Tab to leave the field.";
+  if (!s.text.trim()) return touch ? "Empty. Try the next example." : "Empty. Type Thanks and a space, or press Next example.";
   if (s.last === "typed") return "Nothing is prepared for these words. The real app asks its model.";
   return touch ? "That was all of it. Try the next example." : "That was all of it. Type on, or press Tab to leave the field.";
 }
@@ -91,6 +92,8 @@ export function TryKeys() {
   /** The field, and every word that says "try it", are there once the page runs. Until then the window is a picture. */
   const [ready, setReady] = useState(false);
   const [touch, setTouch] = useState(false);
+  /** The last letters did not fit any more. */
+  const [full, setFull] = useState(false);
   const [capStop, setCapStop] = useState(0);
 
   const field = useRef<HTMLTextAreaElement>(null);
@@ -142,6 +145,7 @@ export function TryKeys() {
   }
 
   function hit(key: TryKey) {
+    setFull(false);
     setState((s) => press(s, key, Date.now()));
     mark(key);
   }
@@ -163,6 +167,7 @@ export function TryKeys() {
     const to = (example + 1) % EXAMPLES.length;
     setExample(to);
     setState(start(to));
+    setFull(false);
     setDraft(null);
     setCaretAtEnd(true);
     enter();
@@ -202,8 +207,12 @@ export function TryKeys() {
 
   function onType(value: string) {
     if (swallowing.current) return;
-    if (value.length > Math.max(MAX_CHARS, state.text.length) || value.split("\n").length > MAX_LINES) return;
-    const after = type(state, value, Date.now());
+    // A long paste is cut to what the window holds, and the line of help says so.
+    const kept = value.split("\n").slice(0, MAX_LINES).join("\n").slice(0, MAX_CHARS);
+    setFull(kept !== value);
+    // Already full: what is there stays as it is.
+    if (kept !== value && (state.text.length >= MAX_CHARS || state.text.split("\n").length >= MAX_LINES)) return;
+    const after = type(state, kept, Date.now());
     if (after.last === "through") mark("type");
     if (after.last === "took" || after.last === "fixed") {
       light("tick", PRESS_MS);
@@ -380,7 +389,7 @@ export function TryKeys() {
           <div className="tk-foot">
             {on ? (
               <>
-                <p className="tk-hint">{hint(state, used, touch, caretAtEnd)}</p>
+                <p className="tk-hint">{full ? "That is all this window holds." : hint(state, used, touch, caretAtEnd)}</p>
                 <button type="button" className="tk-next" onClick={next}>
                   Next example
                 </button>
