@@ -25,8 +25,6 @@ const COLUMNS = [
       { label: "Privacy in detail", href: "/privacy/" },
       { label: "Models", href: "/models/" },
       { label: "Keys and shortcuts", href: "/shortcuts/" },
-      { label: "What's new", href: "/changelog/" },
-      { label: "Release feed", href: FEED_PATH },
       { label: "Questions", href: "/#faq" },
     ],
   },
@@ -34,6 +32,8 @@ const COLUMNS = [
     title: "Open source",
     links: [
       { label: "Source code", href: GITHUB_URL },
+      { label: "What's new", href: "/changelog/" },
+      { label: "Release feed", href: FEED_PATH },
       { label: "Releases", href: RELEASES_URL },
       { label: "MIT license", href: LICENSE_URL },
       { label: "Discussions", href: DISCUSSIONS_URL },
