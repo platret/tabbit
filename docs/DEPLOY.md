@@ -50,11 +50,12 @@ skips with a notice. The deployed site only ever contains the compiled bundle.
 
 1. `npm ci`, then restores the design components (or writes placeholders, see above)
 2. `npm run typecheck`, if that script exists (today `npm run build` runs `tsc -b` itself)
-3. `npm run build` with `SITE_URL=https://tabbit.alexplatret.com`, so the canonical link, `og:url` and `og:image`
+3. `node --test tests/trykeys.test.ts`: the practice field in the hero, its keys and every suggestion in it, then
+   `npm run build` with `SITE_URL=https://tabbit.alexplatret.com`, so the canonical link, `og:url` and `og:image`
    point at the real domain
 4. checks that every page, the 404, `llms.txt`, `_headers`, `robots.txt` and `sitemap.xml` are in `dist/`, that no
    page has an unfilled marker (`<!--app-->`, `<!--head:start-->`, `__SITE_URL__`), that the home page has its
-   structured data, that the 404 is noindex, that the sitemap lists the five pages, and that every entry of the release
+   structured data, that the 404 is noindex, that the sitemap lists the six pages, and that every entry of the release
    feed has a date
 5. `npm test`: browser tests on the built site in Chromium ([`website/tests/site.spec.ts`](../website/tests/site.spec.ts)).
    Every page at desktop and phone size without console errors or sideways scroll, the blurred menu bar, every link inside
