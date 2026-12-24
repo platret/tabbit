@@ -7,6 +7,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { SectionHead } from "../components/SectionHead";
 import { BREW_CMD, GITHUB_URL, ISSUES_URL, LICENSE_URL, NEW_TAB } from "../lib/links";
+import { APP_SIZE, MODEL_SIZE, SMALLEST_MODEL } from "../site/facts";
 import "./Faq.css";
 
 type QA = { q: string; a: ReactNode };
@@ -121,9 +122,25 @@ const QUESTIONS: QA[] = [
     q: "What does it download?",
     a: (
       <p>
-        The app itself, then the one model you choose on first launch. The model is the big part. Lighter models download quicker and
-        leave more memory free, and you can switch whenever you like in settings.
+        The app itself, {APP_SIZE}, then the one model you choose on first launch. The model is the big part: {MODEL_SIZE.size} for {MODEL_SIZE.name},
+        the one we recommend, and {SMALLEST_MODEL.size} for {SMALLEST_MODEL.name}, the smallest. Every size is on the <a href="/models/">models page</a>, and
+        you can switch whenever you like in settings. With Apple Intelligence there is no model to download.
       </p>
+    ),
+  },
+  {
+    q: "Which permissions does it need?",
+    a: (
+      <>
+        <p>
+          Two, and Tabbit walks you through them on first launch. Accessibility, to read the text field you are typing in, find the cursor, and insert
+          accepted words. Input Monitoring, to notice when you type and when you press Tab, in every app.
+        </p>
+        <p>
+          Screen Recording is optional, only for &ldquo;Use what&rsquo;s on screen&rdquo;. On-screen text is read in memory, never saved or sent. More on
+          the <a href="/privacy/">privacy page</a>.
+        </p>
+      </>
     ),
   },
   {

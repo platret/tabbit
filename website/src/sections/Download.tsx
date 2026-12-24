@@ -12,6 +12,7 @@ import { BrewLine } from "../components/BrewLine";
 import { AppleGlyph, ArrowGlyph, GitHubGlyph } from "../components/icons";
 import { AUTHOR_URL, DOWNLOAD_HREF_IN_PLACE, GITHUB_URL, NEW_TAB, REQUIREMENTS } from "../lib/links";
 import { VERSION } from "../site/facts";
+import { DownloadFacts } from "./DownloadFacts";
 import "./Download.css";
 
 /** The card's picture: Tabbit's icon, an arrow, the Applications folder. Drawn in tokens. */
@@ -93,6 +94,8 @@ export function Download() {
             <BrewLine />
           </div>
         </div>
+
+        <DownloadFacts />
       </div>
     </section>
   );
