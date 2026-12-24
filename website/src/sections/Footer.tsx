@@ -52,9 +52,10 @@ const COLUMNS = [
   },
 ];
 
-/** Alex's other apps. Each line says what the app's own site says about it; the icons are the apps' own, at 96 px. */
+/** Alex's other apps. The order, the lines and the icon files (96 px, round corners in the file) are the same on all of
+ * his app sites, so change them there too. */
 const MORE = [
-  { name: "Side Eye", href: SIDE_EYE_URL, icon: sideEyeIcon, line: "A black island in the edge of your Mac." },
+  { name: "Side Eye", href: SIDE_EYE_URL, icon: sideEyeIcon, line: "Thirteen tools in the edge of your Mac." },
   { name: "Backstage", href: BACKSTAGE_URL, icon: backstageIcon, line: "A hidden second user on your Mac, for AI." },
   { name: "Lernspur", href: LERNSPUR_URL, icon: lernspurIcon, line: "A learning journal for iPhone, in German. Not in the App Store yet." },
 ];

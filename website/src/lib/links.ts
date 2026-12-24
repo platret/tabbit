@@ -24,9 +24,9 @@ export const AUTHOR_URL = "https://alexplatret.com";
 export const X_URL = "https://x.com/alexplatret";
 
 /** Alex's other apps, linked in the footer (sections/Footer.tsx). They open in the same tab, like a page of this site. */
-export const SIDE_EYE_URL = "https://side-eye.alexplatret.com";
-export const BACKSTAGE_URL = "https://backstage.alexplatret.com";
-export const LERNSPUR_URL = "https://lernspur.alexplatret.com";
+export const SIDE_EYE_URL = "https://side-eye.alexplatret.com/";
+export const BACKSTAGE_URL = "https://backstage.alexplatret.com/";
+export const LERNSPUR_URL = "https://lernspur.alexplatret.com/";
 
 /** Spread on every link that leaves the site, so it opens in a new tab. In-page anchors (#features) and
  * DOWNLOAD_URL (a file, not a page) stay as they are. */
