@@ -1,0 +1,229 @@
+/* /changelog/: the version and its day on the left, what changed on the right. One hairline row per change. */
+.log {
+  max-width: calc(1000px + 2 * var(--gutter));
+}
+.log__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s-5);
+  min-height: 44px; /* the button joins once JavaScript runs; nothing below may move */
+  margin-top: var(--s-2);
+}
+.log__feed,
+.log__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--orange-ink);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.log__feed:hover,
+.log__all:hover {
+  color: var(--ink);
+}
+
+.log__release {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  column-gap: var(--s-7);
+  margin-top: var(--s-6);
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--line-strong);
+}
+.log__release + .log__release {
+  margin-top: var(--s-7);
+}
+/* stays beside its release while you read it; the offset clears the fixed menu bar */
+.log__side {
+  position: sticky;
+  top: 104px;
+  align-self: start;
+}
+.log__version {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: var(--track-h3);
+  font-variant-numeric: tabular-nums;
+}
+.log__version a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.log__version a:hover {
+  text-decoration-line: underline;
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.log__release:target .log__version a {
+  color: var(--orange-ink);
+}
+.log__date {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.log__title {
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: var(--track-h3);
+}
+.log__opening {
+  margin-top: var(--s-3);
+  max-width: var(--measure);
+  color: var(--ink-2);
+}
+
+/* one row per change */
+.log__changes {
+  margin-top: var(--s-5);
+  border-top: 1px solid var(--line-strong);
+}
+.log__changes > li {
+  border-bottom: 1px solid var(--line-strong);
+}
+.log__name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-height: 48px;
+  padding: 11px 0;
+  list-style: none;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+}
+.log__name::-webkit-details-marker {
+  display: none;
+}
+.log__line {
+  padding: 12px 0;
+  color: var(--ink);
+}
+.log__text {
+  max-width: var(--measure);
+  padding: 0 40px 18px 0;
+  color: var(--ink-2);
+}
+/* the plus of the questions on the home page, without its ring; open, it is a minus */
+.log__plus {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+}
+.log__plus::before,
+.log__plus::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--ink-2);
+}
+.log__plus::after {
+  transform: rotate(90deg);
+}
+.log__name:hover .log__plus::before,
+.log__name:hover .log__plus::after {
+  background: var(--orange-btn);
+}
+[open] > .log__name .log__plus::after {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .log__plus::after {
+    transition: transform 200ms var(--ease-out);
+  }
+}
+
+/* a key named in a note */
+.log kbd:not(.keycap) {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  font-weight: 500;
+}
+.log code {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+.log__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px var(--s-5);
+  margin-top: var(--s-4);
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.log__foot p {
+  max-width: 52ch;
+}
+.log__foot a,
+.log__whole a {
+  color: var(--orange-ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.log__foot a:hover,
+.log__whole a:hover {
+  color: var(--ink);
+}
+/* a note that is not a list of changes is shown as it is written */
+.log__whole {
+  margin-top: var(--s-4);
+  color: var(--ink-2);
+}
+.log__whole > * + * {
+  margin-top: var(--s-4);
+}
+.log__whole strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 819px) {
+  .log__release {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--s-4);
+  }
+  .log__side {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-3);
+  }
+  .log__date {
+    margin-top: 0;
+  }
+  .log__text {
+    padding-right: 0;
+  }
+}

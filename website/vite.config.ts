@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { preloadFonts } from './scripts/fonts.ts'
 import { headers } from './scripts/headers.ts'
+import { parseReleaseNote } from './scripts/release-notes.ts'
 
 /**
  * The site's public address, used for the canonical links, the absolute og:image / og:url that link previews need,
@@ -40,22 +41,25 @@ const newerFirst = (a: string, b: string) => {
 const git = (args: string[]) => execFileSync('git', args, { cwd: REPO, encoding: 'utf8' }).trim()
 
 /**
- * The day the cask first named this version, i.e. the day it was published. Needs full history (CI: fetch-depth 0);
- * with a shallow clone every file looks new, so the date is left out rather than guessed.
+ * When the cask first named this version, i.e. when it was published: the day, and the exact time for the feed. Needs full
+ * history (CI: fetch-depth 0); with a shallow clone every file looks new, so the date is left out rather than guessed.
  */
-function releaseDate(v: string): string | null {
+function released(v: string): { day: string; time: string } | null {
   try {
     if (git(['rev-parse', '--is-shallow-repository']) !== 'false') return null
-    const days = git(['log', '--format=%cs', `-Sversion "${v}"`, '--', 'packaging/homebrew-tap/Casks/tabbit.rb']).split('\n').filter(Boolean)
-    return days.at(-1) ?? null
+    const commits = git(['log', '--format=%cs %cI', `-Sversion "${v}"`, '--', 'packaging/homebrew-tap/Casks/tabbit.rb']).split('\n').filter(Boolean)
+    const [day, time] = commits.at(-1)?.split(' ') ?? []
+    return day && time ? { day, time } : null
   } catch {
     return null
   }
 }
 
 /**
- * `virtual:release-notes`: scripts/release/notes/<v>.html for every published version, newest first (RELEASES), and
- * just their versions (PUBLISHED_VERSIONS, for the changelog's sitemap lastmod in src/site/pages.ts).
+ * `virtual:release-notes`, from scripts/release/notes/<v>.html for every published version, newest first: RELEASES (what
+ * the changelog shows, read by scripts/release-notes.ts), PUBLISHED_VERSIONS (just the versions, for the changelog's
+ * sitemap lastmod in src/site/pages.ts) and RELEASE_NOTES_HTML (the notes as written, for the feed; only the prerender
+ * imports it, so it stays out of the browser's bundle).
  */
 function releaseNotes(): Plugin {
   const id = 'virtual:release-notes'
@@ -65,13 +69,21 @@ function releaseNotes(): Plugin {
     load(resolved) {
       if (resolved !== '\0' + id) return null
       const dir = `${REPO}scripts/release/notes`
-      const releases = readdirSync(dir)
+      const notes = readdirSync(dir)
         .filter((f) => /^\d+\.\d+\.\d+\.html$/.test(f))
         .map((f) => f.slice(0, -'.html'.length))
         .filter((v) => newerFirst(v, VERSION) >= 0)
         .sort(newerFirst)
-        .map((version) => ({ version, date: releaseDate(version), html: readFileSync(`${dir}/${version}.html`, 'utf8') }))
-      return `export const RELEASES = ${JSON.stringify(releases)};\nexport const PUBLISHED_VERSIONS = ${JSON.stringify(releases.map((r) => r.version))};`
+        .map((version) => ({ version, html: readFileSync(`${dir}/${version}.html`, 'utf8') }))
+      const releases = notes.map(({ version, html }) => {
+        const at = released(version)
+        return { version, date: at?.day ?? null, time: at?.time ?? null, ...parseReleaseNote(html, version) }
+      })
+      return [
+        `export const RELEASES = ${JSON.stringify(releases)};`,
+        `export const PUBLISHED_VERSIONS = ${JSON.stringify(notes.map((n) => n.version))};`,
+        `export const RELEASE_NOTES_HTML = ${JSON.stringify(Object.fromEntries(notes.map((n) => [n.version, n.html])))};`,
+      ].join('\n')
     },
   }
 }

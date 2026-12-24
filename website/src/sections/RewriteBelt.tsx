@@ -17,7 +17,8 @@ import { useInView, useReducedMotion } from "../lib/motion";
 import { RewriteTranslate } from "./RewriteTranslate";
 import "./RewriteBelt.css";
 
-const ORIGINAL = "hey cant make it thursday anymore, can we do friday instead? sorry";
+/** Also the selected text in the 0.4.0 picture on /changelog/. */
+export const ORIGINAL = "hey cant make it thursday anymore, can we do friday instead? sorry";
 
 /** `text` is missing on Translate: its sentences, one per language, are in RewriteTranslate.tsx. */
 const TONES: { label: string; note?: string; text?: string }[] = [
