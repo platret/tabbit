@@ -11,6 +11,10 @@
 .doc__title {
   max-width: 20ch;
 }
+/* a headline of two sentences breaks between them */
+.doc__line {
+  display: block;
+}
 .doc__head .lead {
   max-width: 60ch;
 }

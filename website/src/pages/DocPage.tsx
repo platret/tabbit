@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import "./DocPage.css";
 
-export function DocPage({ label, title, lead, children }: { label?: string; title: string; lead: ReactNode; children?: ReactNode }) {
+export function DocPage({ label, title, lead, children }: { label?: string; title: ReactNode; lead: ReactNode; children?: ReactNode }) {
   return (
     <article className="section ground-cream doc" aria-labelledby="doc-title">
       <div className="wrap wrap-text">
