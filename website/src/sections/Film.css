@@ -70,7 +70,7 @@
 .film__note {
   margin-top: var(--s-4);
   text-align: center;
-  color: var(--ink-2);
+  color: var(--ink-2-deep); /* it stands on the frame's shadow */
   font-size: var(--fs-small);
 }
 .film__note span {
