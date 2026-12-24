@@ -8,7 +8,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0 var(--s-5);
-  min-height: 44px; /* the button joins once JavaScript runs; nothing below may move */
   margin-top: var(--s-2);
 }
 .log__feed,
