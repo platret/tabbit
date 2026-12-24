@@ -1,7 +1,8 @@
 /**
  * /changelog/: "What's new." Every published release, newest first, built from scripts/release/notes/<version>.html
  * (the same notes the update window and GitHub show) through `virtual:release-notes` (vite.config.ts). Nothing new is
- * written per release: each change is a row with its short name, and a click opens the sentences under it. The newest
+ * written per release: each change is a row with its short name, and a click opens the sentences under it; a change that
+ * is one plain sentence stands under the rows as text. The newest
  * release starts open. The rows are native <details>, so they work without JavaScript and the browser's search finds
  * the text inside them.
  * Dates are the day the cask first named the version; without git history they are left out, never guessed.
@@ -30,24 +31,33 @@ const html = (__html: string) => ({ dangerouslySetInnerHTML: { __html } });
 
 function Changes({ release: r, open }: { release: Release; open: boolean }) {
   if (r.whole) return <div className="log__whole" {...html(r.whole)} />;
+  const rows = r.changes.filter((c) => c.text);
+  const lines = r.changes.filter((c) => !c.text);
   return (
-    <ul className="log__changes">
-      {r.changes.map((c) => (
-        <li key={c.name}>
-          {c.text ? (
-            <details open={open}>
-              <summary className="log__name">
-                <span {...html(c.name)} />
-                <i className="log__plus" aria-hidden="true" />
-              </summary>
-              <p className="log__text" {...html(c.text)} />
-            </details>
-          ) : (
-            <p className="log__line" {...html(c.name)} />
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      {rows.length ? (
+        <ul className="log__changes">
+          {rows.map((c) => (
+            <li key={c.name}>
+              <details open={open}>
+                <summary className="log__name">
+                  <span {...html(c.name)} />
+                  <i className="log__plus" aria-hidden="true" />
+                </summary>
+                <p className="log__text" {...html(c.text!)} />
+              </details>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {lines.length ? (
+        <ul className="log__lines">
+          {lines.map((c) => (
+            <li key={c.name} {...html(c.name)} />
+          ))}
+        </ul>
+      ) : null}
+    </>
   );
 }
 
