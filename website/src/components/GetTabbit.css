@@ -26,9 +26,3 @@ html[data-device="other"] [data-for]:not([data-for~="other"]) {
 .get-note__file:hover {
   color: var(--ink);
 }
-/* the narrowest phones: the menu bar's button gives its arrow up so the name beside it keeps its room */
-@media (max-width: 340px) {
-  .btn--sm[data-for="touch"] svg {
-    display: none;
-  }
-}
