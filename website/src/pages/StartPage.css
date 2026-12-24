@@ -287,6 +287,12 @@ html[data-arrived][data-device="mac"] .file__act {
   background: rgba(29, 28, 26, 0.07);
   color: var(--ink);
 }
+/* without JavaScript they would do nothing */
+@media (scripting: none) {
+  .tour__flip {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .tour__win img + img {
     transition: opacity 360ms ease;
