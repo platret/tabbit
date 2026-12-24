@@ -5,7 +5,8 @@
  * Other sources: README "Ollama and LM Studio" and FAQ "Will it slow down my Mac?"; ModelsPage.swift (Refresh,
  * Show in Finder, Check Connection); AppleIntelligenceBackend.swift; GeneralPage.swift (up to 3 words for Apple
  * Intelligence, Ollama and LM Studio; suggestion length up to 10); Preferences.swift (4 by default);
- * release notes 0.3.1. MLX is "coming soon" in the app, so it is not mentioned here.
+ * release notes 0.3.1; OnboardingSteps.swift (BrainContent: the first launch offers one model to download). MLX is
+ * "coming soon" in the app, so it is not mentioned here.
  */
 import { DocPage, DocTable } from "./DocPage";
 
@@ -24,7 +25,7 @@ export function ModelsPage() {
     <DocPage
       label="Models"
       title="Pick a model. It runs on your Mac."
-      lead="Tabbit needs a language model to suggest the next words, and every option here runs on your Mac. You pick one on first launch and can switch any time in Settings → Models."
+      lead="Tabbit needs a language model to suggest the next words, and every option here runs on your Mac. On first launch it offers to download the recommended one, and you can switch any time in Settings → Models."
     >
       <h2>Models Tabbit can download</h2>
       <DocTable caption="Models Tabbit can download, with their download sizes" head={["Model", "Download", "Good to know"]} rows={MODELS} />
