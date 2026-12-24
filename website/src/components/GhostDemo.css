@@ -2,82 +2,9 @@
   position: relative;
   width: 100%;
 }
-/* the window, with a slow drift on its shadow underneath so the frame never sits dead still */
-.gd-shadow {
-  position: relative;
-}
-.gd-shadow::before {
-  content: "";
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  bottom: -18px;
-  height: 60%;
-  border-radius: 40px;
-  background: radial-gradient(60% 70% at 50% 60%, rgba(200, 90, 20, 0.22), rgba(200, 90, 20, 0));
-  filter: blur(18px);
-  z-index: -1;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .gd-shadow::before {
-    animation: gd-drift 6s var(--ease-in-out) infinite alternate;
-  }
-}
-@keyframes gd-drift {
-  from {
-    transform: scale(1) translateY(0);
-    opacity: 0.85;
-  }
-  to {
-    transform: scale(1.04, 1.08) translateY(6px);
-    opacity: 1;
-  }
-}
-
-.gd-win .macwin__title {
-  color: #5d5b55;
-}
-.gd-send {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 26px;
-  border-radius: 6px;
-  color: #6e6d68;
-}
-.gd-head {
-  padding: 4px 22px 0;
-  font-size: 14px;
-  color: #3a3935;
-}
-.gd-row {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.gd-k {
-  color: #8f8c83;
-}
-.gd-to {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 6px;
-  background: color-mix(in oklab, var(--orange) 10%, white);
-  color: #5a2a0a;
-}
-.gd-body {
-  padding: 18px 22px 22px;
-}
-
 /* the text field */
 .gd-field {
-  --lines: 4; /* the hero script fills four */
+  --lines: 4;
   min-height: calc(var(--lines) * 1.6em);
   font-family: var(--font-mac);
   font-size: clamp(16px, 1.45vw, 19px);
@@ -184,61 +111,8 @@
   padding: 0 1px;
 }
 
-/* the key row under the window */
-.gd-keys {
-  display: flex;
-  justify-content: center;
-  gap: clamp(24px, 5vw, 64px);
-  margin-top: 40px;
-}
-.gd-key {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.gd-key__cap {
-  font-size: 15px;
-  line-height: 1.3;
-  color: var(--ink-2);
-  max-width: 16ch;
-}
-.gd-key__cap b {
-  display: block;
-  color: var(--ink);
-  font-weight: 600;
-}
-
 /* bare field, for small demos inside cards */
 .gd-bare .gd-field {
   --lines: 2;
   font-size: 16px;
-}
-
-@media (max-width: 640px) {
-  .gd-head {
-    padding: 2px 16px 0;
-    font-size: 13px;
-  }
-  .gd-body {
-    padding: 14px 16px 18px;
-  }
-  .gd-field {
-    --lines: 6;
-    font-size: 16px;
-  }
-  .gd-keys {
-    gap: 20px;
-    margin-top: 28px;
-  }
-  .gd-key {
-    flex-direction: column;
-    gap: 10px;
-    text-align: center;
-  }
-  .gd-key .keycap--lg {
-    --k: 52px;
-  }
-  .gd-key__cap {
-    font-size: 13.5px;
-  }
 }

@@ -2,15 +2,16 @@
  * Hero. Adapted from Construct Design `kiln` (section 1): its cream ground, its
  * breathing haze and passing sheen, the glinting badge pill, the centred two-line headline and grey paragraph,
  * and a product box that types by itself. Made ours: Tabbit's words, the one carrot orange, the bunny-ear caret
- * in the headline, Download + GitHub actions, the brew line, and the Mail compose window running GhostDemo
- * in place of Kiln's prompt box. Kiln's petal photograph is replaced by its own orange haze recipe.
+ * in the headline, Download + GitHub actions, the brew line, and the Mail compose window (TryKeys: it plays by itself until
+ * someone uses it, then the keys are theirs) in place of Kiln's prompt box. Kiln's petal photograph is replaced by its
+ * own orange haze recipe.
  * The stack above the window is kept short, and the headline also scales with the window's height, so the demo is on the
  * first screen of a laptop (1440x900, 1366x768) without scrolling.
  */
 import type { CSSProperties } from "react";
 import { BrewLine } from "../components/BrewLine";
-import { GhostDemo } from "../components/GhostDemo";
 import { AppleGlyph, GitHubGlyph } from "../components/icons";
+import { TryKeys } from "../components/TryKeys";
 import { DOWNLOAD_URL, GITHUB_URL, NEW_TAB, REQUIREMENTS } from "../lib/links";
 import "./Hero.css";
 
@@ -65,7 +66,7 @@ export function Hero() {
       </div>
 
       <div className="wrap hero__demo" style={{ "--d": 1 } as CSSProperties}>
-        <GhostDemo />
+        <TryKeys />
       </div>
     </section>
   );
