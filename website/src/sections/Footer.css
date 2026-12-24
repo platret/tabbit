@@ -121,15 +121,23 @@
   inset: -6px;
   border-radius: 14px;
 }
-.footer__apps a:hover {
+/* only where a pointer can hover, or the colour would stay on after a tap; a finger gets it while it presses */
+@media (hover: hover) {
+  .footer__apps a:hover {
+    color: var(--orange-ink);
+    background-size: 100% 1px;
+  }
+}
+.footer__apps a:active {
   color: var(--orange-ink);
-  background-size: 100% 1px;
+  transition: none; /* a tap is shorter than the fade */
 }
 .footer__apps a:focus-visible {
   outline: none;
 }
+/* the darker orange: the button's orange is only just 3:1 where the paint behind the card is darkest */
 .footer__apps a:focus-visible::after {
-  outline: 2px solid var(--orange-btn);
+  outline: 2px solid var(--orange-ink);
 }
 .footer__apps p {
   color: var(--ink-2-deep);
