@@ -119,25 +119,6 @@
   white-space: nowrap;
 }
 
-/* what's new: one block per release */
-.doc__release {
-  padding-top: var(--s-6);
-  border-top: 1px solid var(--line-strong);
-}
-.doc__body > .doc__release + .doc__release {
-  margin-top: var(--s-6);
-}
-.doc__release > .label {
-  margin-bottom: var(--s-3);
-}
-.doc__release h2 {
-  margin-top: 0;
-}
-.doc__release p,
-.doc__release ul {
-  margin-top: var(--s-4);
-}
-
 /* actions under the 404 */
 .doc__actions {
   display: flex;
