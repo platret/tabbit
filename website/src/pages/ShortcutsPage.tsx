@@ -22,6 +22,20 @@ const ACTIONS: [string, string][] = [
   ["Open Tabbit Settings", "Opens the settings window"],
 ];
 
+/** The caps of one key or combination, and its name in words where the cap shows only a sign. */
+function Keys({ caps, name }: { caps: string[]; name?: string }) {
+  return (
+    <span className="doc__keys">
+      <span className="doc__caps" aria-hidden={name ? true : undefined}>
+        {caps.map((c) => (
+          <Keycap key={c} label={c} className={c.length === 1 ? "doc__sign" : ""} />
+        ))}
+      </span>
+      {name ? <span>{name}</span> : null}
+    </span>
+  );
+}
+
 export function ShortcutsPage() {
   return (
     <DocPage
@@ -34,33 +48,19 @@ export function ShortcutsPage() {
         caption="Tabbit's default keys"
         head={["Key", "What it does"]}
         rows={[
-          [<Keycap key="k" size="sm" label="Tab" ariaLabel="Tab" />, "Takes the next word."],
+          [<Keys key="k" caps={["Tab"]} />, "Takes the next word."],
           [
-            <span key="k" className="doc__keys">
-              <Keycap size="sm" label="`" ariaLabel="Backtick" /> backtick
-            </span>,
+            <Keys key="k" caps={["`"]} name="Backtick" />,
             "Takes the whole suggestion. On US keyboards it is left of 1. On ISO keyboards, such as Swiss German, it is the < key next to the left Shift key.",
           ],
+          [<Keys key="k" caps={["→"]} name="Right arrow" />, "Takes the rest of the sentence, when the suggestion is at the end of a line."],
           [
-            <Keycap key="k" size="sm" label="→" ariaLabel="Right arrow" />,
-            "Takes the rest of the sentence, when the suggestion is at the end of a line.",
-          ],
-          [
-            <span key="k" className="doc__keys">
-              <Keycap size="sm" label="⌥" ariaLabel="Option" />
-              <Keycap size="sm" label="→" ariaLabel="right arrow" />
-            </span>,
+            <Keys key="k" caps={["⌥", "→"]} name="Option + right arrow" />,
             "Takes the next word, when the suggestion is at the end of a line. Handy where Tab moves to the next field.",
           ],
+          [<Keys key="k" caps={["⌥", "`"]} name="Option + backtick" />, "Rewrites the selected text in another tone, or translates it."],
           [
-            <span key="k" className="doc__keys">
-              <Keycap size="sm" label="⌥" ariaLabel="Option" />
-              <Keycap size="sm" label="`" ariaLabel="backtick" />
-            </span>,
-            "Rewrites the selected text in another tone, or translates it.",
-          ],
-          [
-            <Keycap key="k" size="sm" label="Esc" ariaLabel="Escape" />,
+            <Keys key="k" caps={["Esc"]} />,
             "Takes back what you just accepted. Only right after you accept; at any other time Esc does what it always does.",
           ],
         ]}
