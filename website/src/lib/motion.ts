@@ -26,8 +26,9 @@ export function useInView<T extends Element>(rootMargin = "0px", threshold = 0.1
     let onScreen = false;
     const update = () => setActive(onScreen && !document.hidden);
     const io = new IntersectionObserver(
-      ([e]) => {
-        onScreen = e.isIntersecting;
+      (list) => {
+        // A jump down the page can report "off" and "on" in one call; the last one is how it is now.
+        onScreen = list[list.length - 1].isIntersecting;
         update();
       },
       { rootMargin, threshold },
