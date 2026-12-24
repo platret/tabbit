@@ -7,7 +7,7 @@ import { PUBLISHED_VERSIONS } from "virtual:release-notes";
 import { homeStructuredData } from "./structuredData";
 import { VERSION } from "./facts";
 
-export type PageId = "home" | "privacy" | "models" | "shortcuts" | "changelog" | "notfound";
+export type PageId = "home" | "start" | "privacy" | "models" | "shortcuts" | "changelog" | "notfound";
 
 export type Page = {
   id: PageId;
@@ -46,6 +46,14 @@ export const PAGES: Page[] = [
     ogTitle: "Tabbit: free AI autocomplete for your whole Mac",
     description: HOME_DESCRIPTION,
     sources: ["website/src/pages/Home.tsx", "website/src/sections", "website/src/components", "website/src/site", "website/index.html", CASK],
+  },
+  {
+    id: "start",
+    path: "/start/",
+    title: "Get started with Tabbit: from download to your first Tab",
+    description:
+      "Setting up Tabbit on a Mac, step by step with pictures: open the disk image, turn on two permissions, pick a model (3.1 GB), press Tab.",
+    sources: ["website/src/pages/StartPage.tsx", "website/src/assets/tour", THIS_FILE],
   },
   {
     id: "privacy",
