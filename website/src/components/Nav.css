@@ -22,14 +22,15 @@
 }
 .nav.is-scrolled .nav__bar {
   max-width: 920px;
-  background: rgba(251, 250, 246, 0.9);
+  background: rgba(251, 250, 246, 0.96);
   box-shadow: 0 0 0 1px var(--line), 0 10px 30px -12px rgba(60, 40, 10, 0.25);
 }
 @supports (backdrop-filter: blur(1px)) {
   .nav.is-scrolled .nav__bar {
-    background: rgba(251, 250, 246, 0.86);
-    backdrop-filter: saturate(1.4) blur(14px);
+    background: rgba(251, 250, 246, 0.92);
+    /* prefixed first: the other way round the build keeps only the prefixed line, which Chrome ignores */
     -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
   }
 }
 .nav__brand {
