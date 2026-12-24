@@ -89,9 +89,9 @@ export function Footer() {
               </nav>
 
               <section className="footer__more" aria-labelledby="footer-more">
-                <h2 id="footer-more" className="label footer__col-title footer__more-title">
+                <p id="footer-more" className="label footer__col-title footer__more-title">
                   More by Alex
-                </h2>
+                </p>
                 <ul className="footer__apps">
                   {MORE.map((app) => (
                     <li key={app.name}>
