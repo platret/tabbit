@@ -4,6 +4,8 @@
  * and a product box that types by itself. Made ours: Tabbit's words, the one carrot orange, the bunny-ear caret
  * in the headline, Download + GitHub actions, the brew line, and the Mail compose window running GhostDemo
  * in place of Kiln's prompt box. Kiln's petal photograph is replaced by its own orange haze recipe.
+ * The stack above the window is kept short, and the headline also scales with the window's height, so the demo is on the
+ * first screen of a laptop (1440x900, 1366x768) without scrolling.
  */
 import type { CSSProperties } from "react";
 import { BrewLine } from "../components/BrewLine";
@@ -54,9 +56,11 @@ export function Hero() {
             View on GitHub
           </a>
         </div>
-        <p className="hero__meta">{REQUIREMENTS}</p>
-        <div className="hero__brew">
-          <BrewLine />
+        <div className="hero__fine">
+          <p className="hero__meta">{REQUIREMENTS}</p>
+          <div className="hero__brew">
+            <BrewLine />
+          </div>
         </div>
       </div>
 

@@ -1,7 +1,8 @@
 /* Hero: kiln's cream ground, haze, sheen, badge and centred stack, made Tabbit's. */
 .hero {
   position: relative;
-  padding-top: clamp(120px, 13vw, 184px);
+  /* clears the fixed nav (74px), then grows with the window's height, not only its width */
+  padding-top: clamp(96px, 11.5vh, 168px);
   overflow-x: clip;
 }
 /* the demo must sit above the next section's sheet, so the hero makes no stacking context of its own */
@@ -141,7 +142,9 @@
 }
 
 .hero__title {
-  margin-top: 28px;
+  margin-top: clamp(14px, 2.2vh, 28px);
+  /* the display size, held back on short windows so the demo below stays on the first screen */
+  font-size: min(var(--fs-display), max(56px, 10.4vh));
   color: var(--ink);
 }
 .hero__title > span {
@@ -178,8 +181,9 @@
   white-space: nowrap;
 }
 .hero__sub {
-  margin-top: 28px;
-  max-width: 34em;
+  margin-top: clamp(14px, 2.2vh, 28px);
+  max-width: 44em;
+  text-wrap: balance;
   color: #57554f;
 }
 .hero__cta {
@@ -187,30 +191,42 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-  margin-top: 40px;
+  margin-top: clamp(20px, 3vh, 40px);
+}
+/* the requirements and the Homebrew line: one row where there is room, stacked where there is not */
+.hero__fine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 20px;
+  max-width: 100%;
+  margin-top: 14px;
 }
 .hero__meta {
-  margin-top: 16px;
   font-size: var(--fs-small);
   color: var(--ink-2);
 }
 .hero__brew {
-  margin-top: 6px;
+  min-width: 0;
 }
 
 .hero__demo {
   position: relative;
   z-index: 2; /* above the next section's sheet, which slides up under it */
   max-width: calc(1000px + 2 * var(--gutter));
-  margin-top: clamp(56px, 7vw, 96px);
+  margin-top: clamp(28px, 4vh, 72px);
 }
 
 @media (max-width: 640px) {
+  .hero {
+    padding-top: 88px;
+  }
   .hero__title > span {
     display: inline;
   }
   .hero__title {
-    margin-top: 22px;
+    margin-top: 16px;
     /* never wider than "AI autocomplete" (about 7.2em) can sit on one line inside the page margins */
     font-size: min(clamp(44px, 12.4vw, 56px), calc((100vw - 2 * var(--gutter)) / 7.3));
     line-height: 1.02;
@@ -219,13 +235,18 @@
     font-size: 13px;
   }
   .hero__sub {
-    margin-top: 20px;
+    margin-top: 14px;
   }
   .hero__cta {
     flex-direction: column;
     align-items: stretch;
     width: 100%;
     max-width: 340px;
-    margin-top: 32px;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  /* a phone cannot run Homebrew; the line is still in the closing section */
+  .hero__brew {
+    display: none;
   }
 }
