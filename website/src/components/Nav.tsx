@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { START_PATH } from "../lib/getTabbit";
 import { GITHUB_URL, NEW_TAB } from "../lib/links";
 import { Wordmark } from "./Brand";
 import { GetButton } from "./GetTabbit";
@@ -12,10 +13,16 @@ const LINKS = [
   { label: "FAQ", id: "faq" },
 ];
 
+/** Below them in the small-screen menu: the pages a visitor looks for, and GitHub, which has no room in a phone's bar. */
+const MORE = [
+  { label: "Getting started", href: START_PATH },
+  { label: "What's new", href: "/changelog/" },
+];
+
 /**
  * Fixed top bar: brand left, section links centred, GitHub + Download right. Gains a cream pill once you scroll,
  * and marks the link of the section that sits under the middle of the viewport (aria-current="location").
- * Below 820px the section links move into a small disclosure menu (a button with aria-expanded).
+ * Below 820px the section links move into a small disclosure menu (a button with aria-expanded), together with MORE.
  * `home` is false on the other pages (privacy, models, …): the links then lead to /#section and nothing is marked.
  */
 export function Nav({ home }: { home: boolean }) {
@@ -99,13 +106,13 @@ export function Nav({ home }: { home: boolean }) {
             className="nav__menu"
             aria-expanded={open}
             aria-controls="nav-menu"
-            aria-label="Sections"
+            aria-label="Menu"
             onClick={() => setOpen((o) => !o)}
           >
             <i aria-hidden="true" />
           </button>
         </div>
-        <nav id="nav-menu" className="nav__sheet" aria-label="Sections" hidden={!open}>
+        <nav id="nav-menu" className="nav__sheet" aria-label="Menu" hidden={!open}>
           {LINKS.map((l) => (
             <a
               key={l.id}
@@ -116,6 +123,16 @@ export function Nav({ home }: { home: boolean }) {
               {l.label}
             </a>
           ))}
+          <hr />
+          {MORE.map((l) => (
+            <a key={l.href} href={l.href}>
+              {l.label}
+            </a>
+          ))}
+          <a href={GITHUB_URL} {...NEW_TAB} onClick={() => setOpen(false)}>
+            GitHub
+            <GitHubGlyph size={18} />
+          </a>
         </nav>
       </div>
     </header>

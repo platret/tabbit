@@ -145,6 +145,15 @@
   color: var(--ink);
   text-decoration: none;
 }
+.nav__sheet a svg {
+  margin-left: auto;
+}
+.nav__sheet hr {
+  height: 1px;
+  margin: 6px 14px;
+  border: 0;
+  background: var(--line);
+}
 .nav__sheet a:hover,
 .nav__sheet a[aria-current] {
   background: rgba(29, 28, 26, 0.06);
@@ -185,8 +194,14 @@
   .nav__gh span {
     display: none;
   }
-  /* "Send to Mac" needs the room; GitHub is the second button of the hero and in the footer */
+  /* "Send to Mac" needs the room; GitHub is in the menu beside it */
   html[data-device="touch"] .nav__gh {
+    display: none;
+  }
+}
+/* the narrowest phones: the bunny stands for the name */
+@media (max-width: 350px) {
+  .nav__brand span span {
     display: none;
   }
 }
