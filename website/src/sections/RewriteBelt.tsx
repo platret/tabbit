@@ -4,6 +4,8 @@
  * plain on one side and processed on the other, with the brand mark sitting on the seam. Made ours: the belt
  * carries a sentence; left of the bunny it is the selected original, right of it the rewrite in the active tone.
  * Tone pills are real toggle buttons; the active one advances every 2.5 s until the visitor picks one.
+ * The pills are the app's own, in its order (RewriteTone.swift): seven tones, then Translate (RewriteTranslate.tsx), and
+ * last your own words.
  * Every rewrite is in the server render (stacked in one grid cell), so nothing waits on JavaScript.
  */
 import { useEffect, useState } from "react";
@@ -12,11 +14,13 @@ import { AppIcon } from "../components/Brand";
 import { Keycap } from "../components/Keycap";
 import { SectionHead } from "../components/SectionHead";
 import { useInView, useReducedMotion } from "../lib/motion";
+import { RewriteTranslate } from "./RewriteTranslate";
 import "./RewriteBelt.css";
 
 const ORIGINAL = "hey cant make it thursday anymore, can we do friday instead? sorry";
 
-const TONES: { label: string; note?: string; text: string }[] = [
+/** `text` is missing on Translate: its sentences, one per language, are in RewriteTranslate.tsx. */
+const TONES: { label: string; note?: string; text?: string }[] = [
   { label: "Professional", text: "Unfortunately I can no longer make Thursday. Would Friday work for you instead? Apologies for the change." },
   { label: "Casual", text: "Hey, Thursday's not happening for me anymore. Friday instead? Sorry!" },
   { label: "Friendly", text: "Hi! So sorry, Thursday won't work for me after all. Could we do Friday instead?" },
@@ -27,6 +31,7 @@ const TONES: { label: string; note?: string; text: string }[] = [
   },
   { label: "Fix grammar", text: "Hey, can't make it Thursday anymore. Can we do Friday instead? Sorry." },
   { label: "Simplify", text: "I can't come on Thursday now. Can we meet on Friday?" },
+  { label: "Translate" },
   { label: "Custom", note: "end on a thank-you", text: "Hey, I can't make Thursday anymore. Could we do Friday instead? Thanks for being flexible." },
 ];
 
@@ -34,6 +39,7 @@ const STEP_MS = 2500;
 
 export function RewriteBelt() {
   const [{ tone, prev }, setState] = useState({ tone: 0, prev: -1 });
+  const [language, setLanguage] = useState(0);
   const [auto, setAuto] = useState(true);
   const [hold, setHold] = useState(false);
   const [ref, inView] = useInView<HTMLDivElement>();
@@ -64,7 +70,8 @@ export function RewriteBelt() {
                 <Keycap label="⌥" size="sm" ariaLabel="Option" />
                 <Keycap label="`" size="sm" ariaLabel="backtick" />
               </span>{" "}
-              and pick a tone. The same model on your Mac rewrites it, so the draft stays with you.
+              and pick a tone, or translate it into English, German, French, Italian or Spanish. The same model on your Mac does it, so the draft stays
+              with you.
             </>
           }
         />
@@ -81,7 +88,7 @@ export function RewriteBelt() {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHold(false);
           }}
         >
-          <div className="rw__tones" role="group" aria-label="Tone">
+          <div className="rw__tones" role="group" aria-label="Tone, or Translate">
             <span className="label rw__tones-label" aria-hidden="true">
               Tone
             </span>
@@ -95,7 +102,7 @@ export function RewriteBelt() {
 
           <figure className="rw__stage">
             <figcaption className="sr-only">
-              Example rewrite. The selected sentence is on the left, and the rewrite in the chosen tone is on the right.
+              Example rewrite. The selected sentence is on the left, and the rewrite in the chosen tone, or the translation, is on the right.
             </figcaption>
 
             <div className="rw__belt" aria-hidden="true">
@@ -122,12 +129,22 @@ export function RewriteBelt() {
             <div className="rw__field rw__field--out" aria-live={auto ? "off" : "polite"}>
               <div className="rw__stack">
                 {TONES.map((t, i) => (
-                  <div key={t.label} className={`rw__out${i === tone ? " is-on" : i === prev ? " is-out" : ""}`} aria-hidden={i === tone ? undefined : true}>
+                  <div key={t.label} className={`rw__out${i === tone ? " is-on" : i === prev ? " is-out" : ""}`} inert={i !== tone}>
                     <p className="label rw__tone">
                       {t.label}
                       {t.note ? <span className="rw__note"> · “{t.note}”</span> : null}
                     </p>
-                    <p className="rw__text">{t.text}</p>
+                    {t.text ? (
+                      <p className="rw__text">{t.text}</p>
+                    ) : (
+                      <RewriteTranslate
+                        language={language}
+                        onPick={(l) => {
+                          setAuto(false);
+                          setLanguage(l);
+                        }}
+                      />
+                    )}
                   </div>
                 ))}
               </div>
