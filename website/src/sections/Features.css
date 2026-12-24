@@ -563,21 +563,15 @@
   min-height: 3.1em;
   padding-right: 72px;
 }
-.fx-sel {
-  position: relative;
-  z-index: 0;
-}
-.fx-sel::before {
-  content: "";
-  position: absolute;
-  inset: -1px -2px;
-  z-index: -1;
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--orange) 24%, var(--white));
-  opacity: 0;
-}
-.fx-sel.is-on::before {
-  opacity: 1;
+/* on the words themselves, not a box behind them: on phones the sentence takes two lines. The shadow adds 2px around
+   without moving a letter. */
+.fx-sel.is-on {
+  --sel: color-mix(in oklab, var(--orange) 24%, var(--white));
+  border-radius: 1px;
+  background: var(--sel);
+  box-shadow: 0 0 0 2px var(--sel);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .fx-tone {
   position: absolute;
