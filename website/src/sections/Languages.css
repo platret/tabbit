@@ -34,8 +34,9 @@
 .lang__line .ghost-caret {
   margin-inline: 0.06em 0;
 }
+/* darker than the ghost grey of the demos: these words are there to be read */
 .lang__ghost {
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .lang__note {
   margin-top: var(--s-5);

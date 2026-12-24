@@ -29,8 +29,10 @@
   line-height: 1.55;
   letter-spacing: -0.005em;
 }
-/* these stand still: the pieces they borrow fade in on the home page, where they appear while you watch */
+/* these stand still: the pieces they borrow fade in on the home page, where they appear while you watch. And the words are
+   there to be read, so they are darker than the ghost grey of the demos. */
 .pic .gd-ghost {
+  color: var(--ink-2);
   animation: none;
 }
 
