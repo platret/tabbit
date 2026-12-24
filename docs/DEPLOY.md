@@ -25,7 +25,11 @@ the film answers byte ranges.
 - **Version and release notes.** The version the site shows is read at build time from
   `packaging/homebrew-tap/Casks/tabbit.rb`, the version people can download now. "What's new" is built from
   `scripts/release/notes/<version>.html`; its dates and the sitemap's `lastmod` come from git history, so CI checks
-  out with `fetch-depth: 0`.
+  out with `fetch-depth: 0`. The same notes are written as an Atom feed to `/changelog/feed.xml`
+  (`website/src/site/feed.ts`).
+- **Share pictures.** Each page has its own `og:image` in `website/public/`. They are drawn from
+  `website/src/site/shareCards.ts` with `npm run share-cards` and committed. A new page needs an entry there, or the
+  browser tests fail.
 - **Headers.** `website/public/_headers` sets security headers, and `noindex` on the `workers.dev` pull request
   previews. The build adds the caching rules, one per file in `/assets/` and `/app-icons/` (`website/scripts/headers.ts`):
   a wildcard would also match missing files, and browsers would keep those 404s for a year.
@@ -50,9 +54,13 @@ skips with a notice. The deployed site only ever contains the compiled bundle.
    point at the real domain
 4. checks that every page, the 404, `llms.txt`, `_headers`, `robots.txt` and `sitemap.xml` are in `dist/`, that no
    page has an unfilled marker (`<!--app-->`, `<!--head:start-->`, `__SITE_URL__`), that the home page has its
-   structured data, that the 404 is noindex, and that the sitemap lists the five pages
-5. `wrangler deploy --dry-run`, which validates `wrangler.jsonc` and the assets without logging in
-6. uploads `dist/` as the `website-dist` artifact (kept 7 days)
+   structured data, that the 404 is noindex, that the sitemap lists the five pages, and that every entry of the release
+   feed has a date
+5. `npm test`: browser tests on the built site in Chromium ([`website/tests/site.spec.ts`](../website/tests/site.spec.ts)).
+   Every page at desktop and phone size without console errors or sideways scroll, the blurred menu bar, every link inside
+   the site, one h1, title and share picture per page, and "What's new" starting with the version in the cask
+6. `wrangler deploy --dry-run`, which validates `wrangler.jsonc` and the assets without logging in
+7. uploads `dist/` as the `website-dist` artifact (kept 7 days)
 
 **`deploy` job** (waits for `check`):
 

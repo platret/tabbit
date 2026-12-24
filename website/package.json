@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
-    "share-cards": "node scripts/share-cards.mjs"
+    "share-cards": "node scripts/share-cards.mjs",
+    "test": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",

@@ -10,6 +10,7 @@ fonts from a CDN: Figtree and JetBrains Mono ship from `@fontsource`.
 npm install
 npm run dev        # http://localhost:5173 with hot reload
 npm run lint       # oxlint
+npm test           # browser tests on dist/, so build first (once: npx playwright install --only-shell chromium)
 ```
 
 Where things live:
@@ -18,9 +19,11 @@ Where things live:
 | --- | --- |
 | `src/site/pages.ts` | Every page: path, title, description, head tags (`headFor`), sitemap |
 | `src/site/facts.ts` | The "At a glance" facts and the version, shared with `llms.txt` (`src/site/llms.ts`) |
+| `src/site/feed.ts` | The release notes as an Atom feed, `/changelog/feed.xml` |
+| `src/site/shareCards.ts` | What the picture of a shared link shows, per page. `npm run share-cards` draws them into `public/` |
 | `src/site/structuredData.ts` | The home page's JSON-LD (WebSite, SoftwareApplication, Person; never a rating) |
 | `src/App.tsx` | Picks the page from the URL path |
-| `src/pages/` | One component per page: `Home.tsx` (section order), the text pages on `DocPage.tsx`, and the 404 |
+| `src/pages/` | One component per page: `Home.tsx` (section order), the text pages on `DocPage.tsx`, "What's new" (its pictures are in `ReleasePictures.tsx`), and the 404 |
 | `src/pages/StartPage.tsx` | `/start/`, the steps after the download. Its header lists the source file of every step; `src/assets/tour/` holds the pictures of the app's welcome tour (version 0.4.2), to be redone when the tour changes |
 | `src/sections/` | One component and one stylesheet per home section (Hero, AppWall, Features, Film, RewriteBelt, Languages, Privacy, Faq, Glance, Download, Footer) |
 | `src/components/` | Shared pieces (Shell, Nav, GhostDemo, TryKeys, Keycap, MacWindow, brand marks, icons) |
@@ -29,7 +32,7 @@ Where things live:
 | `src/styles/tokens.css` | Colours, type scale, spacing, radii, shadows, motion. Use these variables and never add a new hex in a section |
 | `src/components/GetTabbit.tsx`, `src/lib/getTabbit.ts` | The main button per device: Download on a Mac (leads to `/start/`, which starts the file), Send it to my Mac on phones and tablets, the film on Windows and Linux. A small script in `index.html` sets `<html data-device>`; `data-for="mac"` and so on shows an element there only |
 | `src/lib/links.ts` | Every outbound URL (download, GitHub, issues and so on) |
-| `public/` | Favicons, app icons, `og.png`, `site.webmanifest`, `robots.txt`, `_headers` (Cloudflare caching and security headers) |
+| `public/` | Favicons, app icons (WebP, with a PNG for older browsers), share pictures (`og.png`, `og/`), `site.webmanifest`, `robots.txt`, `_headers` (Cloudflare caching and security headers) |
 
 `components/design/` is git-ignored: its three files come from a design library whose terms allow using them in this
 site but not republishing their source. In a fresh clone, run `../.github/scripts/design-components.sh` once before
@@ -158,7 +161,7 @@ Then go to **Settings → Pages**, set the source to **GitHub Actions**, and add
 
 ## Checks before shipping
 
-- `npm run build` passes with no type errors.
+- `npm run build` passes with no type errors, then `npm test`.
 - `node --test tests/trykeys.test.ts` passes (Node 22.18 or later): the hero's keys work as in the app, and every
   suggestion prepared for it is one the app could show.
 - The page has no sideways scroll from 320px to 1440px wide.
