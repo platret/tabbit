@@ -159,6 +159,7 @@
   background: rgba(29, 28, 26, 0.06);
 }
 @media (prefers-reduced-motion: reduce) {
+  .nav__bar,
   .nav__menu i,
   .nav__menu i::before,
   .nav__menu i::after {
