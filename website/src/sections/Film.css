@@ -1,4 +1,10 @@
 /* #film: one dark 16:9 frame on paper, like a window laid on the desk. */
+/* a link to #film leaves the heading clear of the fixed nav; no more than this, or the section before it peeks out */
+@media (min-width: 900px) {
+  .film {
+    scroll-margin-top: 24px;
+  }
+}
 .film__frame {
   position: relative;
   max-width: 1040px;
