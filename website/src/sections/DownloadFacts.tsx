@@ -21,7 +21,7 @@ export function DownloadFacts() {
         <dd>
           <b>{MODEL_SIZE.size}</b>
           <span>
-            For the one Tabbit offers on first launch. The smallest in its settings is {SMALLEST_MODEL.size}. <a href="/models/">All models</a>
+            For the one Tabbit offers on first launch. The smallest in its settings is {SMALLEST_MODEL.size.replace(" ", "\u00a0")}. <a href="/models/">All models</a>
           </span>
         </dd>
       </div>

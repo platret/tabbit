@@ -24,7 +24,11 @@ export function ModelsPage() {
   return (
     <DocPage
       label="Models"
-      title="Pick a model. It runs on your Mac."
+      title={
+        <>
+          <span className="doc__line">Pick a model.</span> <span className="doc__line">It runs on your Mac.</span>
+        </>
+      }
       lead="Tabbit needs a language model to suggest the next words, and every option here runs on your Mac. On first launch it offers to download the recommended one, and you can switch any time in Settings → Models."
     >
       <h2>Models Tabbit can download</h2>
