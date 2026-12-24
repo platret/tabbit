@@ -54,7 +54,7 @@ export const PAGES: Page[] = [
     path: "/start/",
     title: "Get started with Tabbit: from download to your first Tab",
     description:
-      "Setting up Tabbit on a Mac, step by step with pictures: open the disk image, turn on two permissions, pick a model (3.1 GB), press Tab.",
+      "Setting up Tabbit on a Mac, step by step with pictures: open the disk image, turn on two permissions, get the model (3.1 GB), press Tab.",
     sources: ["website/src/pages/StartPage.tsx", "website/src/assets/tour", THIS_FILE],
   },
   {
