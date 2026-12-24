@@ -98,6 +98,12 @@
 .privacy__link:hover {
   color: var(--ink-on-night);
 }
+/* 44px for a finger; padding on inline text moves nothing */
+@media (max-width: 860px), (pointer: coarse) {
+  .privacy__link {
+    padding-block: 13.5px;
+  }
+}
 
 /* mockup internals (aria-hidden; an sr-only description sits beside each) */
 .pv-win {
