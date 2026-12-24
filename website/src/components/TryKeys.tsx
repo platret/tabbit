@@ -41,7 +41,7 @@ const HERO_SCRIPT: Beat[] = [
 ];
 
 const DESCRIPTION =
-  "Example: writing an email in Mail. After “Hi Pr”, Tabbit suggests “iya,” in grey and Tab accepts it. After “Thanks for the notes, I’ll”, it suggests “send the draft tonight.”: Tab takes one word, the backtick key takes the rest. Then the typo “meeitng” is shown corrected to “meeting”, and Tab applies the fix. You can try the keys yourself in the message field below.";
+  "Example: writing an email in Mail. After “Hi Pr”, Tabbit suggests “iya,” in grey and Tab accepts it. After “Thanks for the notes, I’ll”, it suggests “send the draft tonight.”: Tab takes one word, the backtick key takes the rest. Then the typo “meeitng” is shown corrected to “meeting”, and Tab applies the fix.";
 
 const FOCUS_GRACE_MS = 350;
 /** How long a key cap stays down when it was clicked or tapped. */
@@ -88,7 +88,7 @@ export function TryKeys() {
   const [draft, setDraft] = useState<string | null>(null);
   const [caretAtEnd, setCaretAtEnd] = useState(true);
   const [focused, setFocused] = useState(false);
-  /** The field is there once the page runs: without JavaScript nobody should type into it. */
+  /** The field, and every word that says "try it", are there once the page runs. Until then the window is a picture. */
   const [ready, setReady] = useState(false);
   const [touch, setTouch] = useState(false);
   const [capStop, setCapStop] = useState(0);
@@ -257,7 +257,10 @@ export function TryKeys() {
 
   return (
     <div ref={root} className={`gd tk${on ? " is-on" : ""}`} role="group" aria-label="Try Tabbit’s keys">
-      <p className="sr-only">{DESCRIPTION}</p>
+      <p className="sr-only">
+        {DESCRIPTION}
+        {ready ? " You can try the keys yourself in the message field below." : null}
+      </p>
       <div className="gd-shadow">
         <MacWindow
           title="Notes on the launch draft"
@@ -271,7 +274,7 @@ export function TryKeys() {
                 </svg>
               </span>
             ) : (
-              <button type="button" className="tk-try" onClick={enter}>
+              <button type="button" className="tk-try" style={ready ? undefined : { visibility: "hidden" }} onClick={enter}>
                 Try it<span className="tk-try__more"> yourself</span>
               </button>
             )
@@ -382,6 +385,10 @@ export function TryKeys() {
                   Next example
                 </button>
               </>
+            ) : !ready ? (
+              <noscript>
+                <p className="tk-hint">Tab takes one word, backtick takes all of it.</p>
+              </noscript>
             ) : (
               <p className="tk-hint">
                 <span className="tk-if-mouse">Your turn: click the text and press Tab.</span>
@@ -400,6 +407,7 @@ export function TryKeys() {
             data-key={c.key}
             className={`tk-cap tk-cap--${c.key}${on && used.has(c.key) ? " is-used" : ""}`}
             tabIndex={n === capStop ? 0 : -1}
+            disabled={!ready}
             aria-disabled={on && c.key !== "esc" && !offering ? true : undefined}
             onPointerDown={(event: PointerEvent) => {
               byPointer.current = event.pointerType === "mouse";
