@@ -30,7 +30,7 @@ export function DownloadFacts() {
         <dd>
           <b>Two</b>
           <span>
-            Accessibility and Input Monitoring. Tabbit walks you through them. <a href="/privacy/">Why it needs them</a>
+            Accessibility and Input Monitoring. Tabbit walks you through them. <a href="/start/">See every step</a>
           </span>
         </dd>
       </div>
