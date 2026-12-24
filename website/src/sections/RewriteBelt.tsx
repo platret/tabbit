@@ -91,7 +91,7 @@ export function RewriteBelt() {
         >
           <div className="rw__tones" role="group" aria-label="Tone, or Translate">
             <span className="label rw__tones-label" aria-hidden="true">
-              Tone
+              Rewrite
             </span>
             {TONES.map((t, i) => (
               <button key={t.label} type="button" className="rw__pill" aria-pressed={tone === i} onClick={() => pick(i)}>
