@@ -9,7 +9,7 @@ import "./RewriteTranslate.css";
 const LANGUAGES = [
   { code: "de", name: "Deutsch", text: "Hey, ich schaffe es am Donnerstag doch nicht. Geht stattdessen Freitag? Sorry!" },
   { code: "fr", name: "Français", text: "Salut, finalement je ne peux plus jeudi. On peut faire vendredi à la place ? Pardon !" },
-  { code: "it", name: "Italiano", text: "Ehi, giovedì non ce la faccio più. Possiamo fare venerdì? Scusa!" },
+  { code: "it", name: "Italiano", text: "Ehi, alla fine giovedì non riesco. Possiamo fare venerdì invece? Scusa!" },
   { code: "es", name: "Español", text: "Hola, al final no puedo el jueves. ¿Podemos quedar el viernes? ¡Perdona!" },
 ];
 
