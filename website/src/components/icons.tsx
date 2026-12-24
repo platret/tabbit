@@ -50,3 +50,13 @@ export function TabGlyph({ size = 14, className }: P) {
     </svg>
   );
 }
+
+/** The usual feed sign: a dot and two waves. */
+export function FeedGlyph({ size = 16, className }: P) {
+  return (
+    <svg viewBox="0 0 16 16" width={size} height={size} className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <path d="M3 8a5 5 0 0 1 5 5M3 3a10 10 0 0 1 10 10" />
+      <circle cx="3.6" cy="12.4" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
