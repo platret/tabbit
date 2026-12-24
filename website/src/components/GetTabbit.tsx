@@ -1,6 +1,6 @@
 /**
  * "Get Tabbit", for the device in the visitor's hand:
- *   Mac                  Download for Mac
+ *   Mac                  Download for Mac (then /start/)
  *   phone, tablet        Send it to my Mac (the share sheet, or an e-mail), and a small link to the file
  *   Windows, Linux       says that Tabbit is a Mac app and offers the film (GitHub sits next to it)
  * All three are in the HTML and CSS shows one, so nothing changes after the first paint and a page without JavaScript
@@ -8,7 +8,7 @@
  */
 import { APP_SIZE } from "../site/facts";
 import { DOWNLOAD_URL, REQUIREMENTS } from "../lib/links";
-import { MAIL_TO_SELF, shareWithMac } from "../lib/getTabbit";
+import { MAIL_TO_SELF, downloadAndStart, shareWithMac } from "../lib/getTabbit";
 import { AppleGlyph } from "./icons";
 import "./GetTabbit.css";
 
@@ -33,7 +33,7 @@ export function GetButton({ short = false }: { short?: boolean }) {
   const cls = `btn btn--primary${short ? " btn--sm" : ""}`;
   return (
     <>
-      <a className={cls} data-for="mac" href={DOWNLOAD_URL}>
+      <a className={cls} data-for="mac" href={DOWNLOAD_URL} onClick={downloadAndStart}>
         <AppleGlyph size={short ? 15 : 18} />
         {short ? "Download" : "Download for Mac"}
       </a>
