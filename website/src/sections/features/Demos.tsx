@@ -6,6 +6,7 @@
  *   LearnDemo      a name and an acronym become chips the second time they are typed, then get suggested
  *   RoomDemo       a message on screen is read and shapes the grey reply beside it
  *   KeysDemo       Tab, backtick and Option-backtick pressing in turn on one line
+ * The suggestions follow the app's own rules; they are listed at the top of components/GhostDemo.tsx.
  * All are decorative (the card wrapper is aria-hidden and carries an sr-only description).
  * Kiln's streaming-chat and code-window loops were the motion reference: one visible change every 1–2 s,
  * a calm hold on the finished state, a short fade, again.
@@ -21,7 +22,7 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 /* ------------------------------------------------------------------ 1. next word */
 const NEXT_SCRIPT: Beat[] = [
   { type: "type", text: "On it, I’ll" },
-  { type: "ghost", text: " send my notes back by 3.", hold: 900 },
+  { type: "ghost", text: " send you my notes.", hold: 900 },
   { type: "accept", key: "tab", hold: 480 },
   { type: "accept", key: "tab", hold: 520 },
   { type: "accept", key: "tick", hold: 2200 },
@@ -54,11 +55,11 @@ export function NextWordDemo() {
 /* ------------------------------------------------------------------ 2. typo fix */
 const TYPO = script({ cur: "", fix: false, ok: "", key: false, fading: false })
   .to({}, 500)
-  .type("cur", "Running a bit late, there in ten minuets")
+  .type("cur", "Running a bit late, there in ten mintues.")
   .to({ cur: "Running a bit late, there in ten ", fix: true }, 1500)
   .rest()
   .to({ key: true }, 170)
-  .to({ key: false, fix: false, ok: "minutes" }, 2100)
+  .to({ key: false, fix: false, ok: "minutes." }, 2100)
   .to({ fading: true }, 420)
   .to({ cur: "", ok: "", fading: false }, 420)
   .end();
@@ -73,8 +74,9 @@ export function TypoDemo() {
           {f.cur}
           {f.fix ? (
             <>
-              minu
-              <Fix del="et" ins="te" />s
+              min
+              <Fix del="tu" ins="ut" />
+              es.
             </>
           ) : null}
           {f.ok ? <span className="fx-ok">{f.ok}</span> : null}
@@ -110,12 +112,12 @@ export function MidLineDemo() {
         Could we push the review
         <br />
         to{" "}
-        {f.ins ? <span className={cx("fx-ins fx-fade", f.fading && "is-fading")}>Thursday </span> : null}
+        {f.ins ? <span className={cx("fx-ins fx-fade", f.fading && "is-fading")}>tomorrow </span> : null}
         <span className="fx-caretwrap">
           <Caret blink={!f.bubble} />
           <span className={cx("fx-bubble", f.bubble && "is-on", f.key && "is-press")}>
             <BunnyBadge size={15} />
-            <span>Thursday</span>
+            <span>tomorrow</span>
             <TabChip />
           </span>
         </span>
@@ -205,16 +207,18 @@ export function LearnDemo() {
 }
 
 /* ------------------------------------------------------------------ 5. reads the room */
-const REPLY = "3:30 on Thursday works, I’ll book a room.";
-const ROOM = script({ scan: false, marks: false, reply: "", ghost: "", key: false, fading: false })
+/** Every word but "works" is in the message, so the day and the time are not made up. Tab takes it word by word. */
+const ROOM = script({ scan: false, marks: false, reply: "", ghost: "", fading: false })
   .to({}, 700)
   .to({ scan: true }, 1000)
   .to({ scan: false, marks: true }, 500)
-  .type("reply", "Yes! ")
-  .to({ ghost: REPLY }, 1900)
+  .type("reply", "Yes, ")
+  .to({ ghost: "Thursday after 3 works." }, 1700)
   .rest()
-  .to({ key: true }, 170)
-  .to({ key: false, reply: "Yes! " + REPLY, ghost: "" }, 2100)
+  .to({ reply: "Yes, Thursday", ghost: " after 3 works." }, 480)
+  .to({ reply: "Yes, Thursday after", ghost: " 3 works." }, 480)
+  .to({ reply: "Yes, Thursday after 3", ghost: " works." }, 480)
+  .to({ reply: "Yes, Thursday after 3 works.", ghost: "" }, 2100)
   .to({ fading: true }, 420)
   .to({ marks: false, reply: "", fading: false }, 600)
   .end();
@@ -258,16 +262,16 @@ export function RoomDemo() {
 }
 
 /* ------------------------------------------------------------------ 6. three keys */
-const START = { typed: "Back in", ghost: " ten, grab a coffee." };
+const START = { typed: "Running late, please", ghost: " start without me." };
 const KEYS = script({ ...START, sel: false, tone: false, key: "" as "" | "tab" | "tick" | "opt", row: -1, fading: false })
   .to({}, 1200)
   .to({ key: "tab", row: 0 }, 170)
-  .to({ key: "", typed: "Back in ten,", ghost: " grab a coffee." }, 1100)
+  .to({ key: "", typed: "Running late, please start", ghost: " without me." }, 1100)
   .to({ key: "tick", row: 1 }, 170)
-  .to({ key: "", typed: "Back in ten, grab a coffee.", ghost: "" }, 1100)
+  .to({ key: "", typed: "Running late, please start without me.", ghost: "" }, 1100)
   .to({ sel: true }, 650)
   .to({ key: "opt", row: 2 }, 200)
-  .to({ key: "", sel: false, tone: true, typed: "I’ll be back in ten minutes. Grab a coffee while you wait!" }, 2400)
+  .to({ key: "", sel: false, tone: true, typed: "Sorry, I’m running a little late! Please start without me." }, 2400)
   .rest()
   .to({ fading: true }, 420)
   .to({ ...START, tone: false, row: -1, fading: false }, 500)

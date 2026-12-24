@@ -13,6 +13,14 @@
  *   <GhostDemo chrome="none" keys={false} script={[{ type: "type", text: "Running about 10 min" },
  *     { type: "ghost", text: " late, start without me." }, { type: "accept", key: "tick" }, { type: "hold", ms: 1400 }, { type: "clear" }]} />
  *
+ * Every suggestion on this site has to be one the app would really show. The rules are Tabbit's own
+ * (Tabbit/Inference/SuggestionPolicy.swift, Preferences.swift, ValueFloor.swift, TypoDetector.swift):
+ *   - at most 4 words (the default length), 3 at the start of a sentence, 2 with text after the caret on the same line;
+ *   - no number, weekday, month or time that is not already typed or on screen ("ten" counts as a number);
+ *   - never four words in a row copied from the screen;
+ *   - an ending for a half-typed word brings at least 3 letters;
+ *   - a typo is fixed after the word is finished (a space or a mark), and only when it is not a real word: "minuets" is.
+ *
  * The small inline pieces (<Caret/>, <Ghost/>, <TabChip/>, <Fix/>) are exported for static mockups.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -44,7 +52,7 @@ export type Beat =
   | { type: "type"; text: string; ms?: number } // type onto the current line
   | { type: "ghost"; text: string; hold?: number } // a grey suggestion appears after the caret
   | { type: "accept"; key: "tab" | "tick"; hold?: number } // tab: next word (or applies a fix), tick (`): all of it
-  | { type: "fix"; wrong: string; right: string; hold?: number } // the last word is a typo: show the fix
+  | { type: "fix"; wrong: string; right: string; hold?: number } // the last word is a typo: show the fix (with the mark that ended it)
   | { type: "newline"; ms?: number }
   | { type: "hold"; ms: number }
   | { type: "clear" }; // fade out and start again
@@ -113,18 +121,18 @@ export const HERO_SCRIPT: Beat[] = [
   { type: "newline" },
   { type: "newline", ms: 120 },
   { type: "type", text: "Thanks for the notes, I’ll" },
-  { type: "ghost", text: " send the revised draft tonight.", hold: 800 },
+  { type: "ghost", text: " send the draft tonight.", hold: 800 },
   { type: "accept", key: "tab", hold: 520 },
   { type: "accept", key: "tick", hold: 700 },
   { type: "newline" },
-  { type: "type", text: "See you at the meeitng" },
-  { type: "fix", wrong: "meeitng", right: "meeting", hold: 1100 },
+  { type: "type", text: "See you at the meeitng." },
+  { type: "fix", wrong: "meeitng.", right: "meeting.", hold: 1100 },
   { type: "accept", key: "tab", hold: 1900 },
   { type: "clear" },
 ];
 
 const HERO_DESCRIPTION =
-  "Example: writing an email in Mail. After “Hi Pr”, Tabbit suggests “iya,” in grey and Tab accepts it. After “Thanks for the notes, I’ll”, it suggests “send the revised draft tonight.”: Tab takes one word, the backtick key takes the rest. Then the typo “meeitng” is shown corrected to “meeting”, and Tab applies the fix.";
+  "Example: writing an email in Mail. After “Hi Pr”, Tabbit suggests “iya,” in grey and Tab accepts it. After “Thanks for the notes, I’ll”, it suggests “send the draft tonight.”: Tab takes one word, the backtick key takes the rest. Then the typo “meeitng” is shown corrected to “meeting”, and Tab applies the fix.";
 
 /* ------------------------------------------------------------------ component */
 export function GhostDemo({

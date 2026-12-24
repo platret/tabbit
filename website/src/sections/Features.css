@@ -669,6 +669,10 @@
     min-height: 0;
     padding: 24px 14px;
   }
+  /* the longest line of the names demo wraps on phones: keep room for it, so the page below never moves */
+  .fx-learn__field > .fx-fade {
+    min-height: calc(4 * 1.55em + 4px);
+  }
   .feat__copy {
     padding: 16px 12px 10px;
   }
