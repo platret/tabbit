@@ -277,7 +277,7 @@ html[data-arrived][data-device="mac"] .file__act {
   border-radius: var(--r-pill);
   font-size: 15px;
   font-weight: 500;
-  color: var(--ink-2);
+  color: var(--ink-2-deep); /* they stand on the window's shadow */
   transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
 }
 .tour__flip button:hover {
