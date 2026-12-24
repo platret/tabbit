@@ -265,8 +265,11 @@ export function StartPage() {
         <ol className="wrap steps">
           <Step n={1} title="Drag Tabbit into Applications" picture={<InstallerWindow />}>
             <p>Open Tabbit.dmg from your Downloads folder. In the window that opens, drag the bunny onto the Applications folder.</p>
-            <p>Homebrew does the same in one line:</p>
-            <BrewLine />
+            {/* a phone cannot run it; the closing section of the home page has it for everyone */}
+            <div data-for="mac">
+              <p>Homebrew does the same in one line:</p>
+              <BrewLine />
+            </div>
           </Step>
 
           <Step
