@@ -241,6 +241,14 @@ html[data-arrived][data-device="mac"] .file__act {
   background: #f4f4f4; /* the tour's own window grey, until the picture is there */
   box-shadow: var(--shadow-window);
 }
+/* the first view is the whole window; the others are for phones (below) */
+.tour__view {
+  position: absolute;
+  inset: 0;
+}
+.tour__view + .tour__view {
+  display: none;
+}
 .tour__win img {
   position: absolute;
   inset: 0;
@@ -284,13 +292,30 @@ html[data-arrived][data-device="mac"] .file__act {
     transition: opacity 360ms ease;
   }
 }
-@media (max-width: 560px) {
-  .tour__lights {
-    gap: 4px;
+/* phones: only the part the step is about, large enough to read */
+@media (max-width: 640px) {
+  .tour__win {
+    aspect-ratio: auto;
+    border-radius: var(--r-card);
   }
-  .tour__lights i {
-    width: 6px;
-    height: 6px;
+  .tour__view,
+  .tour__view + .tour__view {
+    display: block;
+    position: relative;
+    inset: auto;
+    aspect-ratio: var(--w) / var(--h);
+    overflow: hidden;
+  }
+  .tour__win img {
+    inset: auto;
+    left: var(--img-x);
+    top: var(--img-y);
+    width: var(--img-w);
+    height: auto;
+    max-width: none;
+  }
+  .tour__lights {
+    display: none;
   }
 }
 
@@ -338,7 +363,7 @@ html[data-arrived][data-device="mac"] .file__act {
   height: 6%;
   display: grid;
   place-items: center;
-  font-size: 1.97cqw; /* 13 pt */
+  font-size: max(1.97cqw, 10px); /* 13 pt, and readable on a phone */
   line-height: 1;
 }
 .inst__name--app {

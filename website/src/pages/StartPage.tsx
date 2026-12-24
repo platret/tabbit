@@ -20,7 +20,7 @@
  * ImageRenderer at 2x, light, US key names, with the states OnboardingTests.swift uses for its review renders.
  * installer.webp is scripts/dmg/background.html. None of them is a macOS dialog, and none is made up.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AppIcon } from "../components/Brand";
 import { BrewLine } from "../components/BrewLine";
 import { GetButton, GetNote } from "../components/GetTabbit";
@@ -47,13 +47,23 @@ import "./StartPage.css";
 
 /* ------------------------------------------------------------------ pictures */
 type Frame = { src: string; alt: string; label?: string };
+/** A part of the 720 by 520 pt window: left, top, width, height in points. */
+type Crop = [x: number, y: number, w: number, h: number];
+
+/** The tour's two cards side by side, one crop each. */
+const CARDS: Crop[] = [
+  [30, 168, 332, 216],
+  [358, 168, 332, 216],
+];
 
 /**
  * One window of the welcome tour. With two frames it shows the step being done: once, when the picture is reached, the
  * second state fades in over the first. The buttons underneath go back and forth by hand, and are all there is under
  * reduced motion.
+ * A phone is half as wide as the window, so nobody could read it there. Up to 640px it shows `crops` instead: the parts
+ * the step is about, at about their real size, one under the other. They are the same pictures, only cut by CSS.
  */
-function TourWindow({ frames }: { frames: Frame[] }) {
+function TourWindow({ frames, crops }: { frames: Frame[]; crops: Crop[] }) {
   const [at, setAt] = useState(0);
   const [ref, active] = useInView<HTMLDivElement>("0px", 0.6);
   const reduced = useReducedMotion();
@@ -71,18 +81,26 @@ function TourWindow({ frames }: { frames: Frame[] }) {
   return (
     <figure className="tour">
       <div className="tour__win" ref={ref}>
-        {frames.map((f, i) => (
-          <img
-            key={f.src}
-            className={i <= at ? "is-on" : undefined}
-            src={f.src}
-            alt={i === at ? f.alt : ""}
-            aria-hidden={i === at ? undefined : true}
-            width={1440}
-            height={1040}
-            loading="lazy"
-            decoding="async"
-          />
+        {crops.map(([x, y, w, h], c) => (
+          <div
+            key={x}
+            className="tour__view"
+            style={{ "--w": w, "--h": h, "--img-w": `${(720 / w) * 100}%`, "--img-x": `${(-x / w) * 100}%`, "--img-y": `${(-y / h) * 100}%` } as CSSProperties}
+          >
+            {frames.map((f, i) => (
+              <img
+                key={f.src}
+                className={i <= at ? "is-on" : undefined}
+                src={f.src}
+                alt={i === at && c === 0 ? f.alt : ""}
+                aria-hidden={i === at && c === 0 ? undefined : true}
+                width={1440}
+                height={1040}
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </div>
         ))}
         <span className="macwin__lights tour__lights" aria-hidden="true">
           <i />
@@ -256,6 +274,7 @@ export function StartPage() {
             title="Open it and say hello"
             picture={
               <TourWindow
+                crops={[[312, 92, 356, 226]]}
                 frames={[
                   { src: welcome, label: "Hello", alt: "Tabbit's welcome window. The bunny says: Hi, I'm Tabbit! I finish your sentences right where you type, in any app." },
                   { src: name, label: "Your name", alt: "The next screen asks: What should I call you? Below is a field for your first name, with Skip and Continue buttons." },
@@ -272,6 +291,7 @@ export function StartPage() {
             title="Turn on two switches"
             picture={
               <TourWindow
+                crops={CARDS}
                 frames={[
                   { src: permissions, label: "Off", alt: "The permissions screen: two cards, Accessibility and Input Monitoring, both switched off, each with an Open System Settings button." },
                   { src: permissionsBoth, label: "Both on", alt: "The same screen with both cards green and switched on. The bunny says: Both on. Thank you!" },
@@ -303,6 +323,7 @@ export function StartPage() {
             title="Give it a model"
             picture={
               <TourWindow
+                crops={[[30, 166, 336, 188]]}
                 frames={[
                   { src: brain, label: "Before", alt: "The model screen offers Gemma 4 E2B, recommended, 3.1 GB, with a Download button, and Apple Intelligence, built into macOS, with a Use button." },
                   { src: brainDownloading, label: "Downloading", alt: "The same screen while Gemma 4 E2B downloads, at 42 percent. The bunny says: Keep going, it finishes in the background." },
@@ -335,6 +356,7 @@ export function StartPage() {
             title="Choose what it may learn"
             picture={
               <TourWindow
+                crops={CARDS}
                 frames={[
                   { src: yours, alt: "The Make it yours screen: two switches, Learn names and acronyms, and Learn my phrases, both on." },
                 ]}
@@ -353,6 +375,7 @@ export function StartPage() {
             title="Press Tab"
             picture={
               <TourWindow
+                crops={[[32, 272, 504, 134]]}
                 frames={[
                   { src: practice, label: "Before Tab", alt: "The practice field reads: Thanks for the notes! I'll send the, followed by a grey suggestion: final draft by Friday. Below it: Press Tab to take one word." },
                   { src: practiceTaken, label: "After Tab", alt: "The word final is now part of the sentence. The bunny says: Nice! One word at a time. That's the whole trick." },
@@ -408,6 +431,7 @@ export function StartPage() {
             </ul>
           </div>
           <TourWindow
+            crops={[[398, 22, 300, 402]]}
             frames={[
               { src: done, alt: "The tour's end: You're all set. Tab takes the next word, backtick the rest of the line, Esc undoes, Option and backtick says the selection another way. The bunny points at its icon in the menu bar." },
             ]}
