@@ -22,7 +22,7 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 /* ------------------------------------------------------------------ 1. next word */
 const NEXT_SCRIPT: Beat[] = [
   { type: "type", text: "On it, I’ll" },
-  { type: "ghost", text: " send you my notes.", hold: 900 },
+  { type: "ghost", text: " send you my notes.", hold: 900, rest: true },
   { type: "accept", key: "tab", hold: 480 },
   { type: "accept", key: "tab", hold: 520 },
   { type: "accept", key: "tick", hold: 2200 },

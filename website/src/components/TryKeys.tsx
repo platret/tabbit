@@ -30,7 +30,7 @@ const HERO_SCRIPT: Beat[] = [
   { type: "newline" },
   { type: "newline", ms: 120 },
   { type: "type", text: "Thanks for the notes, I’ll" },
-  { type: "ghost", text: " send the draft tonight.", hold: 800 },
+  { type: "ghost", text: " send the draft tonight.", hold: 800, rest: true },
   { type: "accept", key: "tab", hold: 520 },
   { type: "accept", key: "tick", hold: 700 },
   { type: "newline" },

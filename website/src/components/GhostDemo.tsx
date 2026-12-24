@@ -4,8 +4,9 @@
  * A script of beats is compiled once into a flat list of frames (each frame is the whole visible state plus
  * how long it stays), and one setTimeout walks the list. So a character every ~45 ms re-renders this box only.
  *
- * - First paint (server render, no JS, reduced motion) shows the finished state: the rest frame just before
- *   the loop fades out. With motion allowed, the loop starts from there: fade, then type from the top.
+ * - First paint (server render, no JS, reduced motion) shows the rest frame: the suggestion marked `rest`, so a still
+ *   demo shows grey words too, or without one the finished text just before the loop fades out. With motion allowed, the
+ *   loop starts from there after REST_MS.
  * - The loop pauses off screen and while the tab is hidden.
  *
  * Reuse it anywhere:
@@ -48,7 +49,7 @@ export const Fix = ({ del, ins }: { del: string; ins: string }) => (
 /* ------------------------------------------------------------------ script → frames */
 export type Beat =
   | { type: "type"; text: string; ms?: number } // type onto the current line
-  | { type: "ghost"; text: string; hold?: number } // a grey suggestion appears after the caret
+  | { type: "ghost"; text: string; hold?: number; rest?: boolean } // a grey suggestion appears after the caret; rest: the still picture
   | { type: "accept"; key: "tab" | "tick"; hold?: number } // tab: next word (or applies a fix), tick (`): all of it
   | { type: "fix"; wrong: string; right: string; hold?: number } // the last word is a typo: show the fix (with the mark that ended it)
   | { type: "newline"; ms?: number }
@@ -69,6 +70,7 @@ export const diff = (wrong: string, right: string) => {
 function compile(script: Beat[]): { frames: Frame[]; rest: number } {
   const frames: Frame[] = [];
   let s: Omit<Frame, "ms"> = { lines: [], cur: "", ghost: "", fix: null, key: null, fading: false };
+  let rest = -1;
   const push = (patch: Partial<Omit<Frame, "ms">>, ms: number) => {
     s = { ...s, ...patch };
     frames.push({ ...s, ms });
@@ -78,6 +80,7 @@ function compile(script: Beat[]): { frames: Frame[]; rest: number } {
       for (let i = 0; i < b.text.length; i++) push({ cur: s.cur + b.text[i] }, (b.ms ?? 46) + ((i * 7) % 5) * 9);
     } else if (b.type === "ghost") {
       push({ ghost: b.text }, b.hold ?? 700);
+      if (b.rest) rest = frames.length - 1;
     } else if (b.type === "fix") {
       const at = s.cur.lastIndexOf(b.wrong);
       const head = at >= 0 ? s.cur.slice(0, at) : s.cur;
@@ -101,7 +104,8 @@ function compile(script: Beat[]): { frames: Frame[]; rest: number } {
       push({ lines: [], cur: "", ghost: "", fix: null, key: null, fading: false }, 520);
     }
   }
-  let rest = frames.length - 1;
+  if (rest >= 0) return { frames, rest };
+  rest = frames.length - 1;
   for (let i = frames.length - 1; i >= 0; i--) {
     if (!frames[i].fading && (frames[i].cur || frames[i].lines.length)) {
       rest = i;
@@ -112,6 +116,9 @@ function compile(script: Beat[]): { frames: Frame[]; rest: number } {
 }
 
 /* ------------------------------------------------------------------ playing it */
+/** How long the still picture stays before the loop begins: time to read it. */
+const REST_MS = 2200;
+
 /** Walks the script while `ref` is on screen. `stopped` holds it where it is. */
 export function useGhostLoop(script: Beat[], stopped = false) {
   const { frames, rest } = useMemo(() => compile(script), [script]);
@@ -120,6 +127,7 @@ export function useGhostLoop(script: Beat[], stopped = false) {
   const reduced = useReducedMotion();
   const iRef = useRef(i);
   iRef.current = i;
+  const begun = useRef(false);
 
   useEffect(() => {
     if (stopped) return;
@@ -128,7 +136,13 @@ export function useGhostLoop(script: Beat[], stopped = false) {
       return;
     }
     if (!active) return;
-    const id = window.setTimeout(() => setI((n) => (n + 1) % frames.length), frames[iRef.current]?.ms ?? 400);
+    const id = window.setTimeout(
+      () => {
+        begun.current = true;
+        setI((n) => (n + 1) % frames.length);
+      },
+      begun.current ? (frames[iRef.current]?.ms ?? 400) : REST_MS,
+    );
     return () => window.clearTimeout(id);
   }, [i, active, reduced, stopped, frames, rest]);
 
