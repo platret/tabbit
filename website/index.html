@@ -16,9 +16,13 @@
          eyes. data-device is "mac", "touch" (phones and tablets; an iPad says it is a Mac, but a Mac has no touch points)
          or "other" (Windows, Linux). Unknown devices and pages without JavaScript have none and keep the plain download
          link. data-arrived: the visitor comes from a download button, and /start/ says so. Neither is sent anywhere.
-         Read by src/lib/getTabbit.ts and src/components/GetTabbit.css. -->
+         Read by src/lib/getTabbit.ts and src/components/GetTabbit.css.
+         data-js: the page's own script is on its way. Gone again if that script cannot be loaded. Read by
+         src/components/Nav.css. -->
     <script>
       (function (n, d) {
+        d.js = "";
+        addEventListener("error", function (e) { if (e.target.type === "module") delete d.js; }, true);
         var ua = n.userAgent;
         var mac = /Macintosh/.test(ua);
         if (/iPhone|iPad|iPod|Android/.test(ua) || (mac && n.maxTouchPoints > 1)) d.device = "touch";
