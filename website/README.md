@@ -22,7 +22,8 @@ Where things live:
 | `src/App.tsx` | Picks the page from the URL path |
 | `src/pages/` | One component per page: `Home.tsx` (section order), the text pages on `DocPage.tsx`, and the 404 |
 | `src/sections/` | One component and one stylesheet per home section (Hero, AppWall, Features, Film, RewriteBelt, Languages, Privacy, Faq, Glance, Download, Footer) |
-| `src/components/` | Shared pieces (Shell, Nav, GhostDemo, Keycap, MacWindow, brand marks, icons) |
+| `src/components/` | Shared pieces (Shell, Nav, GhostDemo, TryKeys, Keycap, MacWindow, brand marks, icons) |
+| `src/lib/trykeys.ts` | The practice field in the hero (`TryKeys.tsx`): its prepared lines and what each key does. `tests/trykeys.test.ts` checks both |
 | `components/design/` | Three licensed third-party blocks (WetPaint footer paint, FileHatch download button, ActivityHeatmap). Not in the public repo, see below |
 | `src/styles/tokens.css` | Colours, type scale, spacing, radii, shadows, motion. Use these variables and never add a new hex in a section |
 | `src/lib/links.ts` | Every outbound URL (download, GitHub, issues and so on) |
@@ -156,6 +157,8 @@ Then go to **Settings → Pages**, set the source to **GitHub Actions**, and add
 ## Checks before shipping
 
 - `npm run build` passes with no type errors.
+- `node --test tests/trykeys.test.ts` passes (Node 22.18 or later): the hero's keys work as in the app, and every
+  suggestion prepared for it is one the app could show.
 - The page has no sideways scroll from 320px to 1440px wide.
 - With reduced motion turned on, nothing animates and every section still shows its finished state.
 - Every download link points at `https://github.com/platret/tabbit/releases/latest/download/Tabbit.dmg` and opens in place (no new tab).
