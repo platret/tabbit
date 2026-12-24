@@ -45,7 +45,7 @@ export const GLANCE: Fact[] = [
     term: "Also",
     text: "Learns your words and phrases. Offers your email, phone, address and work details when a form asks for them (About me). Text shortcuts. A writing style per app. An off switch per app or website. Statistics with time saved. Actions for Shortcuts, Spotlight and Siri.",
   },
-  { term: "Install", text: `Signed and notarised DMG (${APP_SIZE}), or Homebrew. On first launch you pick a model to download: ${MODEL_SIZE.size} for the recommended one, ${SMALLEST_MODEL.size} for the smallest. Updates itself.` },
+  { term: "Install", text: `Signed and notarised DMG (${APP_SIZE}), or Homebrew. On first launch it offers to download the recommended model, ${MODEL_SIZE.size}; the smallest in its settings is ${SMALLEST_MODEL.size}. Updates itself.` },
   { term: "Latest version", text: VERSION },
   { term: "Made by", text: "Alex Platret, an independent developer. The code is on GitHub." },
 ];
