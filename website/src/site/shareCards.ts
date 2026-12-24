@@ -23,8 +23,14 @@ export const HOME_CARD: ShareCard = {
   alt: "Tabbit: autocomplete for your whole Mac. A text field with grey suggested text after the cursor.",
 };
 
-const CARDS: Partial<Record<PageId, ShareCard>> = {
+const CARDS: Partial<Record<PageId | "start", ShareCard>> = {
   home: HOME_CARD,
+  start: {
+    image: "/og/start.png",
+    title: ["From download to", "your first Tab."],
+    show: { names: ["Download", "Two permissions", "Pick a model", "Press Tab"] },
+    alt: "Tabbit: from download to your first Tab. Download it, turn on two permissions, pick a model, press Tab.",
+  },
   privacy: {
     image: "/og/privacy.png",
     title: ["What Tabbit reads,", "keeps and sends."],
