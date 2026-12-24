@@ -77,7 +77,7 @@
 
 /* the text field */
 .gd-field {
-  --lines: 5;
+  --lines: 4; /* the hero script fills four */
   min-height: calc(var(--lines) * 1.6em);
   font-family: var(--font-mac);
   font-size: clamp(16px, 1.45vw, 19px);
@@ -223,7 +223,7 @@
     padding: 14px 16px 18px;
   }
   .gd-field {
-    --lines: 8;
+    --lines: 6;
     font-size: 16px;
   }
   .gd-keys {
