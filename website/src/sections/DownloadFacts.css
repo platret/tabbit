@@ -1,0 +1,61 @@
+/* What the download brings: three facts between hairlines, side by side from 720px, rows on phones. */
+.dlfacts {
+  display: grid;
+  width: 100%;
+  max-width: 940px;
+  margin-top: var(--s-6);
+  border-block: 1px solid var(--line-strong);
+  text-align: left;
+}
+.dlfacts__item {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  column-gap: var(--s-4);
+  padding: var(--s-4) 0;
+}
+.dlfacts__item + .dlfacts__item {
+  border-top: 1px solid var(--line);
+}
+.dlfacts dt {
+  padding-top: 6px;
+}
+.dlfacts dd b {
+  display: block;
+  font-size: var(--fs-h4);
+  line-height: 1.3;
+  letter-spacing: var(--track-h3);
+  font-weight: 600;
+}
+.dlfacts dd span {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.dlfacts a {
+  color: var(--orange-ink);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.dlfacts a:hover {
+  color: var(--ink);
+}
+@media (min-width: 720px) {
+  .dlfacts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dlfacts__item {
+    display: block;
+    padding: var(--s-5) var(--s-5) var(--s-5) 0;
+  }
+  .dlfacts__item + .dlfacts__item {
+    padding-left: var(--s-5);
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .dlfacts dt {
+    padding-top: 0;
+    margin-bottom: var(--s-2);
+  }
+}
