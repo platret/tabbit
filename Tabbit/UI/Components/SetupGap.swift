@@ -34,7 +34,7 @@ enum SetupGap: Equatable {
             case .downloading(let progress): gaps.append(.downloading(progress: progress))
             case .failed(let message): gaps.append(.modelFailed(message))
             }
-        case .mlx, .ollama, .lmStudio: break
+        default: break
         }
         return gaps
     }
