@@ -684,6 +684,10 @@ struct BrainContent: View {
                 Text(DownloadEstimate.text(progress: progress, totalBytes: model.sizeBytes,
                                            secondsLeft: estimates[model.id]?.update(progress)))
                     .monospacedDigit()
+            } else if case .failed(let message) = state {
+                Text(message)
+                    .foregroundStyle(OnboardingPalette.orangeText)
+                    .help(message)
             } else {
                 Text(recommended ? model.detail : "\(ModelCatalog.formattedSize(model.sizeBytes)) · a bit better, a bit slower")
             }
@@ -766,11 +770,17 @@ private struct DownloadButtonLook: ViewModifier {
 
 // MARK: - Done
 
-/// The bunny looks up at its home in the menu bar; on the left, the four keys worth remembering.
+/// The bunny looks up at its home in the menu bar; on the left, the four keys worth remembering, or what is
+/// still missing before Tabbit can suggest anything.
 struct DoneContent: View {
     var keys: PlaygroundKeys
     /// The user's first name; empty keeps the plain title.
     var firstName: String = ""
+    var gaps: [SetupGap] = []
+    /// Goes back to the step that fixes a gap.
+    var onFix: (OnboardingStep) -> Void = { _ in }
+
+    private var missing: [SetupGap] { gaps.filter(\.needsAction) }
 
     /// The keycaps sit in a fixed column on the title's left edge, so the descriptions line up too.
     private static let keyColumn: CGFloat = 88
@@ -779,36 +789,110 @@ struct DoneContent: View {
         ZStack(alignment: .topLeading) {
             StageColumn(top: 84, leading: 48, width: 340) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(firstName.isEmpty ? "You’re all set." : "You’re all set, \(firstName).")
+                    Text(title)
                         .font(.system(size: 36, weight: .bold, design: .rounded))
                         .lineLimit(2)
                         .minimumScaleFactor(0.75)
                         .fixedSize(horizontal: false, vertical: true)
                         .onboardingEntrance(0)
-                    Text(keys.rewrite == nil ? "Three keys. That’s all of it." : "Four keys. That’s all of it.")
+                    Text(!missing.isEmpty ? "\(Brand.name) can’t suggest anything without this."
+                         : keys.rewrite == nil ? "Three keys. That’s all of it." : "Four keys. That’s all of it.")
                         .font(.system(size: 15))
                         .foregroundStyle(.secondary)
                         .padding(.top, 6)
                         .onboardingEntrance(1)
-                    VStack(alignment: .leading, spacing: 14) {
-                        row(keys.acceptWord, "Take the next word")
-                            .onboardingEntrance(2)
-                        row(keys.acceptAll, "Take the rest of the line")
-                            .onboardingEntrance(3)
-                        row(keys.undo, "Undo, right after a take")
-                            .onboardingEntrance(4)
-                        if let rewrite = keys.rewrite {
-                            row(rewrite, "Say the selection another way")
-                                .onboardingEntrance(5)
-                        }
-                    }
-                    .padding(.top, 30)
+                    if missing.isEmpty { keyList } else { gapList }
                 }
             }
             MiniMenuBar()
                 .onboardingEntrance(1)
                 .offset(x: 416, y: 32)
         }
+        .refreshesPermissions()
+    }
+
+    private var title: String {
+        let start = missing.isEmpty ? "You’re all set" : "Almost there"
+        return firstName.isEmpty ? "\(start)." : "\(start), \(firstName)."
+    }
+
+    private var keyList: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 14) {
+                row(keys.acceptWord, "Take the next word")
+                    .onboardingEntrance(2)
+                row(keys.acceptAll, "Take the rest of the line")
+                    .onboardingEntrance(3)
+                row(keys.undo, "Undo, right after a take")
+                    .onboardingEntrance(4)
+                if let rewrite = keys.rewrite {
+                    row(rewrite, "Say the selection another way")
+                        .onboardingEntrance(5)
+                }
+            }
+            if let download = gaps.first(where: { !$0.needsAction }) {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Image(systemName: "arrow.down.circle")
+                    Text("\(download.title). \(download.detail)")
+                        .monospacedDigit()
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .onboardingEntrance(5)
+            }
+        }
+        .padding(.top, 30)
+    }
+
+    /// One row per step to go back to; only the first has the orange button.
+    private var gapList: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach([OnboardingStep.permissions, .model].filter { step in missing.contains { $0.step == step } },
+                    id: \.self) { step in
+                gapRow(step, isFirst: missing.first?.step == step)
+                    .onboardingEntrance(step == .permissions ? 2 : 3)
+            }
+        }
+        .padding(.top, 26)
+    }
+
+    @ViewBuilder
+    private func gapRow(_ step: OnboardingStep, isFirst: Bool) -> some View {
+        let here = missing.filter { $0.step == step }
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(here.count > 1 ? "Two permissions are off" : here[0].title)
+                    .font(.system(size: 14, weight: .semibold))
+                Text(here.count > 1 ? "\(Brand.name) can’t see where or when you type." : here[0].detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 4)
+            let label = switch here[0] {
+            case .accessibility, .inputMonitoring: "Turn on"
+            case .restart: "Restart"
+            case .modelFailed: "Fix it"
+            case .model, .appleIntelligence, .downloading: "Choose"
+            }
+            if isFirst {
+                Button(label) { onFix(step) }.buttonStyle(OnboardingPrimaryButtonStyle())
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                Button(label) { onFix(step) }.buttonStyle(.soft)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(OnboardingPalette.sheet)
+                .shadow(color: OnboardingPalette.shadow.opacity(0.6), radius: 10, x: 0, y: 4)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(OnboardingPalette.sheetStroke)
+        }
+        .accessibilityElement(children: .contain)
     }
 
     private func row(_ combo: KeyCombo, _ text: String) -> some View {
