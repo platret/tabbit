@@ -698,7 +698,7 @@ struct BrainContent: View {
                     store.download(model.id)
                     store.select(model.id)
                 }
-                .modifier(DownloadButtonLook(prominent: recommended))
+                .modifier(DownloadButtonLook(prominent: recommended && !hasBrain))
             case .downloading(let progress):
                 HStack(spacing: 12) {
                     OnboardingProgressBar(value: progress)
@@ -714,6 +714,13 @@ struct BrainContent: View {
                 }
             }
         }
+    }
+
+    /// A brain is ready or on its way, so Continue is the main button and Download steps back.
+    private var hasBrain: Bool {
+        if stateOverride == nil && preferences.provider == .apple { return appleStatus.isAvailable }
+        let state = stateOverride ?? store.state(for: store.selectedID)
+        return state == .installed || isDownloading(state)
     }
 
     private func isDownloading(_ state: ModelInstallState) -> Bool {
