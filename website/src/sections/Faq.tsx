@@ -96,7 +96,7 @@ const QUESTIONS: QA[] = [
     a: (
       <p>
         Nearly any place you type: Mail, Messages, Slack, Notes, Teams, Outlook, your browser, chat apps and the rest. Terminals are off
-        by default, and you can add your own exceptions.
+        by default, and you can add your own exceptions. More on the <a href="/apps/">apps page</a>.
       </p>
     ),
   },

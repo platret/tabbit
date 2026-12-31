@@ -26,6 +26,7 @@ const COLUMNS = [
       { label: "Languages", href: "/#languages" },
       { label: "Getting started", href: "/start/" },
       { label: "Privacy in detail", href: "/privacy/" },
+      { label: "Apps", href: "/apps/" },
       { label: "Models", href: "/models/" },
       { label: "Keys and shortcuts", href: "/shortcuts/" },
       { label: "Questions", href: "/#faq" },
@@ -118,7 +119,7 @@ export function Footer() {
 
               <div className="footer__legal">
                 <span>
-                  © 2026 Tabbit · MIT license · <a href="/changelog/">Version {VERSION}</a>
+                  © Tabbit · MIT license · <a href="/changelog/">Version {VERSION}</a>
                 </span>
                 <span>
                   <a href={AUTHOR_URL} {...NEW_TAB}>Made by Alex</a> · <a href={X_URL} {...NEW_TAB}>@alexplatret on X</a>
