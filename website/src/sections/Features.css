@@ -250,7 +250,7 @@
 }
 .fx-chat__who span {
   margin-left: 4px;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: 12px;
 }
 .fx-chat__compose {
