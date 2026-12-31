@@ -59,8 +59,8 @@ export function ShortcutsPage() {
             "Takes the next word, when the suggestion is at the end of a line. Handy where Tab moves to the next field.",
           ],
           [
-            <Keys key="k" caps={["⌃", "1"]} name="Control + 1 to 5" />,
-            "Takes the word with that number. The list shows the likeliest next words when you pause, with the models Tabbit downloads, and synonyms when you select a word. You can switch both off in Settings → Keyboard.",
+            <Keys key="k" caps={["1"]} name="1 to 5, while a list shows" />,
+            "Takes the word with that number. Control with the number works too. The list shows up to five next words after about a second without typing, with the models Tabbit downloads, or up to five synonyms when you select a word. You can switch both off in Settings → Keyboard.",
           ],
           [<Keys key="k" caps={["⌥", "`"]} name="Option + backtick" />, "Rewrites the selected text in another tone, or translates it."],
           [
@@ -69,11 +69,16 @@ export function ShortcutsPage() {
           ],
         ]}
       />
+      <p>
+        A number that is not in the list types as always, and so do all numbers when no list shows. Where a number is likely to come next, as in
+        &ldquo;the train leaves at&rdquo;, Tabbit shows no list of next words.
+      </p>
+      <p>Taking a screenshot with the macOS shortcuts leaves the suggestion and the lists on screen, so you can show them to someone.</p>
       <p>In Settings → Keyboard you can also add keys that turn suggestions on and off, everywhere or only in the current app.</p>
 
       <h2>Synonyms for a word</h2>
       <p>
-        Select a word you wrote, and up to five others that fit show under it. Control + 1 to 5 swaps it, and Esc right after brings it back. The model on
+        Select a word you wrote, and up to five others that fit show under it. Press the number of one to swap it, and Esc right after brings it back. The model on
         your Mac finds them. It is good at this in English, and less sure in German with the Base models.
       </p>
 
