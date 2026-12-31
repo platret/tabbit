@@ -42,6 +42,16 @@ const QUESTIONS: QA[] = [
     ),
   },
   {
+    q: "Will it slow down my Mac?",
+    a: (
+      <p>
+        It only works while you type. The recommended model needs about as much memory as its {MODEL_SIZE.size} download, and Tabbit frees it when you
+        haven&rsquo;t typed for half an hour. Rewriting loads a second model for a few minutes. If memory is tight, pick {SMALLEST_MODEL.name} or Apple
+        Intelligence.
+      </p>
+    ),
+  },
+  {
     q: "Which AI model does it use?",
     a: (
       <>
@@ -173,10 +183,15 @@ const QUESTIONS: QA[] = [
   {
     q: "How do I uninstall it?",
     a: (
-      <p>
-        Delete any models you downloaded in Tabbit&rsquo;s settings, quit it from the menu bar, then drag Tabbit from Applications to the Trash.
-        That&rsquo;s it.
-      </p>
+      <>
+        <p>
+          Delete any models you downloaded in Tabbit&rsquo;s settings, quit it from the menu bar, then drag Tabbit from Applications to the Trash.
+        </p>
+        <p>
+          Your settings and learned words stay on your Mac in case you come back. You can clear the words in Settings → General first. If you installed
+          Tabbit with Homebrew, <code>brew uninstall --zap tabbit</code> removes everything: the app, settings, words and models.
+        </p>
+      </>
     ),
   },
   {
