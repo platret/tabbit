@@ -8,9 +8,11 @@ struct MenuBarMenu: View {
     private let updater = Updater.shared
 
     var body: some View {
+        let gap = SetupGap.current().first
         let status = ActivityStatus.make(suggestionsEnabled: preferences.suggestionsEnabled,
                                          pausedUntil: preferences.pausedUntil,
                                          wordsToday: stats.wordsAcceptedToday,
+                                         gap: gap,
                                          now: context.now)
 
         Label {
@@ -20,13 +22,23 @@ struct MenuBarMenu: View {
         }
         .onAppear(perform: context.refresh)
 
-        Text(status.state == .paused ? status.summary : ActivityStatus.wordsTodayText(stats.wordsAcceptedToday))
+        switch status.state {
+        case .paused, .notReady: Text(status.summary)
+        case .on, .off: Text(ActivityStatus.wordsTodayText(stats.wordsAcceptedToday))
+        }
+        if status.state == .notReady, let gap, let action = gap.actionTitle {
+            if preferences.hasCompletedOnboarding {
+                Button(action) { gap.fix() }
+            } else {
+                Button("Finish setting up…") { OnboardingWindowController.shared.focusOrShow() }
+            }
+        }
         // Ollama or LM Studio can't be reached: say so here, where people look when suggestions stop.
         if preferences.isActive, let problem = InferenceService.shared.serverProblem {
             Text(problem)
         }
         // Why the bunny in the menu bar has its ears down.
-        if preferences.isActive, let note = InferenceService.shared.sleepNote {
+        if preferences.isActive, gap == nil, let note = InferenceService.shared.sleepNote {
             Text(note)
         }
 

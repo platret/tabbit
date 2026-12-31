@@ -87,9 +87,10 @@ private struct SidebarHeader: View {
                     let status = ActivityStatus.make(suggestionsEnabled: preferences.suggestionsEnabled,
                                                      pausedUntil: preferences.pausedUntil,
                                                      wordsToday: stats.wordsAcceptedToday,
+                                                     gap: SetupGap.current().first,
                                                      now: context.date)
                     HStack(spacing: 5) {
-                        StatusDot(color: status.state == .on ? Theme.positive : Color.secondary.opacity(0.6))
+                        StatusDot(color: dotColor(for: status.state))
                         Text(status.summary)
                             .lineLimit(1)
                     }
@@ -100,6 +101,15 @@ private struct SidebarHeader: View {
         }
         .padding(.horizontal, 6)
         .accessibilityElement(children: .combine)
+        .refreshesPermissions()
+    }
+
+    private func dotColor(for state: ActivityStatus.State) -> Color {
+        switch state {
+        case .on: return Theme.positive
+        case .notReady: return Theme.highlight
+        case .paused, .off: return Color.secondary.opacity(0.6)
+        }
     }
 }
 
