@@ -44,10 +44,28 @@ final class ModelDownloader: NSObject, URLSessionDownloadDelegate, @unchecked Se
 
     /// Starts (or, with `resumeData`, continues) a download. Returns the task so it can be cancelled.
     func start(_ request: Request, resumeData: Data?) -> URLSessionDownloadTask {
-        let task = resumeData.map { session.downloadTask(withResumeData: $0) } ?? session.downloadTask(with: request.source)
+        let task = resumeData.map { session.downloadTask(withResumeData: Self.fromPermanentAddress($0)) }
+            ?? session.downloadTask(with: request.source)
         jobs.withLock { $0[task.taskIdentifier] = Job(request: request) }
         task.resume()
         return task
+    }
+
+    /// Hugging Face answers with a signed address that expires, and URLSession goes on from that one: a day later it gets
+    /// "403". This points the resume data back at the address the download started from, which hands out a fresh one.
+    /// The format is URLSession's own, so anything unexpected in it leaves the data as it is.
+    static func fromPermanentAddress(_ resumeData: Data) -> Data {
+        let root = "NSKeyedArchiveRootObjectKey"
+        let classes = [NSDictionary.self, NSString.self, NSData.self, NSNumber.self, NSDate.self, NSURL.self, HTTPURLResponse.self]
+        guard let unarchiver = try? NSKeyedUnarchiver(forReadingFrom: resumeData),
+              let info = unarchiver.decodeObject(of: classes, forKey: root) as? NSDictionary,
+              let original = info["NSURLSessionResumeOriginalRequest"],
+              let changed = info.mutableCopy() as? NSMutableDictionary else { return resumeData }
+        changed["NSURLSessionResumeCurrentRequest"] = original
+        let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+        archiver.encode(changed, forKey: root)
+        archiver.finishEncoding()
+        return archiver.error == nil ? archiver.encodedData : resumeData
     }
 
     /// Stops a download and hands back the data needed to resume it later.
@@ -56,6 +74,20 @@ final class ModelDownloader: NSObject, URLSessionDownloadDelegate, @unchecked Se
         return await withCheckedContinuation { continuation in
             task.cancel { continuation.resume(returning: $0) }
         }
+    }
+
+    /// The same for a quitting app, which has no time to come back to: waits, two seconds at most.
+    func cancelAndWait(_ task: URLSessionDownloadTask) -> Data? {
+        jobs.withLock { $0[task.taskIdentifier]?.isCancelled = true }
+        let answer = OSAllocatedUnfairLock<Data?>(initialState: nil)
+        let done = DispatchSemaphore(value: 0)
+        // Called on the session's own queue, never on the waiting main thread.
+        task.cancel { data in
+            answer.withLock { $0 = data }
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 2)
+        return answer.withLock { $0 }
     }
 
     // MARK: - URLSessionDownloadDelegate

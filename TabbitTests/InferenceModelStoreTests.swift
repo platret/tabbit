@@ -1,3 +1,5 @@
+import Network
+import os
 import XCTest
 @testable import Tabbit
 
@@ -240,5 +242,128 @@ final class InferenceModelStoreTests: XCTestCase {
         XCTAssertEqual(events.last, .finished)
         XCTAssertTrue(events.dropLast().allSatisfy { if case .progress = $0 { return true } else { return false } })
         XCTAssertEqual(try Data(contentsOf: destination).count, 256 * 1024)
+    }
+
+    // MARK: Downloads and quitting
+
+    func testPendingDownloadsSurviveARelaunch() {
+        let pending = PendingDownloads(modelsFolder: folder)
+        let entry = PendingDownloads.Entry(modelID: "gemma-3-1b", selectsWhenDownloaded: true, resumeData: Data([1, 2]))
+        pending.save(entry)
+        XCTAssertEqual(PendingDownloads(modelsFolder: folder).all(), [entry])
+        pending.remove("gemma-3-1b")
+        XCTAssertEqual(pending.all(), [])
+    }
+
+    func testAPendingDownloadThatIsAlreadyThereIsForgotten() throws {
+        let pending = PendingDownloads(modelsFolder: folder)
+        pending.save(.init(modelID: "gemma-3-1b", selectsWhenDownloaded: false, resumeData: nil))
+        pending.save(.init(modelID: "no-longer-in-the-catalog", selectsWhenDownloaded: false, resumeData: nil))
+        try touch("gemma-3-1b-it-Q4_K_M.gguf")
+        let store = makeStore()
+        store.refresh()
+        store.continueInterruptedDownloads()
+        XCTAssertEqual(store.state(for: "gemma-3-1b"), .installed)
+        XCTAssertEqual(pending.all(), [], "nothing left to download")
+    }
+
+    func testThePendingFolderIsNotAModel() {
+        PendingDownloads(modelsFolder: folder).save(.init(modelID: "gemma-3-1b", selectsWhenDownloaded: false, resumeData: nil))
+        let store = makeStore()
+        store.refresh()
+        XCTAssertFalse(store.catalog.contains { $0.vendor == .custom })
+    }
+
+    /// The part a quit relies on: stopped in one downloader, finished by another one from what the first handed over.
+    func testAStoppedDownloadGoesOnInAnotherDownloader() async throws {
+        let server = try SlowFileServer(size: 6_000_000)
+        defer { server.stop() }
+        let request = ModelDownloader.Request(modelID: "m", source: server.url,
+                                              destination: folder.appendingPathComponent("m.gguf"), expectedBytes: 6_000_000)
+        let started = expectation(description: "part of it arrived")
+        started.assertForOverFulfill = false
+        let first = ModelDownloader { _, event in
+            if case .progress(let progress) = event, progress > 0.2 { started.fulfill() }
+        }
+        let task = first.start(request, resumeData: nil)
+        await fulfillment(of: [started], timeout: 10)
+        let data = try XCTUnwrap(first.cancelAndWait(task))
+
+        let finished = expectation(description: "finished")
+        let second = ModelDownloader { _, event in if event == .finished { finished.fulfill() } }
+        _ = second.start(request, resumeData: data)
+        await fulfillment(of: [finished], timeout: 10)
+        XCTAssertEqual(try Data(contentsOf: request.destination), server.content)
+        XCTAssertTrue(server.rangeRequests.contains { $0 > 1_000_000 }, "went on, did not start over")
+    }
+
+    func testResumeDataOfAnUnknownShapeIsLeftAlone() {
+        let data = Data("not URLSession's".utf8)
+        XCTAssertEqual(ModelDownloader.fromPermanentAddress(data), data)
+    }
+}
+
+/// Serves one file over HTTP on this Mac, a piece at a time and with ranges, as Hugging Face does: its address leads to
+/// a signed one that stops working (here after one use).
+private final class SlowFileServer: @unchecked Sendable {
+    let content: Data
+    private(set) var url: URL
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "SlowFileServer")
+    private let ranges = OSAllocatedUnfairLock<[Int]>(initialState: [])
+    /// Signed addresses handed out and not used yet. Only touched on `queue`.
+    private var signed: Set<String> = []
+    var rangeRequests: [Int] { ranges.withLock { $0 } }
+
+    init(size: Int) throws {
+        content = Data((0..<size).map { UInt8(truncatingIfNeeded: $0 / 251) })
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        listener = try NWListener(using: parameters)
+        url = URL(fileURLWithPath: "/")
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        listener.newConnectionHandler = { [weak self] in self?.answer($0) }
+        listener.start(queue: queue)
+        guard ready.wait(timeout: .now() + 5) == .success, let port = listener.port else { throw URLError(.cannotConnectToHost) }
+        url = URL(string: "http://127.0.0.1:\(port.rawValue)/m.gguf")!
+    }
+
+    func stop() { listener.cancel() }
+
+    private func answer(_ connection: NWConnection) {
+        connection.start(queue: queue)
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [self] data, _, _, _ in
+            let head = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let path = head.split(separator: " ").dropFirst().first.map(String.init) ?? ""
+            guard signed.remove(path) != nil else {
+                var refusal = "HTTP/1.1 403 Forbidden\r\n"
+                if path == "/m.gguf" {
+                    let address = "/signed-\(UUID().uuidString)"
+                    signed.insert(address)
+                    refusal = "HTTP/1.1 302 Found\r\nLocation: \(address)\r\n"
+                }
+                connection.send(content: Data((refusal + "Content-Length: 0\r\nConnection: close\r\n\r\n").utf8),
+                                isComplete: true, completion: .idempotent)
+                return
+            }
+            let start = head.range(of: "bytes=[0-9]+", options: .regularExpression).flatMap { Int(head[$0].dropFirst(6)) }
+            if let start { ranges.withLock { $0.append(start) } }
+            var reply = start == nil ? "HTTP/1.1 200 OK\r\n" : "HTTP/1.1 206 Partial Content\r\n"
+            if let start { reply += "Content-Range: bytes \(start)-\(content.count - 1)/\(content.count)\r\n" }
+            reply += "Content-Length: \(content.count - (start ?? 0))\r\nAccept-Ranges: bytes\r\nETag: \"m\"\r\nConnection: close\r\n\r\n"
+            connection.send(content: Data(reply.utf8), completion: .contentProcessed { [self] _ in
+                send(from: start ?? 0, on: connection)
+            })
+        }
+    }
+
+    private func send(from offset: Int, on connection: NWConnection) {
+        guard offset < content.count else { return connection.send(content: nil, isComplete: true, completion: .idempotent) }
+        let end = min(offset + 200_000, content.count)
+        connection.send(content: content[offset..<end], completion: .contentProcessed { [self] error in
+            guard error == nil else { return }
+            queue.asyncAfter(deadline: .now() + 0.02) { [self] in send(from: end, on: connection) }
+        })
     }
 }

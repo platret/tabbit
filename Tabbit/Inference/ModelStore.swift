@@ -49,6 +49,8 @@ final class ModelStore {
     }
     @ObservationIgnored private var tasks: [String: URLSessionDownloadTask] = [:]
     @ObservationIgnored private var resumeData: [String: Data] = [:]
+    /// What to go on with after a quit.
+    @ObservationIgnored private let pending: PendingDownloads
     @ObservationIgnored private let logger = Logger(subsystem: "app.tabbit.Tabbit", category: "Inference")
 
     /// Selected once its download is done, so the model in use keeps suggesting until then.
@@ -67,6 +69,7 @@ final class ModelStore {
     ) {
         self.preferences = preferences ?? .shared
         folder = modelsFolder
+        pending = PendingDownloads(modelsFolder: modelsFolder)
         self.onSelectionChange = onSelectionChange ?? {
             Task { await InferenceService.shared.reload() }
         }
@@ -109,6 +112,7 @@ final class ModelStore {
         )
         states[id] = .downloading(progress: 0)
         tasks[id] = downloader.start(request, resumeData: resumeData.removeValue(forKey: id))
+        remember(id, resumeData: nil)
         logger.info("Downloading \(id, privacy: .public)")
     }
 
@@ -124,11 +128,38 @@ final class ModelStore {
         guard let task = tasks.removeValue(forKey: id) else { return }
         if selectsWhenDownloaded == id { selectsWhenDownloaded = nil }
         states[id] = .notInstalled
+        pending.remove(id)
         Task {
             if let data = await downloader.cancel(task) {
                 resumeData[id] = data
             }
         }
+    }
+
+    /// Quitting: stops every download and writes down where each one was, for `continueInterruptedDownloads`. Waits for
+    /// URLSession, which answers within milliseconds.
+    func suspendDownloads() {
+        for (id, task) in tasks {
+            remember(id, resumeData: downloader.cancelAndWait(task))
+        }
+        tasks.removeAll()
+    }
+
+    /// Launching: goes on with the downloads a quit or a crash interrupted. Cancelled ones stay cancelled.
+    func continueInterruptedDownloads() {
+        for entry in pending.all() where tasks[entry.modelID] == nil {
+            guard self.entry(for: entry.modelID)?.downloadURL != nil, state(for: entry.modelID) != .installed else {
+                pending.remove(entry.modelID)
+                continue
+            }
+            if entry.selectsWhenDownloaded { selectsWhenDownloaded = entry.modelID }
+            resumeData[entry.modelID] = entry.resumeData
+            download(entry.modelID)
+        }
+    }
+
+    private func remember(_ id: String, resumeData: Data?) {
+        pending.save(.init(modelID: id, selectsWhenDownloaded: selectsWhenDownloaded == id, resumeData: resumeData))
     }
 
     private func handle(_ event: ModelDownloader.Event, for id: String) {
@@ -138,6 +169,7 @@ final class ModelStore {
             states[id] = .downloading(progress: progress)
         case .finished:
             tasks[id] = nil
+            pending.remove(id)
             states[id] = .installed
             logger.info("Downloaded \(id, privacy: .public)")
             if id == selectsWhenDownloaded {
@@ -147,7 +179,13 @@ final class ModelStore {
             }
         case .failed(let message, let data):
             tasks[id] = nil
-            if let data { resumeData[id] = data }
+            // With nothing to go on from, a relaunch would start the same failing download again.
+            if let data {
+                resumeData[id] = data
+                remember(id, resumeData: data)
+            } else {
+                pending.remove(id)
+            }
             states[id] = .failed(message)
         }
     }
@@ -199,6 +237,7 @@ final class ModelStore {
     func delete(_ id: String) {
         cancelDownload(id)
         resumeData[id] = nil
+        pending.remove(id)
         if let url = fileURL(for: id) {
             do {
                 try FileManager.default.removeItem(at: url)

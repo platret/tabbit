@@ -76,6 +76,7 @@ final class AppServices {
     func start() {
         permissions.refresh()
         models.refresh()
+        models.continueInterruptedDownloads()
         Task { await inference.reload() }
 
         engine.onAccepted = { MascotClap.shared.clap() }
@@ -139,6 +140,7 @@ final class AppServices {
         if let mouseUpMonitor { NSEvent.removeMonitor(mouseUpMonitor) }
         observers.forEach(NotificationCenter.default.removeObserver)
         stats.flush()
+        models.suspendDownloads()
         // Required: llama.cpp's Metal backend aborts at exit if a model is still loaded.
         inference.unload()
         RewriteModel.shared.unload()
