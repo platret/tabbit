@@ -16,9 +16,10 @@
  *   No grey words  ModelsPage.swift, PermissionsPage.swift, Preferences.defaultBlockedApps, README "Privacy" (reports),
  *                  AboutPage.swift (Show Welcome Tour)
  *
- * The pictures in src/assets/tour/ are the welcome tour of Tabbit 0.4.2 drawn by its own code: OnboardingView through
- * ImageRenderer at 2x, light, US key names, with the states OnboardingTests.swift uses for its review renders.
- * The permissions, brain and yours pictures are from 0.8.0, on macOS 27.3; brain as a Mac with 16 GB of memory shows it.
+ * The pictures in src/assets/tour/ are the welcome tour drawn by its own code: OnboardingView through ImageRenderer at
+ * 2x, light, US key names, with the states OnboardingTests.swift uses for its review renders. All match 0.8.0 (compared
+ * pixel by pixel on 2027-01-01, except the two of the model step, which are 0.8.0's own, as a Mac with 16 GB shows it).
+ * The permissions ones are from macOS 27.3.
  * installer.webp is scripts/dmg/background.html. None of them is a macOS dialog, and none is made up.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -238,7 +239,7 @@ const TROUBLE: [string, ReactNode][] = [
     "The app does not share its text",
     <>
       Choose &ldquo;Not working here?&rdquo; in the bunny&rsquo;s menu. It writes a report with versions, the app&rsquo;s name and a few checks, never
-      your text. You copy it or open it as a GitHub issue; Tabbit sends nothing.
+      your text. You copy it or open it as a GitHub issue; Tabbit sends nothing. More on <a href="/apps/#not-working">apps</a>.
     </>,
   ],
 ];
@@ -462,7 +463,7 @@ export function StartPage() {
             ))}
           </dl>
           <p className="trouble__end">
-            To see the tour again, open Settings → About and press Show Welcome Tour. The pictures on this page are that tour, from version 0.4.2.
+            To see the tour again, open Settings → About and press Show Welcome Tour. The pictures on this page are that tour.
           </p>
         </div>
       </section>

@@ -9,7 +9,7 @@ import { shareCardFor } from "./shareCards";
 import { homeStructuredData } from "./structuredData";
 import { FEED_TITLE, VERSION } from "./facts";
 
-export type PageId = "home" | "start" | "privacy" | "models" | "shortcuts" | "changelog" | "notfound";
+export type PageId = "home" | "start" | "privacy" | "apps" | "models" | "shortcuts" | "changelog" | "notfound";
 
 export type Page = {
   id: PageId;
@@ -63,6 +63,14 @@ export const PAGES: Page[] = [
     title: "Tabbit privacy: what it reads, keeps and sends",
     description: "Tabbit's AI runs on your Mac. What it reads while you type, what it keeps on your Mac, and the only two reasons it goes online.",
     sources: ["website/src/pages/PrivacyPage.tsx", THIS_FILE],
+  },
+  {
+    id: "apps",
+    path: "/apps/",
+    title: "Which Mac apps Tabbit works in, and what to expect",
+    description:
+      "How Tabbit's autocomplete behaves in Mac apps, Slack, Teams, VS Code, browsers and terminals, and what to do when no suggestion shows up.",
+    sources: ["website/src/pages/AppsPage.tsx", THIS_FILE],
   },
   {
     id: "models",

@@ -246,7 +246,27 @@ final class OnboardingMotionRenderTests: XCTestCase {
             }),
             ("4b-make-it-yours", { at(.personalize, name: "Alex") }),
             ("5-practice", { at(.tryIt) }),
+            ("4-brain-failed", {
+                let model = at(.model)
+                model.modelStateOverride = .failed("Not enough free disk space. Gemma 3 4B needs about 3.1 GB.")
+                return model
+            }),
             ("6-done", { at(.done, name: "Alex") }),
+            ("6-done-downloading", {
+                let model = at(.done, name: "Alex")
+                model.gapsOverride = [.downloading(progress: 0.42)]
+                return model
+            }),
+            ("6-done-all-missing", {
+                let model = at(.done, name: "Alex")
+                model.gapsOverride = [.accessibility, .inputMonitoring, .model]
+                return model
+            }),
+            ("6-done-model-failed", {
+                let model = at(.done, name: "Bartholomew")
+                model.gapsOverride = [.modelFailed("Not enough free disk space. Gemma 3 4B needs about 3.1 GB.")]
+                return model
+            }),
             // The dots after going back: every step up to Practice is reachable, Ready is not yet.
             ("3-permissions-after-going-back", {
                 let model = at(.welcome)
