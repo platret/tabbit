@@ -1,0 +1,114 @@
+{
+ "version": 1,
+ "cases": [],
+ "replays": [
+  {
+   "id": "c-en-printer",
+   "lang": "en",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": null,
+   "text": "Hi Jonas,\n\nthe printer on the second floor works again. The paper tray was broken and the technician replaced it this morning.\n\nBest,\nAlex",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Jonas Widmer <jonas@example.com> wrote:\n> Hi Alex,\n> \n> do you know if somebody has looked at the printer on the second floor yet? It says the paper tray is open, but it is closed.\n> \n> Jonas"
+  },
+  {
+   "id": "c-en-offer",
+   "lang": "en",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": null,
+   "text": "Hello Jonas,\n\nthank you for the offer. The price for the website is fine for us, but we would need it before the end of February. Is that possible?",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Jonas Widmer <jonas@example.com> wrote:\n> Hello Alex,\n> \n> as discussed, here is our offer for the new website: 4,800 francs including the shop. We could start in the middle of January and would need about eight weeks.\n> \n> Kind regards\n> Jonas Widmer"
+  },
+  {
+   "id": "c-en-dinner",
+   "lang": "en",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": null,
+   "text": "Hi Jonas,\n\nSaturday works for us too. We will bring a dessert and some wine. Lea does not eat nuts, so please tell your sister.",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Jonas Widmer <jonas@example.com> wrote:\n> Hi you two,\n> \n> would you like to come for dinner on Saturday? My sister is cooking. Is there anything you don't eat?\n> \n> Cheers, Jonas"
+  },
+  {
+   "id": "c-en-slides",
+   "lang": "en",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": null,
+   "text": "Hi Jonas,\n\nI have read the slides and I like the structure. On slide four the numbers do not match the table, could you check them again?",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Jonas Widmer <jonas@example.com> wrote:\n> Hi Alex,\n> \n> attached are the slides for the board meeting. Could you read them by tomorrow and tell me if anything is wrong? I am not sure about the numbers on slide four.\n> \n> Thanks, Jonas"
+  },
+  {
+   "id": "c-de-schluessel",
+   "lang": "de",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": null,
+   "text": "Hallo Jonas\n\nDer Schlüssel für den Veloraum liegt beim Hauswart. Du kannst ihn zwischen acht und zwölf Uhr abholen.\n\nLiebe Grüsse\nAlex",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Jonas Widmer <jonas@example.com>:\n> Hallo Alex\n> \n> Weisst du, wo ich den Schlüssel für den Veloraum bekomme? Meiner ist leider abgebrochen.\n> \n> Liebe Grüsse\n> Jonas"
+  },
+  {
+   "id": "c-de-praktikum",
+   "lang": "de",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": null,
+   "text": "Guten Tag Herr Widmer\n\nVielen Dank für die Einladung zum Gespräch. Der Termin am Dienstag um zehn Uhr passt mir gut. Ich bringe meine Zeugnisse mit.",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Jonas Widmer <jonas@example.com>:\n> Guten Tag\n> \n> Ihre Bewerbung für das Praktikum hat uns gefallen. Gerne laden wir Sie zu einem Gespräch ein, am Dienstag, 12. Januar, um 10 Uhr. Bitte bringen Sie Ihre Zeugnisse mit.\n> \n> Freundliche Grüsse\n> Jonas Widmer"
+  },
+  {
+   "id": "c-de-rechnung",
+   "lang": "de",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": null,
+   "text": "Hallo Jonas\n\nIch habe die Rechnung geprüft. Die Stunden im November stimmen, aber die Fahrkosten sind doppelt drauf.",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Jonas Widmer <jonas@example.com>:\n> Hallo Alex\n> \n> Im Anhang findest du die Rechnung für November mit den Stunden und den Fahrkosten. Kannst du sie bitte prüfen?\n> \n> Gruss Jonas"
+  },
+  {
+   "id": "c-de-training",
+   "lang": "de",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": null,
+   "text": "Hoi Jonas\n\nAm Donnerstag kann ich das Training leider nicht leiten, weil ich an einer Weiterbildung bin. Vielleicht hat Sandra Zeit.",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Jonas Widmer <jonas@example.com>:\n> Hoi Alex\n> \n> Kannst du am Donnerstag das Training der Junioren leiten? Ich bin in den Ferien.\n> \n> Gruss\n> Jonas"
+  },
+  {
+   "id": "e-en-rules",
+   "lang": "en",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "text": "House rules for guests\nBreakfast is in the kitchen from seven to ten. Please wash your own dishes and put them back on the shelf.",
+   "after": "\n\nThe garden is open all day. In the evening please be quiet after ten, because the neighbours have small children.\n\nOn the last day, strip the beds and leave the key in the kitchen drawer.",
+   "start": 23
+  },
+  {
+   "id": "e-en-plan",
+   "lang": "en",
+   "app": "Pages",
+   "bundleID": "com.apple.Notes",
+   "text": "Plan for the spring campaign\nWe start with two posts a week in March and measure which topics people like the most.",
+   "after": "\n\nIn April we add a short video every week, based on the best topics.\n\nThe budget is 2,000 francs for both months. Half of it goes into the videos, the other half into ads.",
+   "start": 29
+  },
+  {
+   "id": "e-de-umzug",
+   "lang": "de",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "text": "Umzug in die neue Wohnung\nAm Freitag holen wir den Transporter und packen die letzten Kisten. Die Möbel bauen wir vorher auseinander.",
+   "after": "\n\nAm Samstag um neun kommen vier Freunde und helfen beim Tragen. Zuerst kommen die schweren Möbel, dann die Kisten.\n\nAm Sonntag putzen wir die alte Wohnung. Die Abgabe ist am Montag um elf Uhr.",
+   "start": 26
+  },
+  {
+   "id": "e-de-aufsatz",
+   "lang": "de",
+   "app": "Pages",
+   "bundleID": "com.apple.Notes",
+   "text": "Warum wir weniger fliegen sollten\nViele Menschen fliegen für ein Wochenende in eine andere Stadt, obwohl es einen guten Zug gibt.",
+   "after": "\n\nMit dem Zug dauert die Reise zwar länger, aber man kann lesen, arbeiten oder aus dem Fenster schauen.\n\nAusserdem ist ein Flug viel schlechter für das Klima. Ein Zug braucht nur einen kleinen Teil der Energie.",
+   "start": 34
+  }
+ ]
+}

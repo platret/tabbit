@@ -67,6 +67,57 @@ final class SuggestionQualityEvalTests: XCTestCase {
     /// explicitly so a run elsewhere measures the same thing.
     static let swissSpelling = true
 
+    /// Places in the replays with and without the text under the caret's line, straight from the model: no limits, no
+    /// engine, so only what the model knows is compared. `TABBIT_BELOW_LIMITS`: characters to send along ("0,600").
+    /// Needs `TABBIT_QUALITY_EVAL_MODEL`, `_OUT` and `_FIXTURE`: `quality-eval-below.json` to try things on, and
+    /// `quality-eval-below-check.json` only to confirm what won there.
+    func testTextBelowCaret() async throws {
+        let limits = Self.environment["TABBIT_BELOW_LIMITS"]?.split(separator: ",").compactMap { Int($0) } ?? []
+        try XCTSkipIf(limits.isEmpty, "Set TABBIT_BELOW_LIMITS to run")
+        func path(_ name: String) throws -> URL { URL(fileURLWithPath: try XCTUnwrap(Self.environment[name])) }
+        let fixture = try JSONDecoder().decode(EvalFixture.self, from: Data(contentsOf: path("TABBIT_QUALITY_EVAL_FIXTURE")))
+        let out = try path("TABBIT_QUALITY_EVAL_OUT")
+        let llama = LlamaBackend(modelURL: try path("TABBIT_QUALITY_EVAL_MODEL"), promptBuilder: .forDownloadedModel(id: "gemma-4-e2b-base"))
+        llama.thresholds = .permissive
+        let traces = TraceStore()
+        llama.traceSink = { traces.add($0) }
+        try await llama.prepare()
+        defer { llama.unload() }
+
+        struct Row: Encodable {
+            var variant, replay, kind, actual: String
+            var position: Int
+            var trace: CompletionTrace?
+        }
+        var rows: [Row] = []
+        for limit in limits {
+            for replay in fixture.replays ?? [] {
+                let text = Array(replay.text)
+                let after = String((replay.after ?? "").prefix(TextWindow.defaultMaxAfter))
+                let visible = VisibleText(above: replay.above ?? [], below: replay.below ?? [])
+                var context = ContextAssembler.assemble(appName: replay.app, windowTitle: replay.window, pageHost: replay.host,
+                                                        visibleText: visible.nonEmpty)
+                if limit > 0 { context = ContextAssembler.adding(textBelowCaret: after, to: context, limit: limit) }
+                for position in max(3, replay.start ?? 0)..<text.count where text[position].isLetter {
+                    // At the start of a word, and after its first two letters.
+                    let atStart = text[position - 1].isWhitespace
+                    let inside = text[position - 3].isWhitespace && text[position - 2].isLetter && text[position - 1].isLetter
+                    guard atStart || inside else { continue }
+                    let prefix = String(text[..<position])
+                    var request = CompletionRequest(prefix: prefix, suffix: after, context: context,
+                                                    vocabulary: [], maxWords: 3, appName: replay.app, writerName: Self.writerName)
+                    request.language = position < 20 ? nil : WritingLanguage(rawValue: replay.lang)
+                    request.swissSpelling = Self.swissSpelling
+                    for try await _ in llama.complete(request) {}
+                    rows.append(Row(variant: limit == limits.first ? "now" : String(limit), replay: replay.id,
+                                    kind: atStart ? "start" : "inside", actual: String(text[position...].prefix(60)),
+                                    position: position, trace: traces.take(prefix: prefix)))
+                }
+            }
+        }
+        try JSONEncoder().encode(rows).write(to: out)
+    }
+
     func testSuggestionQuality() async throws {
         try XCTSkipUnless(Self.environment["TABBIT_QUALITY_EVAL"] == "1", "Set TABBIT_QUALITY_EVAL=1 to run")
         let modelURL = Self.environment["TABBIT_QUALITY_EVAL_MODEL"].map { URL(fileURLWithPath: $0) }
@@ -125,12 +176,12 @@ final class SuggestionQualityEvalTests: XCTestCase {
         if Self.environment["TABBIT_QUALITY_EVAL_REPLAY"] != "0" {
             for replay in replays {
                 let text = replay.text
-                for position in 2..<text.count {
+                for position in max(2, replay.start ?? 0)..<text.count {
                     let typed = String(text.prefix(position))
                     let stepCase = EvalCase(id: "\(replay.id)@\(position)", category: "replay", app: replay.app,
                                             bundleID: replay.bundleID, host: replay.host, window: replay.window,
                                             above: replay.above, below: replay.below,
-                                            prefix: typed, lang: replay.lang, expect: "either")
+                                            prefix: typed, suffix: replay.after, lang: replay.lang, expect: "either")
                     var result = await EngineRun(evalCase: stepCase, backend: backend, writerName: Self.writerName,
                                                  settleAfter: .milliseconds(30), wordCap: wordCap,
                                                  noRequestWait: 0.4).perform()
@@ -298,6 +349,10 @@ struct ReplayText: Decodable {
     var typing: String? = nil
     /// "tune" or "held"; see `EvalSplit`.
     var split: String? = nil
+    /// Text under the caret's line in the same field from the start (a quoted mail, the rest of a document).
+    var after: String? = nil
+    /// The first character to type; what comes before it is there already.
+    var start: Int? = nil
 
     var resolvedSplit: String { split ?? EvalSplit.hashed(id) }
     var isFast: Bool { typing == "fast" }
