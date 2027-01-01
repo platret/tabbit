@@ -185,8 +185,8 @@ final class FakePresenter: SuggestionPresenting {
     }
 }
 
-/// Streams scripted replies, one per request; later requests get an empty reply.
-final class FakeBackend: CompletionBackend {
+/// Streams scripted replies, one per request; later requests get an empty reply. Only used on the main actor.
+final class FakeBackend: CompletionBackend, @unchecked Sendable {
     /// `.apple` stands for a chat backend whose reply is fitted onto the typed text (`ReplyJoiner`).
     var kind = ProviderKind.llama
     var isReady = true

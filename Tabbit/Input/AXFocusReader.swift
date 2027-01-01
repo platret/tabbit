@@ -20,9 +20,9 @@ final class AXFocusReader: FocusReading {
     static let maxWebAreaSearch = 400
     /// Font sizes outside this range are treated as unknown.
     nonisolated static let fontSizeRange: ClosedRange<CGFloat> = 4...300
-    static let fontSizePerLineHeight: CGFloat = 0.8
+    nonisolated static let fontSizePerLineHeight: CGFloat = 0.8
     /// Assumed font size for measuring when the field reports none.
-    static let defaultFontSize: CGFloat = 13
+    nonisolated static let defaultFontSize: CGFloat = 13
     /// Most elements tried, from the focused one up, for a text-marker caret in web content.
     static let maxTextMarkerDepth = 6
     /// Most time spent on the slow caret fallbacks in one read; the main thread also runs the event tap.

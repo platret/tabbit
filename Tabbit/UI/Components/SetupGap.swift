@@ -40,11 +40,11 @@ enum SetupGap: Equatable {
     }
 
     @MainActor
-    static func current(permissions: PermissionsCenter = .shared, store: ModelStore = .shared,
-                        preferences: Preferences = .shared) -> [SetupGap] {
-        find(accessibility: permissions.accessibility, inputMonitoring: permissions.inputMonitoring,
-             eventTapRunning: permissions.eventTapRunning, needsRestart: permissions.needsRestart,
-             provider: preferences.provider, modelState: store.state(for: store.selectedID), apple: .current)
+    static func current() -> [SetupGap] {
+        let permissions = PermissionsCenter.shared, store = ModelStore.shared
+        return find(accessibility: permissions.accessibility, inputMonitoring: permissions.inputMonitoring,
+                    eventTapRunning: permissions.eventTapRunning, needsRestart: permissions.needsRestart,
+                    provider: Preferences.shared.provider, modelState: store.state(for: store.selectedID), apple: .current)
     }
 
     /// False while it takes care of itself.

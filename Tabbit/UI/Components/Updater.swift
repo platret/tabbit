@@ -48,8 +48,8 @@ final class Updater {
         delegate.bringUpdateToFront = { [weak controller] in controller?.checkForUpdates(nil) }
         controller.startUpdater()
         canCheckForUpdates = controller.updater.canCheckForUpdates
-        canCheckObservation = controller.updater.observe(\.canCheckForUpdates, options: [.new]) { [weak self] updater, _ in
-            let canCheck = updater.canCheckForUpdates
+        canCheckObservation = controller.updater.observe(\.canCheckForUpdates, options: [.new]) { [weak self] _, change in
+            guard let canCheck = change.newValue else { return }
             Task { @MainActor in self?.canCheckForUpdates = canCheck }
         }
     }

@@ -107,7 +107,7 @@ struct LanguagesSection: View {
             SettingsCard {
                 SettingsToggleRow(
                     title: "Swiss spelling (ss instead of ß)",
-                    subtitle: "German suggestions, typo fixes and translations use ss, never ß.",
+                    subtitle: "German suggestions, typo fixes, rewrites and translations use ss. Rewriting a text that has ß keeps it.",
                     isOn: $preferences.swissSpelling)
                 CardDivider()
                 SettingsToggleRow(
