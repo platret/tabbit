@@ -25,6 +25,10 @@ struct PromptBuilder {
     /// German text with Swiss spelling gets `germanHeader`. Only on for the model it was measured with
     /// (`forDownloadedModel`).
     var labelsSwissGerman = false
+    /// The user's note keeps its line breaks, so an example mail in it looks like one. Measured with Gemma 4 E2B Base on 20
+    /// notes: with an example, what the note asks for was the next word in 81 % of the places instead of 50 % (62 % instead
+    /// of 32 % on 8 notes written for a last check). Ordinary texts were no worse for it. A rule on its own does little.
+    var keepsNoteLines = false
 
     /// The models that see 3,700 characters of typed text instead of 1,500, so names and words from earlier in a long
     /// document are still known. With Gemma 4 E2B Base the first word was right 2.4 points more often in long English
@@ -37,6 +41,7 @@ struct PromptBuilder {
     static func forDownloadedModel(id: String) -> PromptBuilder {
         var builder = PromptBuilder(labelsSwissGerman: id == "gemma-4-e2b")
         if modelsReadingFurtherBack.contains(id) { builder.maxPrefixCharacters = 3700 }
+        builder.keepsNoteLines = id == "gemma-4-e2b-base"
         return builder
     }
 
@@ -92,7 +97,7 @@ struct PromptBuilder {
         // match is offered without the model (`PhraseMatcher`).
 
         // What the user wrote about how they write comes before the tone: both stay the same in an app.
-        if let line = WritingInstructions.promptLine(request.instructions) { lines.append(line) }
+        if let line = WritingInstructions.promptLine(request.instructions, keepsLines: keepsNoteLines) { lines.append(line) }
 
         // The tone the user picked for this app; the same on every keystroke, so the cached header stays put.
         if let tone = request.writingStyle.promptLine { lines.append(tone) }
@@ -120,7 +125,7 @@ struct PromptBuilder {
         var lines = contextLines(request.context, appName: app, typed: typedWindow)
         let terms = vocabulary(request.vocabulary, context: request.context)
         if !terms.isEmpty { lines.append("Names: " + terms.joined(separator: ", ")) }
-        if let line = WritingInstructions.promptLine(request.instructions) { lines.append(line) }
+        if let line = WritingInstructions.promptLine(request.instructions, keepsLines: keepsNoteLines) { lines.append(line) }
         if let tone = request.writingStyle.promptLine { lines.append(tone) }
         let suffix = Self.sameLineSuffix(request.suffix, maxCharacters: maxSuffixCharacters)
         if !suffix.isEmpty { lines.append("After the cursor: \"\(suffix)\"") }
