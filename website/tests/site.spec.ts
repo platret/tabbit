@@ -184,3 +184,16 @@ test('every page has its own share picture, 1200 by 630, at a full address', asy
   }
   expect(pictures.size).toBe(PATHS.length)
 })
+
+for (const width of [1280, 375]) {
+  test(`nothing invisible lies over the links around the download button at ${width} px`, async ({ page, baseURL }) => {
+    await watch(page, baseURL!)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const links = page.locator('#download a:visible')
+    expect(await links.count()).toBeGreaterThan(3)
+    // a trial click does everything but press: it fails when another element would get the click
+    for (const link of await links.all()) await link.click({ trial: true, timeout: 3000 })
+  })
+}
