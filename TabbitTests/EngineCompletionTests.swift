@@ -585,6 +585,14 @@ final class EngineCompletionTests: XCTestCase {
         XCTAssertEqual(h.backend.requests.map(\.prefix), ["My na"])
     }
 
+    func testTextUnderTheCaretsLineIsPassedToTheModel() async {
+        let h = EngineHarness(replies: [["me"]], context: FakeContextProvider(reply: "Window: Re: Lunch"))
+        h.focus.after = "\n\nJonas wrote:\n> Lunch on Friday?"
+        h.type("My na")
+        await h.waitUntil("requested") { h.backend.requests.count == 1 }
+        XCTAssertEqual(h.backend.requests[0].context, "Window: Re: Lunch\nVisible text:\nJonas wrote:\nLunch on Friday?")
+    }
+
     func testContextIsPassedToTheModel() async {
         let provider = FakeContextProvider(reply: "Window: Draft")
         let h = EngineHarness(replies: [["me"]], context: provider)

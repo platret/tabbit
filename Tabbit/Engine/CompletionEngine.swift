@@ -1227,7 +1227,8 @@ final class CompletionEngine {
 
     private func completionRequest(for field: FieldSnapshot, context: String?) -> CompletionRequest {
         var request = CompletionRequest(
-            prefix: field.textBeforeCaret, suffix: field.textAfterCaret, context: context,
+            prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+            context: ContextAssembler.adding(textBelowCaret: field.textAfterCaret, to: context),
             vocabulary: vocabulary.words, phrases: phrases.phrases, maxWords: maxSuggestionWords, appName: field.appName,
             writerName: preferences.userName, writingStyle: preferences.writingStyle(forBundleID: field.appBundleID, host: field.browserHost)
         )
