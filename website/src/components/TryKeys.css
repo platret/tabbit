@@ -186,6 +186,7 @@
 }
 .tk-next {
   flex: none;
+  margin-left: auto;
   min-height: 32px;
   padding: 0 12px;
   border-radius: 8px;
