@@ -52,6 +52,8 @@ final class CompletionEngine {
         /// The same where the model was not sure enough for a suggestion: nothing was on screen, so the list has to
         /// wait until the user really stopped.
         var bareChoicePause: Duration = .milliseconds(1000)
+        /// How often the field is looked at while something shows and no key is pressed (`FieldWatch`).
+        var fieldCheck: Duration = .milliseconds(500)
         /// A plain number this soon after a list appeared was on its way before the user could see it: it types.
         var choiceNumberGrace: TimeInterval = 0.25
         /// How long after an accept (or the previous undo) the undo key still takes it back.
@@ -159,6 +161,13 @@ final class CompletionEngine {
     private let timing: Timing
     private let logger = Logger(subsystem: Brand.bundleID, category: "Engine")
 
+    private let fieldWatch: FieldWatch
+    /// See `FieldWatch.isHeld`.
+    var isHeld: () -> Bool {
+        get { fieldWatch.isHeld }
+        set { fieldWatch.isHeld = newValue }
+    }
+
     private var active: ActiveSuggestion?
     /// The numbered next words on screen. The first one is the suggestion's own next word.
     private var choices: [WordChoice] = []
@@ -260,6 +269,7 @@ final class CompletionEngine {
         self.typoDetector = typoDetector ?? TypoDetector(spellChecker: SystemSpellChecker.shared)
         self.languageDetector = languageDetector ?? LanguageDetector()
         self.timing = timing
+        fieldWatch = FieldWatch(pause: timing.fieldCheck)
         self.undoHistory = UndoHistory(lifetime: timing.undoLifetime)
     }
 
@@ -725,6 +735,7 @@ final class CompletionEngine {
         guard !text.isEmpty else { return }
         active = restored
         presenter.show(Suggestion(id: restored.id, kind: restored.kind, text: text), for: updated)
+        watchField(updated)
     }
 
     /// Reads the field until it ends with `tail` (and, when given, no longer with `staleTail`).
@@ -788,6 +799,7 @@ final class CompletionEngine {
                 active?.field = field
                 active?.isFieldStale = false
                 presenter.update(remainingText: String(current.progress.remaining), for: field)
+                watchField(field)
                 scheduleChoices()
                 return
             }
@@ -1140,6 +1152,7 @@ final class CompletionEngine {
             typoWord: match.word, isShownRecorded: true
         )
         presenter.show(suggestion, for: field)
+        watchField(field)
         stopwatch?.noteShown()
         note(.shown)
         stats.recordTypoOffered(app: field.appName)
@@ -1383,6 +1396,7 @@ final class CompletionEngine {
             typoWord: nil, phrase: phrase, isShownRecorded: false, aboutMe: aboutMe
         )
         presenter.show(suggestion, for: current)
+        watchField(current)
         stopwatch?.noteShown()
         note(.shown)
         return suggestion.id
@@ -1467,6 +1481,7 @@ final class CompletionEngine {
         choices = list
         choicesShownAt = Date()
         bareChoicesField = current
+        watchField(current)
     }
 
     /// The suggestion's own next word if there is one, then the model's other words, without ones the user turned down here.
@@ -1494,7 +1509,9 @@ final class CompletionEngine {
         return list
     }
 
+    /// Every key that changes what shows comes through here, so the field is never looked at while the user types.
     private func dropChoices() {
+        fieldWatch.stop()
         choicesTask?.cancel()
         choicesTask = nil
         guard !choices.isEmpty else { return }
@@ -1698,6 +1715,16 @@ final class CompletionEngine {
 
     // MARK: Session
 
+    /// Takes what shows for `field` away once its window is gone. Only a quick look (no text, no caret), and any text field
+    /// of the same app counts: some apps swap a field's element while it is in use, and another window tells by itself.
+    private func watchField(_ field: FieldSnapshot) {
+        let pid = AXElement(raw: field.element).pid
+        fieldWatch.start(isThere: { [weak self] in
+            guard let glance = self?.focus.glance() else { return false }
+            return AXElement(raw: glance.element).pid == pid
+        }, onGone: { [weak self] in self?.caretMayHaveMoved() })
+    }
+
     /// Hides the suggestion. A typo fix that went away twice without being accepted is not offered again this session: a
     /// fast typist is past the first one before seeing it.
     private func endSession(declined: Bool = true) {
@@ -1752,6 +1779,7 @@ final class CompletionEngine {
             typoWord: nil, isShownRecorded: true
         )
         presenter.show(suggestion, for: field)
+        watchField(field)
         stopwatch?.noteShown()
         note(.shown)
         stats.recordSuggestionShown(words: WordChunker.wordCount(expansion.text), app: field.appName)

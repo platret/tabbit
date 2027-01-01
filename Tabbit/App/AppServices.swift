@@ -95,7 +95,8 @@ final class AppServices {
         MenuBarClapAnimator.shared.follow(preferences, isModelAsleep: { [inference] in inference.isAsleep })
         engine.start()
         installRewriteHooks()
-        synonyms.isHeld = { [unowned self] in screenshot.isHolding }
+        engine.isHeld = { [unowned self] in screenshot.isHolding }
+        synonyms.isHeld = engine.isHeld
         hotkeys.onToggle = { [unowned self] in engine.dismissSuggestion() }
         hotkeys.start()
         rewrite.interceptTrigger = { [unowned self] in

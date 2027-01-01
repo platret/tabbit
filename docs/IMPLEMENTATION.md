@@ -79,14 +79,21 @@ or at a sentence start. Tab keeps its normal meaning there. Esc closes the list 
 - ⌃ with the number takes a word too. ⌥ does not, because ⌥ with a digit types a character on many layouts (# and [ on
   Swiss German). "Switch to Desktop 1" and so on in System Settings use the ⌃ keys where the user turned them on.
 
+## Closed windows
+
+A window can close without a key or a click. So while a suggestion, a typo fix or a list shows, `FieldWatch` looks at
+the field every half second and takes it away after two looks in a row that find nothing. Every key starts the half
+second again, so nothing is looked at while the user types. After a slow look the next one waits 20 times as long as it
+took. Nothing is looked at during a screenshot, whose windows can take the focus. For suggestions it is the quick read
+of `FocusReading.glance()`; for synonyms the word has to be selected still.
+
 ## Synonyms
 
 A word or short phrase that stays selected for a moment gets the same kind of list under it, with up to five words and
 the same keys (`SynonymController`, `Preferences.showSynonyms`). `Synonyms` builds a prompt of examples in the
 sentence's language that the suggestion model continues, so no second model is loaded. The field is read again before
 the word is swapped.
-While the list shows, the field is looked at every half second, and the list goes when the word is no longer selected
-there twice in a row: a window can close without a key or a click. Not during a screenshot, whose windows can take the focus.
+The list goes when the word is no longer selected (`FieldWatch`, see Closed windows).
 The undo key brings the original word back as long as nothing else was pressed or clicked since the swap.
 
 ## Mascot

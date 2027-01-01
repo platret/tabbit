@@ -95,6 +95,10 @@ final class FakeFocus: FocusReading {
 
     func glance() -> FieldGlance? {
         glanceCount += 1
+        if failingReads > 0 {
+            failingReads -= 1
+            return nil
+        }
         guard isFocused else { return nil }
         return FieldGlance(element: element ?? AXUIElementCreateApplication(elementID ?? pid), hints: hints,
                            characterCount: isTextReadable ? (before + after).count : nil, isSecure: isSecure)
@@ -333,7 +337,7 @@ final class EngineHarness {
     init(replies: [[String]], knownWords: Set<String> = ["my", "i", "saw", "the", "name", "is", "alex"],
          guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5,
          focusTabGrace: TimeInterval = 0, choiceNumberGrace: TimeInterval = 0, contextPause: TimeInterval = 1,
-         timing customTiming: CompletionEngine.Timing? = nil) {
+         fieldCheck: Duration = .seconds(60), timing customTiming: CompletionEngine.Timing? = nil) {
         spellChecker = FakeSpellChecker(known: knownWords, guesses: guesses)
         backend = FakeBackend(replies: replies)
         inserter = FakeInserter(focus: focus)
@@ -351,6 +355,7 @@ final class EngineHarness {
         timing.choicePause = .milliseconds(10)
         timing.bareChoicePause = .milliseconds(20)
         timing.focusTabGrace = focusTabGrace
+        timing.fieldCheck = fieldCheck
         timing.choiceNumberGrace = choiceNumberGrace
         let backend = backend
         engine = CompletionEngine(
