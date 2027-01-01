@@ -185,6 +185,9 @@ final class SuggestionQualityEvalTests: XCTestCase {
             promptBuilder.maxContextCharacters = characters
             promptBuilder.maxContextLines = characters / 50
         }
+        if let characters = Self.environment["TABBIT_QUALITY_EVAL_BEFORE"].flatMap(Int.init) {
+            promptBuilder.maxPrefixCharacters = characters
+        }
         let llama = LlamaBackend(modelURL: modelURL, promptBuilder: promptBuilder)
         let shadow = Self.environment["TABBIT_QUALITY_EVAL_SHADOW"] == "1"
         let traces = TraceStore()
