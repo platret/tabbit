@@ -16,7 +16,7 @@ enum WebAreaWalk {
         case found(Node)
         /// Not in a web page (an address bar).
         case none
-        /// Out of time: go on from here at the next read.
+        /// Out of time, or too deep for one read: go on from here at the next one.
         case unfinished(Node)
     }
 
@@ -33,6 +33,6 @@ enum WebAreaWalk {
             case .noAnswer: return .unfinished(node)
             }
         }
-        return .none
+        return .unfinished(node)
     }
 }

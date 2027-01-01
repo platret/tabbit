@@ -1041,14 +1041,13 @@ final class CompletionEngine {
                 note(.unreadable)
                 return nil
             }
-            if RequestGate.eligibility(of: field, preferences: preferences) == nil {
-                stopwatch?.bundleID = focus.frontmostApp()?.bundleID
-            } else {
+            // Secure fields and blocked sites are never read, so the typed text never shows up in them. Hand the snapshot
+            // over at once so the eligibility check turns it down and drops what was typed there.
+            guard RequestGate.eligibility(of: field, preferences: preferences) == nil else {
                 stopwatch = nil
+                return field
             }
-            // Secure fields are never read, so the typed text never shows up in them. Hand the snapshot over at once
-            // so the eligibility check turns it down and drops what was typed there.
-            if field.isSecure { return field }
+            stopwatch?.bundleID = focus.frontmostApp()?.bundleID
             guard isBehind(field) else {
                 stopwatch?.noteSettled()
                 // The app changed what was typed (autocorrect, a dead key): nothing to compare the next keys with.
