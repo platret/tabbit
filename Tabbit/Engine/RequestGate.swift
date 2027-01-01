@@ -79,7 +79,7 @@ enum TextRules {
     static func normalized<S: StringProtocol>(_ text: S) -> String {
         String(text.map { character -> Character in
             switch character {
-            case "\u{00A0}": return " "
+            case "\u{00A0}", "\u{202F}": return " "
             case "\u{2018}", "\u{2019}": return "'"
             case "\u{201C}", "\u{201D}": return "\""
             default: return character

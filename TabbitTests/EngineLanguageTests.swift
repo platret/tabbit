@@ -58,6 +58,18 @@ final class EngineLanguageTests: XCTestCase {
         XCTAssertFalse(h.presenter.events.contains(.hide))
     }
 
+    /// French has a narrow no-break space before "?" in some apps. The space bar types an ordinary one.
+    func testAnOrdinarySpaceGoesOnThroughANarrowOne() async {
+        let h = EngineHarness(replies: [[" l'école\u{202F}?"]])
+        h.focus.before = "Salut\u{202F}! Est-ce que tu viens "
+        h.type("à")
+        await h.waitUntil("shown") { h.presenter.isVisible }
+
+        h.type(" l'école ")
+        await h.waitUntil("only the mark is left") { h.presenter.events.last == .update("?") }
+        XCTAssertEqual(h.backend.requests.count, 1)
+    }
+
     func testWithoutSwissSpellingTheEszettStays() async {
         let h = EngineHarness(replies: [[" der Straße"]])
         h.preferences.swissSpelling = false
