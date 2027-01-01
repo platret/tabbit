@@ -48,6 +48,10 @@ final class FakeFocus: FocusReading {
     private(set) var glanceCount = 0
     /// Text the pretend app has not applied yet, and how many more reads leave it out.
     private var late: (text: String, reads: Int)?
+    private var failingReads = 0
+
+    /// A busy app: the next `count` reads find nothing.
+    func failNextReads(_ count: Int) { failingReads = count }
 
     /// An app slow to apply a key: `text` joins `before` only after `reads` more reads.
     func applyLate(_ text: String, afterReads reads: Int) {
@@ -64,6 +68,10 @@ final class FakeFocus: FocusReading {
             } else {
                 late?.reads -= 1
             }
+        }
+        if failingReads > 0 {
+            failingReads -= 1
+            return nil
         }
         guard isFocused else { return nil }
         let hasCaret = readsWithoutCaret == 0

@@ -85,6 +85,8 @@ A word or short phrase that stays selected for a moment gets the same kind of li
 the same keys (`SynonymController`, `Preferences.showSynonyms`). `Synonyms` builds a prompt of examples in the
 sentence's language that the suggestion model continues, so no second model is loaded. The field is read again before
 the word is swapped.
+While the list shows, the field is looked at every half second, and the list goes when the word is no longer selected
+there twice in a row: a window can close without a key or a click. Not during a screenshot, whose windows can take the focus.
 The undo key brings the original word back as long as nothing else was pressed or clicked since the swap.
 
 ## Mascot

@@ -18,8 +18,12 @@ final class SynonymController {
     private let backend: () -> CompletionBackend?
     private let preferences: Preferences
     private let pause: Duration
+    private let check: Duration
     private let timing: CompletionEngine.Timing
     private let logger = Logger(subsystem: Brand.bundleID, category: "Synonyms")
+
+    /// True while the list has to stay whatever the field says: during a screenshot its own windows can have the focus.
+    var isHeld: () -> Bool = { false }
 
     private var task: Task<Void, Never>?
     private var words: [String] = []
@@ -39,8 +43,10 @@ final class SynonymController {
 
     /// - Parameter pause: how long a selection has to rest, so a word that is selected to be deleted, copied or typed
     ///   over costs nothing.
+    /// - Parameter check: how often the field is looked at while the list shows.
     init(focus: FocusReading, inserter: TextInserting, presenter: SynonymPresenting,
          backend: @escaping () -> CompletionBackend?, preferences: Preferences, pause: Duration = .milliseconds(450),
+         check: Duration = .milliseconds(500),
          timing: CompletionEngine.Timing = CompletionEngine.Timing()) {
         self.focus = focus
         self.inserter = inserter
@@ -48,6 +54,7 @@ final class SynonymController {
         self.backend = backend
         self.preferences = preferences
         self.pause = pause
+        self.check = check
         self.timing = timing
     }
 
@@ -113,6 +120,19 @@ final class SynonymController {
         self.field = field
         presenter.show(words, for: field)
         shownAt = Date()
+        await hideOnceGone(field)
+    }
+
+    /// A window can close without a key or a click, for example when another app closes it, and macOS does not always tell.
+    /// Two looks in a row have to miss the word: a busy app can fail to answer one.
+    private func hideOnceGone(_ field: FieldSnapshot) async {
+        var misses = 0
+        while misses < 2 {
+            try? await Task.sleep(for: check)
+            guard !Task.isCancelled else { return }
+            misses = isHeld() || isStillSelected(field) ? 0 : misses + 1
+        }
+        hide()
     }
 
     private func replace(_ field: FieldSnapshot, with word: String) {
