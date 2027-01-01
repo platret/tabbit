@@ -5,6 +5,10 @@ import Foundation
 struct TextWindow: Equatable {
     static let defaultMaxBefore = 4000
     static let defaultMaxAfter = 1000
+    /// In a text too long to be read whole, the first character read moves in steps of this many, so up to one step
+    /// more than `defaultMaxBefore` is read. Moving with every key would also move the start of what the model reads,
+    /// and it would read all of it again at every word. The same step as `PromptBuilder.windowStride`.
+    static let beforeStride = 256
     /// Selections are read for rewriting; anything larger is not worth a round trip.
     static let defaultMaxSelected = 20_000
 
@@ -32,7 +36,7 @@ struct TextWindow: Equatable {
         let end = min(max(start, selection.upperBound), length)
         self.length = length
         self.selection = start..<end
-        before = max(0, start - maxBefore)..<start
+        before = max(0, start - maxBefore) / Self.beforeStride * Self.beforeStride..<start
         after = end..<min(length, end + maxAfter)
         readableSelection = start..<min(end, start + maxSelected)
     }
