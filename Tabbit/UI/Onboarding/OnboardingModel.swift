@@ -31,10 +31,10 @@ enum OnboardingModelChoice {
     }
 
     /// What the tour offers to download on this Mac, the recommended one first.
-    static func offered(in catalog: [ModelEntry], advice: ModelAdvice) -> [ModelEntry] {
+    static func offered(in catalog: [ModelEntry], advice: ModelAdvice, appleIsAvailable: Bool) -> [ModelEntry] {
         let first = catalog.first { $0.id == advice.recommendedID } ?? recommended(in: catalog)
-        let bigger = catalog.first { $0.id == advice.biggerID }
-        return [first, bigger].compactMap { $0 }
+        let other = advice.biggerID ?? advice.lighterID(appleIsAvailable: appleIsAvailable)
+        return [first, catalog.first { $0.id == other }].compactMap { $0 }
     }
 }
 

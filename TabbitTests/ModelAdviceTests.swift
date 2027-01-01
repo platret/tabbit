@@ -19,14 +19,25 @@ final class ModelAdviceTests: XCTestCase {
         XCTAssertNil(advice(18).biggerID)
         XCTAssertEqual(advice(24).biggerID, "gemma-4-e4b-base")
         XCTAssertNotNil(ModelCatalog.entry(for: ModelAdvice.biggerModelID))
-        XCTAssertEqual(OnboardingModelChoice.offered(in: ModelCatalog.entries, advice: advice(16)).map(\.id), ["gemma-4-e2b-base"])
-        XCTAssertEqual(OnboardingModelChoice.offered(in: ModelCatalog.entries, advice: advice(32)).map(\.id),
+        XCTAssertEqual(OnboardingModelChoice.offered(in: ModelCatalog.entries, advice: advice(16), appleIsAvailable: false).map(\.id), ["gemma-4-e2b-base"])
+        XCTAssertEqual(OnboardingModelChoice.offered(in: ModelCatalog.entries, advice: advice(32), appleIsAvailable: false).map(\.id),
                        ["gemma-4-e2b-base", "gemma-4-e4b-base"])
     }
 
     func testASmallMacHearsAboutAWayOutItHas() {
         XCTAssertTrue(advice(8).note(appleIsAvailable: true).contains("Apple Intelligence"))
-        XCTAssertFalse(advice(8).note(appleIsAvailable: false).contains("Apple Intelligence"))
+        let without = advice(8).note(appleIsAvailable: false)
+        XCTAssertFalse(without.contains("Apple Intelligence"))
+        XCTAssertTrue(without.contains("take Gemma 3 1B"), without)
+    }
+
+    func testTheSmallestModelIsOfferedOnlyOnASmallMacWithoutAppleIntelligence() {
+        func offered(_ gigabytes: UInt64, apple: Bool) -> [String] {
+            OnboardingModelChoice.offered(in: ModelCatalog.entries, advice: advice(gigabytes), appleIsAvailable: apple).map(\.id)
+        }
+        XCTAssertEqual(offered(8, apple: false), ["gemma-4-e2b-base", "gemma-3-1b"])
+        XCTAssertEqual(offered(8, apple: true), ["gemma-4-e2b-base"])
+        XCTAssertEqual(offered(16, apple: false), ["gemma-4-e2b-base"])
     }
 }
 

@@ -399,7 +399,8 @@ struct OnboardingView: View {
             return false
         }
         if model.isSnapshot { return false }
-        return OnboardingModelChoice.offered(in: store.catalog, advice: model.modelAdvice).contains {
+        return OnboardingModelChoice.offered(in: store.catalog, advice: model.modelAdvice,
+                                             appleIsAvailable: AppleIntelligenceStatus.current.isAvailable).contains {
             if case .failed = store.state(for: $0.id) { return true }
             return false
         }
@@ -408,7 +409,8 @@ struct OnboardingView: View {
     private var isDownloading: Bool {
         if let override = model.modelStateOverride, case .downloading = override { return true }
         guard model.modelStateOverride == nil else { return false }
-        return OnboardingModelChoice.offered(in: store.catalog, advice: model.modelAdvice).contains {
+        return OnboardingModelChoice.offered(in: store.catalog, advice: model.modelAdvice,
+                                             appleIsAvailable: AppleIntelligenceStatus.current.isAvailable).contains {
             if case .downloading = store.state(for: $0.id) { return true }
             return false
         }

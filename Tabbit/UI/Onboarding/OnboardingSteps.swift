@@ -591,7 +591,7 @@ struct BrainContent: View {
     @State private var appleStatus = AppleIntelligenceStatus.current
     @State private var estimates: [String: DownloadEstimate] = [:]
 
-    private var offered: [ModelEntry] { OnboardingModelChoice.offered(in: store.catalog, advice: advice) }
+    private var offered: [ModelEntry] { OnboardingModelChoice.offered(in: store.catalog, advice: advice, appleIsAvailable: appleStatus.isAvailable) }
     /// Three choices are drawn a little lower, so the notes under them keep their place.
     private var rowHeight: CGFloat { offered.count > 1 && appleStatus.isAvailable ? 64 : 76 }
 
@@ -689,7 +689,8 @@ struct BrainContent: View {
                     .foregroundStyle(OnboardingPalette.orangeText)
                     .help(message)
             } else {
-                Text(recommended ? model.detail : "\(ModelCatalog.formattedSize(model.sizeBytes)) · a bit better, a bit slower")
+                Text(recommended ? model.detail : "\(ModelCatalog.formattedSize(model.sizeBytes)) · "
+                    + (model.id == ModelAdvice.lighterModelID ? "the smallest, needs the least memory" : "a bit better, a bit slower"))
             }
         } trailing: {
             switch state {

@@ -7,6 +7,10 @@ struct ModelAdvice: Equatable {
     /// Room for the bigger model and the one Rewrite loads next to it (about 9 GB together) with most memory left over.
     static let biggerModelMemory = 24
     static let biggerModelID = "gemma-4-e4b-base"
+    /// Under this many GB the recommended model can slow the Mac down.
+    static let smallMemory = 12
+    /// The smallest download (0.8 GB), and the least memory.
+    static let lighterModelID = "gemma-3-1b"
 
     /// The Mac's memory in GB, as "About This Mac" counts it.
     let memory: Int
@@ -23,14 +27,20 @@ struct ModelAdvice: Equatable {
     /// Offered next to it when there is room; nil on Macs with less memory.
     var biggerID: String? { memory >= Self.biggerModelMemory ? Self.biggerModelID : nil }
 
+    /// Offered next to it on a small Mac without Apple Intelligence, which would otherwise have no lighter choice.
+    func lighterID(appleIsAvailable: Bool) -> String? {
+        memory < Self.smallMemory && !appleIsAvailable ? Self.lighterModelID : nil
+    }
+
     /// The line under the choices in the welcome tour.
     func note(appleIsAvailable: Bool) -> String {
         let name = ModelCatalog.entry(for: recommendedID)?.name ?? ""
         if biggerID != nil {
             return "Your Mac has \(memory) GB of memory, enough for both. E2B is faster, E4B guesses a little better."
         }
-        if memory < 12 {
-            let wayOut = appleIsAvailable ? "take Apple Intelligence" : "pause me in the menu bar"
+        if memory < Self.smallMemory {
+            let lighter = lighterID(appleIsAvailable: appleIsAvailable).flatMap(ModelCatalog.entry(for:))?.name
+            let wayOut = "take \(lighter ?? "Apple Intelligence")"
             return "Your Mac has \(memory) GB of memory, and \(name) uses about 4 GB while you write. If your Mac gets slow, \(wayOut)."
         }
         return "Your Mac has \(memory) GB of memory. \(name) suits it best: it uses about 4 GB while you write."
