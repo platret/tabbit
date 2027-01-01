@@ -21,7 +21,8 @@
  *   Online                README "Privacy" and "Install"; ModelCatalog.swift (Hugging Face); Info.plist (Sparkle feed);
  *                         Updater.swift (a check at launch and Sparkle's own every four hours while it runs)
  *   Ollama and LM Studio  README "Ollama and LM Studio"; LocalServerAddress.swift; LocalServerTransport.swift
- *   Reports               README "Privacy"; MenuBarMenu.swift ("Not working here?")
+ *   Reports               README "Privacy"; MenuBarMenu.swift ("Not working here?"); Tabbit/Checkup/CrashReport.swift (macOS's
+ *                         own crash log, read when the report opens: the day, versions, kind and place, 14 days back)
  */
 import { GITHUB_URL, LICENSE_URL, NEW_TAB } from "../lib/links";
 import { DocPage, DocTable } from "./DocPage";
@@ -153,6 +154,11 @@ export function PrivacyPage() {
         the text cursor went (box sizes and error codes), how the last suggestion ended and how fast the last ones were, never
         your text. Tabbit sends nothing itself: you copy the report, or open it as a GitHub issue in your browser and edit it
         before you submit.
+      </p>
+      <p>
+        If Tabbit crashed in the last 14 days, the report also says on which day, in which version, what kind of crash it was and where in the code it
+        happened. Tabbit takes this from the crash log macOS keeps on your Mac, and looks there only when you open the report. It leaves out the
+        messages in that log, because they can quote text.
       </p>
 
       <h2>This website</h2>
