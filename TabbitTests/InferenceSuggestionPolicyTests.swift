@@ -156,10 +156,13 @@ final class InferenceSuggestionGuardTests: XCTestCase {
         func shown(_ pieces: [String], note: String, prefix: String = "I wanted to ask about ") -> String {
             var request = CompletionRequest(prefix: prefix, suffix: "", context: nil, vocabulary: [], maxWords: 6, appName: "Mail", writerName: "")
             request.instructions = note
-            var filter = ContinuationFilter(request: request, thresholds: .base)
+            // Only the guards: without the model's scores the app's own limits stop after three words.
+            var limits = SuggestionPolicy.Thresholds.permissive
+            limits.guards = .standard
+            var filter = ContinuationFilter(request: request, thresholds: limits, scored: true)
             var text = ""
             for piece in pieces {
-                let output = filter.feed(piece)
+                let output = filter.feed(piece, score: TokenScore(p: 0.9, margin: 0.8))
                 text += output.text
                 if output.isFinished { return text }
             }
