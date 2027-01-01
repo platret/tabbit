@@ -104,15 +104,17 @@ Tabbit is a free, open-source AI autocomplete for Mac. Press <kbd>Tab</kbd> to t
 - **Save battery.** Turn it on in Settings → General, and in Low Power Mode Tabbit waits for a short pause, suggests up to 3 words and does not read the screen.
 - **Settings file.** Save all your settings to a file and load them on another Mac, either adding what is missing there or replacing everything, at the bottom of Settings → General. Nothing is synced: you keep the file and decide where it goes.
 - **Your instructions.** Write a short note about you and how you write, for all apps or just one, in Settings → Style. The model on your Mac reads it before every suggestion, as a hint.
-- **Synonyms.** Select a word and up to five others that fit show under it. <kbd>⌃&nbsp;1</kbd> to <kbd>⌃&nbsp;5</kbd> swaps it, <kbd>Esc</kbd> right after brings it back. Works best in English.
+- **Synonyms.** Select a word and up to five others that fit show under it. Press the number of one to swap it, <kbd>Esc</kbd> right after brings it back. Works best in English.
 - **Emoji.** Tabbit offers a fitting emoji after a sentence like “Happy birthday!”, never in apps with the Professional style. The emoji come from a fixed list, so no model is needed. Turn it off in Settings → General.
 - **Quick maths.** Type `15% of 80 =` or `(12 + 3) * 4 =` and the answer shows in grey. Units too: `5 km in miles =`. No model needed. Turn it off in Settings → General.
+- **Doubled words.** “the the” is offered as a typo fix.
 - **Writes in five languages.** English, German, French, Italian and Spanish: Tabbit notices which one you are writing in each text field and suggests in the same language. Swiss spelling (ss instead of ß) is on by default on Swiss Macs, and British spelling (colour, not color) on British, Irish, Australian and New Zealand ones.
 - **Your month with Tabbit.** See how many words Tabbit wrote for you this month and about how much time that saved, then share it as a picture.
 - **Optional context.** Let Tabbit read the window title, the web page you are on, or the text on screen, so suggestions fit what you are working on. Text you copied in the last five minutes can help too, if you turn that on. Screen text and copied text are read in memory and never saved.
 - **Blocklist.** Turn Tabbit off for specific apps or websites, or let it suggest only in the apps you choose. Terminals are off by default.
 - **Menu bar controls.** Pause for a while, turn off for this app, this website or everywhere, report an app where it doesn't work, check for updates. It also shows how many words Tabbit wrote for you today.
 - **Shortcuts actions.** Pause, resume, rewrite, translate and more from the Shortcuts app, Spotlight or Siri.
+- **VoiceOver.** While VoiceOver is on, a suggestion is read out once you pause. Numbers then type as always, and <kbd>⌃</kbd> with the number takes a listed word.
 - **A bunny with moods.** The little mascot reacts as you type, and claps its ears when you press <kbd>Tab</kbd>.
 
 </details>
@@ -125,15 +127,19 @@ Tabbit is a free, open-source AI autocomplete for Mac. Press <kbd>Tab</kbd> to t
 | <kbd>`</kbd> (backtick) | Accept the whole suggestion. It is the key left of <kbd>1</kbd> on US keyboards. On ISO keyboards, such as Swiss German, it is the <kbd><</kbd> key next to left <kbd>Shift</kbd>. |
 | <kbd>→</kbd> | Accept the rest of the sentence, when the suggestion is at the end of a line |
 | <kbd>⌥&nbsp;→</kbd> | Accept the next word, when the suggestion is at the end of a line. Handy where <kbd>Tab</kbd> moves to the next field |
-| <kbd>⌃&nbsp;1</kbd> to <kbd>⌃&nbsp;5</kbd> | Take that word from the numbered list. It shows the likeliest next words when you pause (models downloaded by Tabbit only), and synonyms when you select a word |
+| <kbd>1</kbd> to <kbd>5</kbd> | Take that word from the numbered list, while one shows. It has up to five next words after about a second without typing (models downloaded by Tabbit only), or up to five synonyms when you select a word. <kbd>⌃</kbd> with the number works too |
 | <kbd>⌥&nbsp;`</kbd> | Rewrite the selected text in another tone or with your own preset, or translate it |
 | <kbd>Esc</kbd> | Undo, right after you accept a suggestion or swap a word for a synonym |
+
+A number that is not in the list types as always, and so do all numbers when no list shows. Where a number is likely to come next, as in “the train leaves at”, Tabbit tries not to show a list of next words.
+
+Taking a screenshot with the macOS shortcuts leaves the suggestion and the lists on screen, so you can show them to someone. A picture of a single window leaves the lists out.
 
 Every shortcut can be changed in **Settings → Keyboard**, and the arrow keys, the numbered list and the synonyms can be switched off there. You can also add shortcuts there to turn suggestions on and off, everywhere or just in the current app.
 
 ## Models
 
-Pick a model in **Settings → Models**. Tabbit downloads it once, then everything runs offline.
+Pick a model in **Settings → Models**. Tabbit downloads it once, then everything runs offline. A download that was interrupted goes on where it stopped, also after a restart.
 
 | Model | Download | Notes |
 |---|---|---|
@@ -174,7 +180,7 @@ Tabbit is built so your writing stays yours.
 - **Sensitive fields are skipped.** Password fields and one-time-code fields are never read.
 - **Copied text is off by default.** Turn on Settings → General → Use recent clipboard text, and the start of what you copied in the last five minutes goes to the model as a hint. It is read in memory and never saved.
 - **No account, no analytics, no tracking.**
-- **Reports are yours to send.** The "Not working here?" report holds versions, the app's name, yes/no checks, how looking for the text cursor went (box sizes and error codes), how the last suggestion ended and how fast the last ones were, never your text. Tabbit sends nothing: you copy it, or open it as a GitHub issue in your browser and edit it before you submit.
+- **Reports are yours to send.** The "Not working here?" report holds versions, the app's name, yes/no checks, how looking for the text cursor went (box sizes and error codes), how the last suggestion ended, how fast the last ones were, and when and where in its code Tabbit last crashed, never your text. Tabbit sends nothing: you copy it, or open it as a GitHub issue in your browser and edit it before you submit.
 - **Network is used for two things only:** downloading the model you pick, and checking for app updates.
 
 More detail: [what Tabbit reads, keeps and sends](https://tabbit.alexplatret.com/privacy/).
