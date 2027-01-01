@@ -26,10 +26,18 @@ struct PromptBuilder {
     /// (`forDownloadedModel`).
     var labelsSwissGerman = false
 
+    /// The models that see 3,700 characters of typed text instead of 1,500, so names and words from earlier in a long
+    /// document are still known. With Gemma 4 E2B Base the first word was right 2.4 points more often in long English
+    /// documents and 6 points in German ones, and typing stayed as fast. `TextWindow` reads at least 4,000. Only the
+    /// models this was measured with.
+    static let modelsReadingFurtherBack: Set<String> = ["gemma-4-e2b-base", "gemma-4-e2b"]
+
     /// The labels saved keys with Gemma 4 E2B. A small test with Gemma 4 E4B showed no clear gain, and no other model was
     /// tried, so all of them keep the sentences.
     static func forDownloadedModel(id: String) -> PromptBuilder {
-        PromptBuilder(labelsSwissGerman: id == "gemma-4-e2b")
+        var builder = PromptBuilder(labelsSwissGerman: id == "gemma-4-e2b")
+        if modelsReadingFurtherBack.contains(id) { builder.maxPrefixCharacters = 3700 }
+        return builder
     }
 
     struct CompletionPrompt: Equatable {
@@ -47,14 +55,14 @@ struct PromptBuilder {
     }
 
     func completionPrompt(for request: CompletionRequest) -> CompletionPrompt {
-        let window = Self.visibleWindow(of: request.prefix, maxCharacters: maxPrefixCharacters, stride: windowStride)
+        let window = visibleWindow(of: request.prefix)
         let (body, healing) = Self.splitHealingTail(window, maxCharacters: maxHealingCharacters)
         return CompletionPrompt(header: header(for: request, typedWindow: window), body: String(body), healing: String(healing))
     }
 
     /// The stable part of the prompt: where the user is writing and what the model should know.
     func header(for request: CompletionRequest) -> String {
-        header(for: request, typedWindow: Self.visibleWindow(of: request.prefix, maxCharacters: maxPrefixCharacters, stride: windowStride))
+        header(for: request, typedWindow: visibleWindow(of: request.prefix))
     }
 
     private func header(for request: CompletionRequest, typedWindow: Substring) -> String {
@@ -173,6 +181,15 @@ struct PromptBuilder {
         let words = text.lowercased().split { !isWordCharacter($0) }.map(String.init)
         guard words.count >= length else { return [] }
         return Set((0...(words.count - length)).map { words[$0..<($0 + length)].joined(separator: " ") })
+    }
+
+    /// What the model sees of the typed text. Text mostly in other scripts (Chinese, Japanese, Russian) takes more tokens
+    /// for each character, so the longer window could push the header out of the model's memory. It gets the usual one.
+    private func visibleWindow(of text: String) -> Substring {
+        let usual = PromptBuilder().maxPrefixCharacters
+        let isMostlyLatin = text.utf8.count * 2 <= text.unicodeScalars.count * 3
+        return Self.visibleWindow(of: text, maxCharacters: isMostlyLatin ? maxPrefixCharacters : min(usual, maxPrefixCharacters),
+                                  stride: windowStride)
     }
 
     /// The last part of `text`, about `maxCharacters` long. The start only moves in `stride` steps and is

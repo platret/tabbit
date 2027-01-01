@@ -188,6 +188,23 @@ final class InferencePromptBuilderTests: XCTestCase {
         XCTAssertTrue(window.hasPrefix("abcdefg"))
     }
 
+    /// More of a long text only for the models it was measured with, and never more than Tabbit reads from the field.
+    func testOnlyMeasuredModelsReadFurtherBack() {
+        for entry in ModelCatalog.entries {
+            let expected = ["gemma-4-e2b-base", "gemma-4-e2b"].contains(entry.id) ? 3700 : 1500
+            XCTAssertEqual(PromptBuilder.forDownloadedModel(id: entry.id).maxPrefixCharacters, expected, entry.id)
+            XCTAssertLessThanOrEqual(expected, TextWindow.defaultMaxBefore)
+        }
+    }
+
+    func testOtherScriptsKeepTheShorterWindow() {
+        let builder = PromptBuilder.forDownloadedModel(id: "gemma-4-e2b-base")
+        let german = builder.completionPrompt(for: request(String(repeating: "Die Brücke über den Fluss wird größer. ", count: 100)))
+        XCTAssertGreaterThanOrEqual(german.typedText.count, 3_600)
+        let japanese = builder.completionPrompt(for: request(String(repeating: "会議は木曜日の午後に変わりました。 ", count: 220)))
+        XCTAssertLessThan(japanese.typedText.count, 1_500 + 256)
+    }
+
     func testShortTextIsKeptWhole() {
         XCTAssertEqual(PromptBuilder.visibleWindow(of: "short", maxCharacters: 1500, stride: 256), "short")
     }

@@ -26,16 +26,17 @@ final class InputGeometryTests: XCTestCase {
     /// of it again. Counted over 1,200 keys, across the point where the field gets too long to be read whole.
     func testTypingInALongTextKeepsTheStartOfTheModelsTextStill() {
         let text = String(repeating: "The meeting about the new office moved to Thursday afternoon. ", count: 120) as NSString
-        let builder = PromptBuilder()
-        var starts: [Int] = []
-        for caret in 3_600..<4_800 {
-            let before = TextWindow.slice(text, TextWindow(length: text.length, selection: caret..<caret).before)
-            XCTAssertGreaterThanOrEqual(before.count, min(caret, TextWindow.defaultMaxBefore))
-            let seen = PromptBuilder.visibleWindow(of: before, maxCharacters: builder.maxPrefixCharacters, stride: builder.windowStride)
-            starts.append(caret - seen.utf16.count)
+        for builder in [PromptBuilder(), .forDownloadedModel(id: "gemma-4-e2b-base")] {
+            var starts: [Int] = []
+            for caret in 3_600..<4_800 {
+                let before = TextWindow.slice(text, TextWindow(length: text.length, selection: caret..<caret).before)
+                XCTAssertGreaterThanOrEqual(before.count, min(caret, TextWindow.defaultMaxBefore))
+                let seen = PromptBuilder.visibleWindow(of: before, maxCharacters: builder.maxPrefixCharacters, stride: builder.windowStride)
+                starts.append(caret - seen.utf16.count)
+            }
+            let moves = zip(starts, starts.dropFirst()).filter { $0 != $1 }.count
+            XCTAssertLessThanOrEqual(moves, 1_200 / builder.windowStride + 1, "\(builder.maxPrefixCharacters) characters")
         }
-        let moves = zip(starts, starts.dropFirst()).filter { $0 != $1 }.count
-        XCTAssertLessThanOrEqual(moves, 1_200 / builder.windowStride + 1)
     }
 
     func testSelectionIsClampedToTheField() {
