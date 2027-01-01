@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     private func openSettingsOnceInFront(page: SettingsPage) {
         let launchedAt = Date()
-        let openIfStillWanted = { [weak self] in
+        let openIfStillWanted: @MainActor @Sendable () -> Void = { [weak self] in
             guard let self else { return }
             self.stopWaitingForLaunchActivation()
             guard LaunchWindowDecision.opensSettingsOnActivation(
