@@ -91,6 +91,16 @@ final class HeadlessRewriterTests: XCTestCase {
         XCTAssertEqual(copied, [])
     }
 
+    func testARewriteTheUserAsksForStillWorksOnABlockedSite() async {
+        focus.browserHost = "bank.example.com"
+        focus.isBlockedHost = { _ in true }
+        XCTAssertEqual(focus.snapshot()?.selectedText, "", "suggestions don't get to see it")
+        await start()
+        await wait { !runner.isRunning }
+        XCTAssertEqual(requests, ["hey can u send the q3 numbers "])
+        XCTAssertEqual(progress.events, [.begin, .succeed])
+    }
+
     func testEscStopsAndIsTakenOnlyWhileItRuns() async {
         XCTAssertEqual(runner.handle(Self.escape), .passThrough)
         await start()

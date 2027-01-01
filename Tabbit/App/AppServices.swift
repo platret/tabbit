@@ -14,7 +14,7 @@ final class AppServices {
 
     // Input
     let keyMonitor = EventTapKeyMonitor()
-    let focusReader = AXFocusReader()
+    let focusReader = AXFocusReader(isBlockedHost: { Preferences.shared.isBlocked(host: $0) })
     let textInserter = AXTextInserter()
 
     // Output and context

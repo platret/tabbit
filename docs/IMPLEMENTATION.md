@@ -400,8 +400,9 @@ scores, in several orders.
   that were running; one the user stopped, or that failed, waits for the button.
 - The model is freed after 30 idle minutes. While macOS says memory is short it is 5 minutes, and 1 when it is critical
   (`InferenceService.memoryPressure`), for downloaded models only: the others live in another process.
-- On the way up from a text box to its web page (`WebAreaWalk`) no answer is not "no page": the field is not read then,
-  as it may be on a site Tabbit is turned off for. The next read goes on from where the time ran out.
+- On the way up from a text box to its web page (`WebAreaWalk`) no answer is not "no page", and neither is a page more
+  levels up than one read goes: the field is not read then, as it may be on a site Tabbit is turned off for. The next
+  read goes on from there.
 - `CrashReport` takes the date, version, kind and place of Tabbit's last crash from macOS's own report, only for the
   "Not working here?" check. Its messages are left out. `atos` with the release's dSYM turns `Tabbit+4242` into a line.
 
@@ -409,6 +410,8 @@ scores, in several orders.
 
 - Coordinates in `FieldSnapshot` are Quartz global (top-left origin). Convert with `CGRect.appKitRect(fromQuartz:)`.
 - Never read, store or suggest in secure fields (`FieldSnapshot.isSecure`).
+- Text on a blocked site is not read either: `FocusReading.snapshot()` leaves it out. Only a rewrite the user asks for
+  reads it there (`requestedSnapshot()`).
 - Typed text never touches disk except what was learned or added. Stats store numbers and app names only; learned or added words (`Preferences.learnedWords`), learned or added phrases (`Preferences.learnedPhrases`), the user's name, the About me details, the text shortcuts (`Preferences.textShortcuts`), the writing instructions (`Preferences.writingInstructions`, `writingInstructionsApps`) and the rewrite presets (`Preferences.rewritePresets`) are the only stored text. Word and phrase sightings stay in memory, and so do the suggestions turned down in the focused field (`SuggestionRejections`: Esc, an undone accept, or typed over twice and kept), forgotten in another field or app and when Tabbit pauses or stops.
 - No network except model downloads and Sparkle update checks.
 - UI-facing code is `@MainActor`. Model work runs off the main thread.

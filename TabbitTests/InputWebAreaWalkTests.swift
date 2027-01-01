@@ -22,7 +22,11 @@ final class InputWebAreaWalkTests: XCTestCase {
     func testFindsThePageOrTellsThereIsNone() {
         XCTAssertEqual(walk(), "found 10")
         XCTAssertEqual(walk(page: nil), "none")
-        XCTAssertEqual(walk(page: nil, top: 1000), "none")
+    }
+
+    func testAPageDeeperThanOneReadGoesIsNotTakenForNoPage() {
+        XCTAssertEqual(walk(page: 80, top: 100), "unfinished 50")
+        XCTAssertEqual(walk(from: 50, page: 80, top: 100), "found 80")
     }
 
     func testGoesOnWhereItsTimeRanOut() {

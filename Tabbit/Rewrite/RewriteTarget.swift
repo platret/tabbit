@@ -35,7 +35,7 @@ final class RewriteTargetReader {
     }
 
     func read() async -> Reading {
-        let field = focus.snapshot()
+        let field = focus.requestedSnapshot()
         let anchor = field.flatMap(Self.caretAnchor(in:)) ?? RewriteSelectionGeometry.mouseRect
 
         if field?.isSecure == true || (field == nil && IsSecureEventInputEnabled()) {
@@ -67,7 +67,7 @@ final class RewriteTargetReader {
     /// - Parameter samePlace: also compare the text before the selection. The same words can be selected elsewhere in the
     ///   field when no panel held the keyboard meanwhile.
     func isUnchanged(_ target: RewriteTarget, samePlace: Bool = false) -> Bool {
-        guard let original = target.field, let current = focus.snapshot(),
+        guard let original = target.field, let current = focus.requestedSnapshot(),
               current.pid == original.pid, CFEqual(current.element, original.element), !current.isSecure
         else { return false }
         if samePlace, !TextRules.sameEnding(current.textBeforeCaret, original.textBeforeCaret) { return false }
