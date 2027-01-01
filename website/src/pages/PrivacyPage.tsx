@@ -18,6 +18,8 @@
  *                         AboutMePage.swift (the name and the About me details); RewritePreset.swift (rewrite presets);
  *                         Preferences.swift (blockedApps, blockedSites, other settings); SettingsNavigation.swift
  *                         (pages); ModelsPage.swift
+ *   Settings file         Tabbit/Core/SettingsFile.swift (every field in it, and what stays on the Mac);
+ *                         SettingsFileSection.swift (Save…, Load…, Add or Replace)
  *   Online                README "Privacy" and "Install"; ModelCatalog.swift (Hugging Face); Info.plist (Sparkle feed);
  *                         Updater.swift (a check at launch and Sparkle's own every four hours while it runs)
  *   Ollama and LM Studio  README "Ollama and LM Studio"; LocalServerAddress.swift; LocalServerTransport.swift
@@ -120,6 +122,22 @@ export function PrivacyPage() {
         ]}
       />
       <p>The language you write in is worked out on your Mac and never saved.</p>
+
+      <h2>The settings file</h2>
+      <p>
+        To move to another Mac or keep a copy, you can save your settings to a file in Settings → General → Settings file. Tabbit writes this file only when
+        you choose Save, puts it where you say, and never sends it anywhere.
+      </p>
+      <ul>
+        <li>
+          <strong>In the file:</strong> your name and About me details, learned and added words and phrases, text shortcuts, rewrite presets, writing styles and
+          instructions, your lists of apps and websites, your keys, and your switches.
+        </li>
+        <li>
+          <strong>Not in the file:</strong> your statistics, the models and which one you picked, the Ollama or LM Studio address, and the macOS permissions.
+        </li>
+      </ul>
+      <p>The file is plain text, so anyone who opens it can read your details. Keep it to yourself, and delete it when you no longer need it.</p>
 
       <h2>When it goes online</h2>
       <p>For two things only, and neither request contains anything you typed:</p>
