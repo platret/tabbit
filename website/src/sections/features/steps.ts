@@ -5,7 +5,7 @@
  * server render show the `rest` frame (the most telling finished still of each demo).
  */
 import { useEffect, useState } from "react";
-import { useInView, useReducedMotion } from "../../lib/motion";
+import { useInView, useMotionPaused, useReducedMotion } from "../../lib/motion";
 
 export type Frame<S> = S & { ms: number };
 export type Script<S> = { frames: Frame<S>[]; rest: number };
@@ -51,14 +51,15 @@ export function useSteps<S>({ frames, rest }: Script<S>) {
   const [i, setI] = useState(rest);
   const [ref, active] = useInView<HTMLDivElement>("0px", 0.3);
   const reduced = useReducedMotion();
+  const paused = useMotionPaused();
   useEffect(() => {
     if (reduced) {
       setI(rest);
       return;
     }
-    if (!active) return;
+    if (!active || paused) return;
     const id = window.setTimeout(() => setI((n) => (n + 1) % frames.length), frames[i]?.ms ?? 400);
     return () => window.clearTimeout(id);
-  }, [i, active, reduced, frames, rest]);
+  }, [i, active, reduced, paused, frames, rest]);
   return [ref, frames[i] ?? frames[rest]] as const;
 }

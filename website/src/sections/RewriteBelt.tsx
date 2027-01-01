@@ -13,7 +13,7 @@ import type { CSSProperties } from "react";
 import { AppIcon } from "../components/Brand";
 import { Keycap } from "../components/Keycap";
 import { SectionHead } from "../components/SectionHead";
-import { useInView, useReducedMotion } from "../lib/motion";
+import { useInView, useMotionPaused, useReducedMotion } from "../lib/motion";
 import { RewriteTranslate } from "./RewriteTranslate";
 import "./RewriteBelt.css";
 
@@ -45,7 +45,8 @@ export function RewriteBelt() {
   const [hold, setHold] = useState(false);
   const [ref, inView] = useInView<HTMLDivElement>();
   const reduced = useReducedMotion();
-  const running = auto && inView && !reduced && !hold;
+  const paused = useMotionPaused();
+  const running = auto && inView && !reduced && !paused && !hold;
 
   useEffect(() => {
     if (!running) return;

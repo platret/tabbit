@@ -11,6 +11,7 @@ import sideEyeIcon from "../assets/more/side-eye.webp?no-inline";
 import WetPaint from "../../components/design/WetPaint";
 import { Wordmark } from "../components/Brand";
 import { AUTHOR_URL, BACKSTAGE_URL, DISCUSSIONS_URL, FEED_PATH, NEW_TAB, tabFor, GITHUB_URL, KOFI_URL, LERNSPUR_URL, LICENSE_URL, NEW_ISSUE_URL, RELEASES_URL, SECURITY_URL, SIDE_EYE_URL, X_URL } from "../lib/links";
+import { useMotionPaused } from "../lib/motion";
 import { VERSION } from "../site/facts";
 import "./Footer.css";
 
@@ -72,10 +73,11 @@ const MORE: OtherApp[] = [
 ];
 
 export function Footer() {
+  const paused = useMotionPaused();
   return (
     <footer className="footer">
       <div className="footer__sheet">
-        <WetPaint colors={PAINT} speed={0.7} scale={0.9}>
+        <WetPaint colors={PAINT} speed={paused ? 0 : 0.7} scale={0.9}>
           <div className="footer__inner">
             <div className="footer__card">
               <div className="footer__brand">
