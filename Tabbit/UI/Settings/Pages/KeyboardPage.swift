@@ -42,12 +42,12 @@ struct KeyboardPage: View {
                 SettingsCard {
                     SettingsRow(title: "Toggle suggestions everywhere",
                                 subtitle: "Switches suggestions on or off in every app.") {
-                        ShortcutRecorder(name: .toggleGlobally)
+                        ShortcutRecorder(name: .toggleGlobally, presets: preferences.rewritePresets)
                     }
                     CardDivider()
                     SettingsRow(title: "Toggle suggestions in the current app",
                                 subtitle: "Adds the frontmost app to the blocklist, or takes it off again.") {
-                        ShortcutRecorder(name: .toggleCurrentApp)
+                        ShortcutRecorder(name: .toggleCurrentApp, presets: preferences.rewritePresets)
                     }
                 }
             }
@@ -56,7 +56,7 @@ struct KeyboardPage: View {
                 SettingsCard {
                     SettingsRow(title: "Rewrite selected text",
                                 subtitle: "Opens rewrites of the selection in other tones or languages, right from the keyboard.") {
-                        ShortcutRecorder(name: .rewriteSelection)
+                        ShortcutRecorder(name: .rewriteSelection, presets: preferences.rewritePresets)
                     }
                 }
             }
@@ -129,16 +129,6 @@ struct AcceptKeys: Equatable {
         }
         result[slot] = combo
         return result
-    }
-}
-
-/// KeyboardShortcuts' recorder at the size of the other trailing controls.
-private struct ShortcutRecorder: View {
-    var name: KeyboardShortcuts.Name
-
-    var body: some View {
-        KeyboardShortcuts.Recorder(for: name)
-            .frame(width: 150)
     }
 }
 

@@ -27,7 +27,7 @@ struct RewritePage: View {
         ScrollViewReader { proxy in
             SettingsPageScroll {
                 SettingsSection(title: "Presets",
-                                note: "What the rewrite panel offers, in this order. The first nine that show get the number keys.") {
+                                note: "What the rewrite panel offers, in this order. The first nine that show get the number keys. A shortcut rewrites the selected text right away, without the panel.") {
                     SettingsCard {
                         ForEach(Array(preferences.rewritePresets.enumerated()), id: \.element.id) { index, preset in
                             row(preset, at: index)
@@ -76,6 +76,7 @@ struct RewritePage: View {
         let isDragged = drag?.id == preset.id
         return PresetRow(preset: preset,
                          number: RewritePresetKeys.number(of: preset.id, in: preferences.rewritePresets.filter { !$0.isHidden }),
+                         allPresets: preferences.rewritePresets,
                          isEditing: draft?.original?.id == preset.id,
                          onEdit: { draft = RewritePresetEditing.Draft(editing: preset) },
                          onToggleHidden: {
@@ -191,11 +192,13 @@ struct RewritePage: View {
     }
 }
 
-/// Handle, number key, symbol, name over the prompt's start, and the buttons. The number keeps its space when there
+/// Handle, number key, symbol, name over the prompt's start, its shortcut, and the buttons. The number keeps its space when there
 /// is none, so the names line up.
 private struct PresetRow<Handle: View, MenuItems: View>: View {
     var preset: RewritePreset
     var number: Int?
+    /// For the recorder, which refuses a shortcut another preset has.
+    var allPresets: [RewritePreset]
     var isEditing: Bool
     var onEdit: () -> Void
     var onToggleHidden: () -> Void
@@ -230,6 +233,9 @@ private struct PresetRow<Handle: View, MenuItems: View>: View {
             .lineLimit(1)
             .truncationMode(.tail)
             .frame(maxWidth: .infinity, alignment: .leading)
+            ShortcutRecorder(name: preset.id.shortcutName, presets: allPresets, width: 130)
+                .help(preset.id == .translate ? "Opens the panel with the languages" : "Rewrites the selected text without the panel")
+                .accessibilityLabel("Shortcut for \(preset.name)")
             if preset.id != .translate {
                 Button("Edit", action: onEdit)
                     .buttonStyle(.soft)

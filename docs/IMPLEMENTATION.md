@@ -45,6 +45,7 @@ The Xcode project is generated from `project.yml`. Sources are picked up by fold
 | Accept all | keycode 50 | `Preferences.acceptAllKey`, event tap | ` (US) / < (Swiss German) |
 | Undo | Esc | `Preferences.undoKey`, event tap, `Engine/UndoHistory` | Only while an undo is pending: the history is non-empty and under 5 s old; any other key, click, scroll, app switch, change of window or settings/hotkey change clears it. Otherwise Esc passes through untouched. Before deleting, the field is re-read (same pid, not secure, text before the caret still ends with the accepted text); synthetic Deletes use a private event source so held modifiers never leak in; quick repeats are chained and cancelled when the user types. Each press reverts one accepted chunk. A completion is not shown again and stays turned down at that spot (`SuggestionRejections`), so a Tab right after does what Tab does; a typo fix or text shortcut shows again. Undone words are subtracted from stats (`StatsUndoRecording`). `CompletionEngine.onUndo` → `MascotClap.oops()` makes every bunny, the menu bar icon included, wince |
 | Rewrite | ⌥` | KeyboardShortcuts `.rewriteSelection` | `RewriteController.interceptTrigger` lets the onboarding playground take it while its window is key |
+| Preset shortcuts | none | KeyboardShortcuts, one name per preset (`RewritePreset.ID.shortcutName`) | Rewrite the selection without the panel. See Headless rewrites. Esc is swallowed only while such a rewrite runs |
 | Accept sentence | → | `Preferences.acceptWithArrowKeys`, event tap (`KeyIntent.acceptSentence`) | Fixed key. Swallowed only while a suggestion shows and the caret is at the end of its line (`FieldSnapshot.isKnownToBeAtLineEnd`, the overlay's own rule, and the field re-read since the user last typed); takes through the next sentence end (`WordChunker.throughSentenceEnd`) or the rest. An About me detail goes whole, a typo fix or text shortcut as with Tab. Mid-line, with nothing shown, or with ⇧/⌘/⌃ held it passes through |
 | Accept word at line end | ⌥→ | `Preferences.acceptWithArrowKeys`, event tap (`KeyIntent.acceptWordAtLineEnd`) | Fixed key. Same as Tab, under the same conditions as → |
 | Numbered lists | 1 to 9, or ⌃1 to ⌃9 | `Preferences.showWordChoices` and `showSynonyms`, event tap (`KeyIntent.choice`) | Fixed keys. A plain number goes by the character it types, so the keypad and ⇧ with a digit on French layouts work; ⌃ goes by position on the top row. Swallowed only while that number is listed. See Word choices |
@@ -169,7 +170,7 @@ choices in order: the built-in tones, Translate and the user's own presets (`Rew
 
 - Nothing is stored while the list equals `RewritePreset.defaults`. A built-in stores only what the user changed (its
   name, prompt, hidden), so a later version can still improve a prompt nobody edited, and a tone added later shows up at the end.
-- `RewritePresetRules` has the limits (name 1–30 characters, prompt 1–500, 20 custom presets, names unique ignoring
+- `RewritePresetRules` has the limits (name 1–30 characters, prompt 1–1,000, 20 custom presets, names unique ignoring
   case) and reads the stored list entry by entry: a damaged one never drops the rest.
 - Number keys follow what shows (`RewritePresetKeys`): the first nine get 1–9, hiding one frees its number. In the
   language row the languages come first; Translate's own key goes back, or the one after the last language when a language needs it.
@@ -185,6 +186,23 @@ choices in order: the built-in tones, Translate and the user's own presets (`Rew
 
 Review renders: `TEST_RUNNER_TABBIT_REWRITE_RENDER=/folder xcodebuild … test -only-testing:TabbitTests/RewritePresetsRenderTests`
 writes the page and the panel, light and dark.
+
+## Headless rewrites (preset shortcuts)
+
+A preset can have its own global shortcut (Settings › Rewrite, none by default). It rewrites the selection without the
+panel and replaces it when the result is ready. `HeadlessRewriter` runs it, `RewriteProgressIndicator` shows the
+thinking bunny next to the selection, `RewriteTargetReader` (shared with the panel) reads and checks the selection.
+
+- KeyboardShortcuts stores the keys, not `Preferences.rewritePresets`. `RewritePresetShortcuts` follows the list: hidden
+  presets keep their shortcut, a deleted preset's shortcut is cleared, a copy starts without one. The recorders refuse a
+  shortcut another preset or Tabbit action has (`ShortcutConflicts`).
+- No panel holds the keyboard, so the user can move on. Esc, any other key, a click or another app stops the rewrite and
+  nothing is replaced. A scroll stops it only where the app hides its selection from Accessibility, because there the last
+  check could not tell that the caret moved.
+- Before replacing, the field, the selection and the text before it have to be the same as at the start. Otherwise, or
+  without an editable field, the result is copied and a message says so. Tabbit never brings the old app to the front.
+- It uses `IntentServices.rewrite`, so suggestions and synonyms leave the model alone meanwhile. Undo is the app's own ⌘Z.
+- Translate needs a language: its shortcut opens the panel with the language row.
 
 ## Rewrite changes
 

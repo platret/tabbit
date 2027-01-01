@@ -116,7 +116,7 @@ struct RewritePreset: Codable, Equatable, Identifiable {
 /// What makes a preset valid, with the messages Settings and the panel show when one is not.
 enum RewritePresetRules {
     static let maxNameLength = 30
-    static let maxPromptLength = 500
+    static let maxPromptLength = 1_000
     static let maxCustomCount = 20
 
     enum Problem: Equatable {
@@ -135,7 +135,7 @@ enum RewritePresetRules {
             case .nameTooLong: return "Keep the name to 30 characters."
             case .nameTaken(let name): return "“\(name)” is already taken. Pick another name."
             case .emptyPrompt: return "Add a prompt."
-            case .promptTooLong: return "Keep the prompt to 500 characters."
+            case .promptTooLong: return "Keep the prompt to 1,000 characters."
             }
         }
     }
