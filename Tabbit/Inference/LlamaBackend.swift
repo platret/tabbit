@@ -299,32 +299,42 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
             + (request.before.isEmpty ? "" : " " + request.before)
         let start = try session.tokenize(head, addSpecial: true, parseSpecial: false)
         let after = try session.tokenize(request.after, addSpecial: false, parseSpecial: false).prefix(SynonymFit.tokens)
-        func measure(_ word: String) throws -> SynonymFit.Chances {
+        /// Nil as soon as `isWorthIt` says no: chances only fall, so a form that is behind never catches up.
+        func measure(_ word: String, while isWorthIt: (SynonymFit.Chances) -> Bool = { _ in true }) throws -> SynonymFit.Chances? {
             let own = try session.tokenize(" " + word, addSpecial: false, parseSpecial: false)
             try session.evaluate(start, for: .rewrite, reserving: own.count + after.count, isCancelled: { job.isCancelled })
             var result = SynonymFit.Chances(word: 0, after: 0)
             for token in own {
                 result.word += session.logChance(of: token)
+                guard isWorthIt(result) else { return nil }
                 try session.append(token)
             }
             for (index, token) in after.enumerated() {
                 result.after += session.logChance(of: token)
+                guard isWorthIt(result) else { return nil }
                 if index < after.count - 1 { try session.append(token) }
             }
             return result
         }
         guard start.count + Synonyms.maxTokens + after.count < session.contextLength else { return [] }
-        let own = try measure(request.word)
+        guard let own = try measure(request.word) else { return [] }
         var seen: Set<String> = []
         var words: [String] = []
         for (part, listed) in zip(answer.split(omittingEmptySubsequences: false, whereSeparator: Synonyms.isSeparator), chances) {
             guard let word = Synonyms.parse(String(part), for: request, swissSpelling: false).first, seen.insert(word.lowercased()).inserted
             else { continue }
-            let forms = [word] + SynonymFit.otherForms(of: word, for: request)
-            let scored = try forms.map { ($0, SynonymFit.score(try measure($0), own: own, listed: listed)) }
-            guard let best = scored.max(by: { $0.1 < $1.1 }), best.1 > limit,
-                  best.0 == word || Synonyms.canReplace(best.0, in: request) && seen.insert(best.0.lowercased()).inserted else { continue }
-            words.append(best.0)
+            func score(_ chances: SynonymFit.Chances) -> Float { SynonymFit.score(chances, own: own, listed: listed) }
+            var best: String?
+            var bestScore = limit
+            // The word as listed comes last: where there are other forms, it has the wrong ending and is ruled out soonest.
+            for form in SynonymFit.otherForms(of: word, for: request) + [word] {
+                guard let chances = try measure(form, while: { score($0) > bestScore }) else { continue }
+                best = form
+                bestScore = score(chances)
+            }
+            guard let best, best == word || Synonyms.canReplace(best, in: request) && seen.insert(best.lowercased()).inserted
+            else { continue }
+            words.append(best)
             if words.count == Synonyms.maxListed { break }
         }
         return words
