@@ -112,7 +112,7 @@ export function PrivacyPage() {
             "Settings → Style",
           ],
           ["Statistics: counts and app names, never your text", "Settings → Statistics"],
-          ["The apps and websites you switched Tabbit off for", "Settings → Blocklist"],
+          ["The apps and websites you switched Tabbit off for, and the apps you picked if it should suggest only there", "Settings → Blocklist"],
           ["The models you downloaded", "Settings → Models"],
           [
             "The process number and start time of open apps like VS Code that Tabbit already asked for access to their text. App names are not stored.",
