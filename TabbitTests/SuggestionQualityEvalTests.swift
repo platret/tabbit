@@ -235,7 +235,8 @@ final class SuggestionQualityEvalTests: XCTestCase {
                     let stepCase = EvalCase(id: "\(replay.id)@\(position)", category: "replay", app: replay.app,
                                             bundleID: replay.bundleID, host: replay.host, window: replay.window,
                                             above: replay.above, below: replay.below,
-                                            prefix: typed, suffix: replay.after, lang: replay.lang, expect: "either")
+                                            prefix: typed, suffix: replay.after, lang: replay.lang, expect: "either",
+                                            note: replay.note)
                     var result = await EngineRun(evalCase: stepCase, backend: backend, writerName: Self.writerName,
                                                  settleAfter: .milliseconds(30), wordCap: wordCap,
                                                  noRequestWait: 0.4).perform()
@@ -401,6 +402,8 @@ struct ReplayText: Decodable {
     /// Session replays: "wait" (default; the simulated user waits for every answer, so the run is repeatable) or
     /// "fast" (keys come at a fixed seeded rhythm whether or not the model has answered).
     var typing: String? = nil
+    /// What the user wrote in Settings › Style.
+    var note: String? = nil
     /// "tune" or "held"; see `EvalSplit`.
     var split: String? = nil
     /// Text under the caret's line in the same field from the start (a quoted mail, the rest of a document).
@@ -494,6 +497,8 @@ struct EvalCase: Decodable {
     var rejectExtension: Bool? = nil
     /// Only finishing the word being typed is welcome (launcher input): more than one word is wrong.
     var wordOnly: Bool? = nil
+    /// What the user wrote in Settings › Style; without it, `TABBIT_QUALITY_EVAL_INSTRUCTIONS`.
+    var note: String? = nil
     /// "tune" or "held"; see `EvalSplit`.
     var split: String? = nil
 
@@ -677,7 +682,7 @@ private final class EngineRun {
         // So are About me offers: the evaluation keeps measuring only the model.
         preferences.aboutMeEnabled = false
         preferences.suggestEmoji = false
-        preferences.writingInstructions = ProcessInfo.processInfo.environment["TABBIT_QUALITY_EVAL_INSTRUCTIONS"] ?? ""
+        preferences.writingInstructions = evalCase.note ?? ProcessInfo.processInfo.environment["TABBIT_QUALITY_EVAL_INSTRUCTIONS"] ?? ""
         if let wordCap { preferences.suggestionLength = wordCap }
         focus = EvalFocus(evalCase: evalCase)
         let visible = VisibleText(above: evalCase.above ?? [], below: evalCase.below ?? [])
