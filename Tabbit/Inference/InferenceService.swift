@@ -233,6 +233,7 @@ final class InferenceService {
             guard let url = selection.fileURL else { throw LoadError.modelNotDownloaded(selection.modelName) }
             let backend = LlamaBackend(modelURL: url, promptBuilder: .forDownloadedModel(id: selection.modelID))
             if selection.isBase { backend.thresholds = .base }
+            backend.readsTextBelowCaret = ModelCatalog.modelsReadingBelowCaret.contains(selection.modelID)
             return backend
         case .apple:
             #if canImport(FoundationModels)

@@ -15,6 +15,7 @@ final class FeatureEvalTests: XCTestCase {
         let entry = ModelCatalog.entries.first { $0.fileName == url.lastPathComponent }
         let backend = LlamaBackend(modelURL: url, promptBuilder: .forDownloadedModel(id: entry?.id ?? ""))
         if entry?.isBase == true { backend.thresholds = .base }
+        backend.readsTextBelowCaret = entry.map { ModelCatalog.modelsReadingBelowCaret.contains($0.id) } ?? false
         try await backend.prepare()
         return backend
     }

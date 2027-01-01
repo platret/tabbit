@@ -175,6 +175,7 @@ final class FakeBackend: CompletionBackend {
     /// `.apple` stands for a chat backend whose reply is fitted onto the typed text (`ReplyJoiner`).
     var kind = ProviderKind.llama
     var isReady = true
+    var readsTextBelowCaret = false
     var replies: [[String]]
     var delayBeforeEachPiece: Duration = .zero
     private(set) var requests: [CompletionRequest] = []
@@ -585,12 +586,20 @@ final class EngineCompletionTests: XCTestCase {
         XCTAssertEqual(h.backend.requests.map(\.prefix), ["My na"])
     }
 
-    func testTextUnderTheCaretsLineIsPassedToTheModel() async {
-        let h = EngineHarness(replies: [["me"]], context: FakeContextProvider(reply: "Window: Re: Lunch"))
-        h.focus.after = "\n\nJonas wrote:\n> Lunch on Friday?"
-        h.type("My na")
-        await h.waitUntil("requested") { h.backend.requests.count == 1 }
-        XCTAssertEqual(h.backend.requests[0].context, "Window: Re: Lunch\nVisible text:\nJonas wrote:\nLunch on Friday?")
+    func testTextUnderTheCaretsLineIsOnlyPassedToModelsMeasuredWithIt() async {
+        for (reads, context) in [(true, "Window: Re: Lunch\nVisible text:\nJonas wrote:\nLunch on Friday?"), (false, "Window: Re: Lunch")] {
+            let h = EngineHarness(replies: [["me"]], context: FakeContextProvider(reply: "Window: Re: Lunch"))
+            h.backend.readsTextBelowCaret = reads
+            h.focus.after = "\n\nJonas wrote:\n> Lunch on Friday?"
+            h.type("My na")
+            await h.waitUntil("requested") { h.backend.requests.count == 1 }
+            XCTAssertEqual(h.backend.requests[0].context, context)
+        }
+    }
+
+    func testTheModelsThatReadBelowTheCaretAreInTheCatalog() {
+        XCTAssertTrue(ModelCatalog.modelsReadingBelowCaret.allSatisfy { ModelCatalog.entry(for: $0) != nil })
+        XCTAssertTrue(ModelCatalog.modelsReadingBelowCaret.contains(ModelCatalog.defaultModelID))
     }
 
     func testContextIsPassedToTheModel() async {

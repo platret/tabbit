@@ -28,6 +28,8 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
     /// How sure the model has to be before a suggestion is shown. Set it before requesting: `InferenceService` does for
     /// base models, tests and the evaluation too.
     var thresholds: SuggestionPolicy.Thresholds = .default
+    /// Set like `thresholds`.
+    var readsTextBelowCaret = false
     /// Test-only: receives every finished completion's tokens and scores. Nil in the app, and never logged.
     var traceSink: ((CompletionTrace) -> Void)?
 

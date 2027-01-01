@@ -84,6 +84,8 @@ extension SuggestionPresenting {
 protocol CompletionBackend: AnyObject {
     var kind: ProviderKind { get }
     var isReady: Bool { get }
+    /// Requests carry the text under the caret's line in the same field (`ContextAssembler.adding(textBelowCaret:to:)`).
+    var readsTextBelowCaret: Bool { get }
     /// Load the selected model. Safe to call repeatedly.
     func prepare() async throws
     /// Continue the text. Streams text pieces; finishes at the word limit, a newline or end of sentence.
@@ -100,6 +102,9 @@ protocol CompletionBackend: AnyObject {
 }
 
 extension CompletionBackend {
+    /// Only for the models it was measured with (`ModelCatalog.modelsReadingBelowCaret`).
+    var readsTextBelowCaret: Bool { false }
+
     /// None: only the built-in models tell how likely each word is.
     func wordChoices(_ request: CompletionRequest, minChance: Float) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { $0.finish() }

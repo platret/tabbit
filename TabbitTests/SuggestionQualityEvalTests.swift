@@ -141,6 +141,7 @@ final class SuggestionQualityEvalTests: XCTestCase {
         if ModelCatalog.entries.contains(where: { $0.isBase && $0.fileName == modelURL.lastPathComponent }) {
             llama.thresholds = .base
         }
+        llama.readsTextBelowCaret = ModelCatalog.modelsReadingBelowCaret.contains(modelID)
         if shadow {
             llama.thresholds = .permissive
             llama.traceSink = { traces.add($0) }
@@ -777,6 +778,7 @@ final class RecordingBackend: CompletionBackend, @unchecked Sendable {
     }
 
     let inner: CompletionBackend
+    var readsTextBelowCaret: Bool { inner.readsTextBelowCaret }
     private let calls = OSAllocatedUnfairLock(initialState: [Call]())
 
     init(inner: CompletionBackend) {
