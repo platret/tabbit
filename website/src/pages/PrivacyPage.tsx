@@ -48,7 +48,7 @@ export function PrivacyPage() {
         <li>The name of the app and the title of its window.</li>
         <li>
           In browsers, the address of the page you are on. Tabbit uses only the site&rsquo;s name, such as <code>example.com</code>: for your website
-          blocklist, for the writing style in web mail, and as a hint for the model.
+          blocklist, for the writing style, and as a hint for the model.
         </li>
         <li>
           In browsers and web apps, the text around the field, such as the post you are replying to. This is on by default. Turn it off in Settings →
@@ -101,7 +101,10 @@ export function PrivacyPage() {
             "Your rewrite presets: their names and prompts. A prompt goes to the model on your Mac when you pick the preset. Presets are never learned from, and the text you select is never saved.",
             "Settings → Rewrite",
           ],
-          ["The writing style you picked for an app. Only the app and the style are stored.", "Settings → Style"],
+          [
+            "The writing style you picked for an app or a website. Only the app, or the website address you typed, and the style are stored. Tabbit keeps no list of the sites you visit.",
+            "Settings → Style",
+          ],
           [
             "The instructions you wrote about yourself and how you write, for all apps or for one. They go to the model on your Mac with each suggestion, and are never learned from or put in a report.",
             "Settings → Style",
