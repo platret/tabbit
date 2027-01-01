@@ -597,6 +597,24 @@ final class EngineCompletionTests: XCTestCase {
         }
     }
 
+    func testTextUnderTheCaretsLineStaysOutWhereTabbitIsOff() async {
+        let off: [(String, (EngineHarness) -> Void)] = [
+            ("a password, code or card field", { $0.focus.isSecure = true }),
+            ("a blocked site", { $0.focus.browserHost = "bank.example.com"; $0.preferences.blockedSites = ["bank.example.com"] }),
+            ("a blocked app", { $0.preferences.blockedApps.append(BlockedApp(bundleID: $0.focus.bundleID, name: $0.focus.appName)) }),
+            ("control: nothing is off", { _ in }),
+        ]
+        for (name, turnOff) in off {
+            let h = EngineHarness(replies: [["me"]])
+            h.backend.readsTextBelowCaret = true
+            h.focus.after = "\n\nJonas wrote:\n> Lunch on Friday?"
+            turnOff(h)
+            h.type("My na")
+            try? await Task.sleep(for: .milliseconds(150))
+            XCTAssertEqual(h.backend.requests.isEmpty, !name.hasPrefix("control"), name)
+        }
+    }
+
     func testTheModelsThatReadBelowTheCaretAreInTheCatalog() {
         XCTAssertTrue(ModelCatalog.modelsReadingBelowCaret.allSatisfy { ModelCatalog.entry(for: $0) != nil })
         XCTAssertTrue(ModelCatalog.modelsReadingBelowCaret.contains(ModelCatalog.defaultModelID))
