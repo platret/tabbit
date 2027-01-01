@@ -322,6 +322,8 @@ struct ReplayStep: Encodable {
     var msToShown: Double?
     var msBackendTotal: Double?
     var flags: [String]
+    /// What the model's limits let through, when the engine then showed nothing.
+    var held: String?
     var traceRequest: TracedRequest?
     var trace: CompletionTrace?
     var lang = ""
@@ -337,6 +339,7 @@ struct ReplayStep: Encodable {
         self.position = position
         typedTail = String(result.prefix.suffix(40))
         shown = result.shown
+        held = result.shown.isEmpty && !result.backendText.isEmpty ? result.backendText : nil
         words = result.words
         self.actual = String(actual.prefix(240))
         msToShown = result.msToShown
