@@ -118,6 +118,56 @@ final class SuggestionQualityEvalTests: XCTestCase {
         try JSONEncoder().encode(rows).write(to: out)
     }
 
+    /// How much of the text before the caret helps, and how long the model takes, in texts longer than it gets to see.
+    /// `TABBIT_BEFORE_LIMITS` lists the number of characters to try; the first is the one to compare with.
+    func testTextBeforeCaret() async throws {
+        let limits = Self.environment["TABBIT_BEFORE_LIMITS"]?.split(separator: ",").compactMap { Int($0) } ?? []
+        try XCTSkipIf(limits.isEmpty, "Set TABBIT_BEFORE_LIMITS to run")
+        func path(_ name: String) throws -> URL { URL(fileURLWithPath: try XCTUnwrap(Self.environment[name])) }
+        let fixture = try JSONDecoder().decode(EvalFixture.self, from: Data(contentsOf: path("TABBIT_QUALITY_EVAL_FIXTURE")))
+        let out = try path("TABBIT_QUALITY_EVAL_OUT")
+
+        struct Row: Encodable {
+            var variant, replay, kind, actual: String
+            var position: Int
+            var trace: CompletionTrace?
+        }
+        var rows: [Row] = []
+        for limit in limits {
+            var builder = PromptBuilder.forDownloadedModel(id: "gemma-4-e2b-base")
+            builder.maxPrefixCharacters = limit
+            let llama = LlamaBackend(modelURL: try path("TABBIT_QUALITY_EVAL_MODEL"), promptBuilder: builder)
+            llama.thresholds = .permissive
+            let traces = TraceStore()
+            llama.traceSink = { traces.add($0) }
+            try await llama.prepare()
+            defer { llama.unload() }
+            for replay in fixture.replays ?? [] {
+                let text = replay.text as NSString
+                let context = ContextAssembler.assemble(appName: replay.app, windowTitle: replay.window, pageHost: replay.host,
+                                                        visibleText: nil)
+                let space = CharacterSet.whitespacesAndNewlines
+                func isSpace(_ index: Int) -> Bool { UnicodeScalar(text.character(at: index)).map(space.contains) ?? false }
+                func isLetter(_ index: Int) -> Bool { UnicodeScalar(text.character(at: index)).map(CharacterSet.letters.contains) ?? false }
+                for position in max(3, replay.start ?? 0)..<text.length where isLetter(position) {
+                    let atStart = isSpace(position - 1)
+                    let inside = isSpace(position - 3) && isLetter(position - 2) && isLetter(position - 1)
+                    guard atStart || inside else { continue }
+                    let prefix = TextWindow.slice(text, TextWindow(length: text.length, selection: position..<position).before)
+                    var request = CompletionRequest(prefix: prefix, suffix: "", context: context,
+                                                    vocabulary: [], maxWords: 3, appName: replay.app, writerName: Self.writerName)
+                    request.language = WritingLanguage(rawValue: replay.lang)
+                    request.swissSpelling = Self.swissSpelling
+                    for try await _ in llama.complete(request) {}
+                    rows.append(Row(variant: limit == limits.first ? "now" : String(limit), replay: replay.id,
+                                    kind: atStart ? "start" : "inside", actual: String(text.substring(from: position).prefix(60)),
+                                    position: position, trace: traces.take(prefix: prefix)))
+                }
+            }
+        }
+        try JSONEncoder().encode(rows).write(to: out)
+    }
+
     func testSuggestionQuality() async throws {
         try XCTSkipUnless(Self.environment["TABBIT_QUALITY_EVAL"] == "1", "Set TABBIT_QUALITY_EVAL=1 to run")
         let modelURL = Self.environment["TABBIT_QUALITY_EVAL_MODEL"].map { URL(fileURLWithPath: $0) }
