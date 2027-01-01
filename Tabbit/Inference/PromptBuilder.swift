@@ -27,7 +27,9 @@ struct PromptBuilder {
     var labelsSwissGerman = false
     /// The user's note keeps its line breaks, so an example mail in it looks like one. Measured with Gemma 4 E2B Base on 20
     /// notes: with an example, what the note asks for was the next word in 81 % of the places instead of 50 % (62 % instead
-    /// of 32 % on 8 notes written for a last check). Ordinary texts were no worse for it. A rule on its own does little.
+    /// of 32 % on 8 notes written for a last check). Ordinary English and German texts were no worse for it, now that phrases
+    /// copied from the note are held back (`SuggestionPolicy`). With one example note per language, wrong first words went up
+    /// by 10 % in Italian and 5 % in Spanish against a rule, and not in French. A rule on its own does little.
     var keepsNoteLines = false
 
     /// The models that see 3,700 characters of typed text instead of 1,500, so names and words from earlier in a long
