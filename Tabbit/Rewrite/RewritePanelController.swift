@@ -70,7 +70,7 @@ final class RewritePanelController: NSObject, NSWindowDelegate {
         panel.setContent(hostingView, cornerRadius: RewritePanelView.cornerRadius)
         panel.delegate = self
         addResizeArea(to: panel)
-        panel.setAccessibilityTitle("Rewrite")
+        panel.setAccessibilityTitle(tr("Rewrite"))
         self.panel = panel
 
         panel.makeKeyAndOrderFront(nil)

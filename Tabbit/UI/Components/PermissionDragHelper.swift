@@ -386,7 +386,7 @@ final class PermissionDragHelper {
         panel.hasShadow = true
         panel.animationBehavior = .none
         panel.isMovableByWindowBackground = true
-        panel.title = "\(Brand.name) permission helper"
+        panel.title = tr("\(Brand.name) permission helper")
 
         let material = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
         material.material = .popover

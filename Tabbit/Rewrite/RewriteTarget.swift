@@ -40,7 +40,7 @@ final class RewriteTargetReader {
 
         if field?.isSecure == true || (field == nil && IsSecureEventInputEnabled()) {
             logger.debug("Rewrite refused: secure field")
-            return .refused("Rewriting is off in password fields", anchor: anchor)
+            return .refused(tr("Rewriting is off in password fields"), anchor: anchor)
         }
         if let problem = problem() { return .refused(problem, anchor: anchor) }
 
@@ -49,9 +49,9 @@ final class RewriteTargetReader {
         if !readFromAccessibility {
             text = await copier.copySelection() ?? ""
         }
-        guard !text.isBlank else { return .refused("Select some text first", anchor: anchor) }
+        guard !text.isBlank else { return .refused(tr("Select some text first"), anchor: anchor) }
         guard text.count <= RewritePrompts.maxSelectionLength else {
-            return .refused("That’s a lot of text — select a shorter part", anchor: anchor)
+            return .refused(tr("That’s a lot of text — select a shorter part"), anchor: anchor)
         }
         let frontmost = NSWorkspace.shared.frontmostApplication
         return .target(RewriteTarget(

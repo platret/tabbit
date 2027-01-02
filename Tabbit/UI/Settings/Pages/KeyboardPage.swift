@@ -6,68 +6,68 @@ struct KeyboardPage: View {
 
     var body: some View {
         SettingsPageScroll {
-            SettingsSection(title: "Accepting Suggestions") {
+            SettingsSection(title: tr("Accepting Suggestions")) {
                 SettingsCard {
-                    SettingsRow(title: "Accept next word", subtitle: "Takes the suggestion one word at a time.") {
+                    SettingsRow(title: tr("Accept next word"), subtitle: tr("Takes the suggestion one word at a time.")) {
                         KeyComboRecorder(combo: acceptKeyBinding(.word), defaultCombo: .tab,
-                                         accessibilityName: "Accept next word")
+                                         accessibilityName: tr("Accept next word"))
                     }
                     CardDivider()
-                    SettingsRow(title: "Accept full completion", subtitle: "Takes the whole suggestion at once.") {
+                    SettingsRow(title: tr("Accept full completion"), subtitle: tr("Takes the whole suggestion at once.")) {
                         KeyComboRecorder(combo: acceptKeyBinding(.all), defaultCombo: .grave,
-                                         accessibilityName: "Accept full completion")
+                                         accessibilityName: tr("Accept full completion"))
                     }
                     CardDivider()
-                    SettingsRow(title: "Undo last accept",
-                                subtitle: "Takes back what you just accepted and shows it as a suggestion again. Works only right after accepting.") {
+                    SettingsRow(title: tr("Undo last accept"),
+                                subtitle: tr("Takes back what you just accepted and shows it as a suggestion again. Works only right after accepting.")) {
                         KeyComboRecorder(combo: acceptKeyBinding(.undo), defaultCombo: .escape,
-                                         accessibilityName: "Undo last accept")
+                                         accessibilityName: tr("Undo last accept"))
                     }
                     CardDivider()
-                    SettingsToggleRow(title: "Accept with arrow keys",
-                                      subtitle: "→ takes the rest of the sentence, ⌥→ takes one word, when the suggestion is at the end of a line.",
+                    SettingsToggleRow(title: tr("Accept with arrow keys"),
+                                      subtitle: tr("→ takes the rest of the sentence, ⌥→ takes one word, when the suggestion is at the end of a line."),
                                       isOn: $preferences.acceptWithArrowKeys)
                     CardDivider()
-                    SettingsToggleRow(title: "Numbered word choices",
-                                      subtitle: "Pause to see the likeliest next words. Type a word’s number to take it. Works with the models \(Brand.name) downloads.",
+                    SettingsToggleRow(title: tr("Numbered word choices"),
+                                      subtitle: tr("Pause to see the likeliest next words. Type a word’s number to take it. Works with the models \(Brand.name) downloads."),
                                       isOn: $preferences.showWordChoices)
                     CardDivider()
-                    SettingsToggleRow(title: "Synonyms for a selected word",
-                                      subtitle: "Select a word you wrote to see others that fit. Type a number to swap it.",
+                    SettingsToggleRow(title: tr("Synonyms for a selected word"),
+                                      subtitle: tr("Select a word you wrote to see others that fit. Type a number to swap it."),
                                       isOn: $preferences.showSynonyms)
                 }
             }
 
-            SettingsSection(title: "Turning Suggestions On and Off") {
+            SettingsSection(title: tr("Turning Suggestions On and Off")) {
                 SettingsCard {
-                    SettingsRow(title: "Toggle suggestions everywhere",
-                                subtitle: "Switches suggestions on or off in every app.") {
+                    SettingsRow(title: tr("Toggle suggestions everywhere"),
+                                subtitle: tr("Switches suggestions on or off in every app.")) {
                         ShortcutRecorder(name: .toggleGlobally, presets: preferences.rewritePresets)
                     }
                     CardDivider()
-                    SettingsRow(title: "Toggle suggestions in the current app",
-                                subtitle: "Adds the frontmost app to the blocklist, or takes it off again.") {
+                    SettingsRow(title: tr("Toggle suggestions in the current app"),
+                                subtitle: tr("Adds the frontmost app to the blocklist, or takes it off again.")) {
                         ShortcutRecorder(name: .toggleCurrentApp, presets: preferences.rewritePresets)
                     }
                 }
             }
 
-            SettingsSection(title: "Rewriting") {
+            SettingsSection(title: tr("Rewriting")) {
                 SettingsCard {
-                    SettingsRow(title: "Rewrite selected text",
-                                subtitle: "Opens rewrites of the selection in other tones or languages, right from the keyboard.") {
+                    SettingsRow(title: tr("Rewrite selected text"),
+                                subtitle: tr("Opens rewrites of the selection in other tones or languages, right from the keyboard.")) {
                         ShortcutRecorder(name: .rewriteSelection, presets: preferences.rewritePresets)
                     }
                 }
             }
 
             HStack(spacing: 16) {
-                Text("Click a shortcut, then press the new keys. Esc cancels. Delete clears a shortcut, or restores the default of an accept or undo key.")
+                Text(tr("Click a shortcut, then press the new keys. Esc cancels. Delete clears a shortcut, or restores the default of an accept or undo key."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Restore Defaults", action: restoreDefaults)
+                Button(tr("Restore Defaults"), action: restoreDefaults)
                     .buttonStyle(.soft)
             }
             .padding(.horizontal, Theme.rowHorizontalPadding)

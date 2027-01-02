@@ -15,13 +15,13 @@ struct TimeSavedShareButtons: View {
             Button {
                 if let view = anchor.view { TimeSavedSharing.share(model, from: view) }
             } label: {
-                Label("Share…", systemImage: "square.and.arrow.up")
+                Label(tr("Share…"), systemImage: "square.and.arrow.up")
             }
             .background(TimeSavedShareAnchorView(anchor: anchor))
-            Button("Save Image…") {
+            Button(tr("Save Image…")) {
                 TimeSavedSharing.save(model, in: anchor.view?.window)
             }
-            Button(copied ? "Copied" : "Copy Image") {
+            Button(copied ? tr("Copied") : tr("Copy Image")) {
                 guard TimeSavedSharing.copy(model) else { return }
                 copied = true
                 Task {

@@ -3,20 +3,20 @@ import SwiftUI
 extension PermissionKind {
     var title: String {
         switch self {
-        case .accessibility: return "Accessibility"
-        case .inputMonitoring: return "Input Monitoring"
-        case .screenRecording: return "Screen Recording"
+        case .accessibility: return tr("Accessibility")
+        case .inputMonitoring: return tr("Input Monitoring")
+        case .screenRecording: return tr("Screen Recording")
         }
     }
 
     var explanation: String {
         switch self {
         case .accessibility:
-            return "Finds the text field you are typing in and places suggestions at the caret."
+            return tr("Finds the text field you are typing in and places suggestions at the caret.")
         case .inputMonitoring:
-            return "Notices your typing in any app so \(Brand.name) knows when to suggest."
+            return tr("Notices your typing in any app so \(Brand.name) knows when to suggest.")
         case .screenRecording:
-            return "Optional. Lets suggestions use the text on screen, when turned on in General."
+            return tr("Optional. Lets suggestions use the text on screen, when turned on in General.")
         }
     }
 
@@ -33,7 +33,7 @@ struct PermissionRow: View {
             if permissions.isGranted(kind) {
                 GrantedLabel()
             } else {
-                Button("Grant") { permissions.requestWithDragHelper(kind, source: .settingsPermissions) }
+                Button(tr("Grant")) { permissions.requestWithDragHelper(kind, source: .settingsPermissions) }
                     .buttonStyle(.soft)
             }
         }

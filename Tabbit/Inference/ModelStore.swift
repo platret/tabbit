@@ -14,8 +14,6 @@ struct ModelEntry: Identifiable, Hashable {
     var name: String
     var vendor: Vendor
     var provider: ProviderKind
-    /// e.g. "3.1 GB · runs on this Mac with llama.cpp"
-    var detail: String
     var sizeBytes: Int64
     var fileName: String
     var downloadURL: URL?
@@ -23,6 +21,14 @@ struct ModelEntry: Identifiable, Hashable {
     /// Only continues text: better at suggestions, but it can't follow an instruction, so Rewrite needs another model
     /// (`RewriteModel`).
     var isBase: Bool = false
+
+    /// e.g. "3.1 GB · runs on this Mac with llama.cpp"
+    var detail: String {
+        let size = ModelCatalog.formattedSize(sizeBytes)
+        if provider == .apple { return tr("Built into macOS 26 · no download") }
+        if vendor == .custom { return tr("\(size) · your own GGUF file") }
+        return isBase ? tr("\(size) · better suggestions, runs on this Mac") : tr("\(size) · runs on this Mac with llama.cpp")
+    }
 }
 
 enum ModelInstallState: Equatable {
@@ -110,7 +116,7 @@ final class ModelStore {
 
         let arrived = request.partialBytes
         guard Self.hasRoom(forDownloadOf: max(0, entry.sizeBytes - arrived), available: availableDiskSpace()) else {
-            states[id] = .failed("Not enough free disk space. \(entry.name) needs about \(ModelCatalog.formattedSize(entry.sizeBytes)).")
+            states[id] = .failed(tr("Not enough free disk space. \(entry.name) needs about \(ModelCatalog.formattedSize(entry.sizeBytes))."))
             return
         }
 
@@ -241,7 +247,7 @@ final class ModelStore {
             do {
                 try FileManager.default.removeItem(at: url)
             } catch {
-                states[id] = .failed("Could not delete the model: \(error.localizedDescription)")
+                states[id] = .failed(tr("Could not delete the model: \(error.localizedDescription)"))
                 return
             }
         }

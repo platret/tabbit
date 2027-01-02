@@ -29,9 +29,9 @@ struct StatisticsPage: View {
 
     private var header: some View {
         HStack {
-            Text("Overview").font(.system(size: 15, weight: .semibold))
+            Text(tr("Overview")).font(.system(size: 15, weight: .semibold))
             Spacer()
-            Picker("Range", selection: $range) {
+            Picker(tr("Range"), selection: $range) {
                 ForEach(StatsRange.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
@@ -51,37 +51,37 @@ private struct OverviewGrid: View {
         Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             GridRow {
                 MetricCard(
-                    title: "Words accepted",
+                    title: tr("Words accepted"),
                     value: StatsFormat.number(totals.wordsAccepted),
-                    detail: "\(StatsFormat.number(summary.wordsAcceptedToday)) today"
+                    detail: tr("\(StatsFormat.number(summary.wordsAcceptedToday)) today")
                 )
                 MetricCard(
-                    title: "Acceptance rate",
+                    title: tr("Acceptance rate"),
                     value: StatsFormat.percent(summary.acceptanceRate),
-                    detail: "\(StatsFormat.number(totals.suggestionsAccepted)) of "
-                        + StatsFormat.count(totals.suggestionsShown, "suggestion")
+                    detail: tr(totals.suggestionsShown, one: "\(StatsFormat.number(totals.suggestionsAccepted)) of 1 suggestion",
+                               other: "\(StatsFormat.number(totals.suggestionsAccepted)) of \(StatsFormat.number(totals.suggestionsShown)) suggestions")
                 )
                 MetricCard(
-                    title: "Typos fixed",
+                    title: tr("Typos fixed"),
                     value: StatsFormat.number(totals.typosAccepted),
-                    detail: "of \(StatsFormat.number(totals.typosOffered)) offered"
+                    detail: tr("of \(StatsFormat.number(totals.typosOffered)) offered")
                 )
             }
             GridRow {
                 MetricCard(
-                    title: "Time saved",
+                    title: tr("Time saved"),
                     value: StatsFormat.duration(summary.timeSaved),
                     detail: StatsFormat.count(totals.keystrokesSaved, "keystroke")
                 )
                 MetricCard(
-                    title: "Written with \(Brand.name)",
+                    title: tr("Written with \(Brand.name)"),
                     value: StatsFormat.percent(summary.writtenShare),
-                    detail: "of all the words you wrote"
+                    detail: tr("of all the words you wrote")
                 )
                 MetricCard(
-                    title: "Streak",
+                    title: tr("Streak"),
                     value: StatsFormat.count(summary.currentStreak, "day"),
-                    detail: "Longest: \(StatsFormat.count(summary.longestStreak, "day"))"
+                    detail: tr("Longest: \(StatsFormat.count(summary.longestStreak, "day"))")
                 )
             }
         }
@@ -121,7 +121,7 @@ private struct WordsChartCard: View {
         let total = summary.buckets.reduce(0) { $0 + $1.words }
         VStack(alignment: .leading, spacing: 14) {
             StatsCardHeader(
-                title: "Words accepted",
+                title: tr("Words accepted"),
                 note: "\(StatsFormat.number(total)) \(summary.range.periodPhrase)"
             )
             Chart(summary.buckets) { bucket in
@@ -163,18 +163,19 @@ private struct BusiestHourCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("Busiest hour")
+            Text(tr("Busiest hour"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
             if let hour = summary.busiestHour {
                 Text(StatsFormat.hour(hour, calendar: calendar))
                     .font(.system(size: 28, weight: .semibold))
-                Text("\(StatsFormat.count(summary.totals.hourlyWordsAccepted[hour], "word")) accepted in this hour")
+                Text(tr(summary.totals.hourlyWordsAccepted[hour], one: "1 word accepted in this hour",
+                        other: "\(StatsFormat.number(summary.totals.hourlyWordsAccepted[hour])) words accepted in this hour"))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             } else {
                 Text("–").font(.system(size: 28, weight: .semibold))
-                Text("No accepted words yet")
+                Text(tr("No accepted words yet"))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
@@ -222,11 +223,11 @@ private struct TopAppsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Top apps")
+            Text(tr("Top apps"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
             if apps.isEmpty {
-                Text("Apps where you accept suggestions show up here.")
+                Text(tr("Apps where you accept suggestions show up here."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

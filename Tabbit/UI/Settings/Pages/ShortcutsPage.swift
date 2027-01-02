@@ -18,11 +18,11 @@ struct ShortcutsPage: View {
 
     var body: some View {
         SettingsPageScroll {
-            SettingsSection(title: "Text Shortcuts",
-                            note: "Type a shortcut like ;addr and Tab turns it into your text. Works with no model, never in password fields.") {
+            SettingsSection(title: tr("Text Shortcuts"),
+                            note: tr("Type a shortcut like ;addr and Tab turns it into your text. Works with no model, never in password fields.")) {
                 SettingsCard {
                     if preferences.textShortcuts.isEmpty {
-                        EmptyStateRow(text: "No shortcuts yet. Try ;addr for your address.")
+                        EmptyStateRow(text: tr("No shortcuts yet. Try ;addr for your address."))
                     } else {
                         ForEach(Array(preferences.textShortcuts.enumerated()), id: \.element.id) { index, shortcut in
                             if index > 0 { CardDivider() }
@@ -50,7 +50,7 @@ struct ShortcutsPage: View {
                         Button {
                             draft = TextShortcutEditing.Draft()
                         } label: {
-                            Label("Add Shortcut…", systemImage: "plus")
+                            Label(tr("Add Shortcut…"), systemImage: "plus")
                         }
                         .buttonStyle(.soft)
                         .disabled(TextShortcutEditing.isFull(preferences.textShortcuts))
@@ -93,11 +93,11 @@ private struct ShortcutRow: View {
                 .truncationMode(.tail)
                 .help(shortcut.expansion)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Edit", action: onEdit)
+            Button(tr("Edit"), action: onEdit)
                 .buttonStyle(.soft)
                 .disabled(isEditing)
-                .accessibilityLabel("Edit \(shortcut.trigger)")
-            RemoveButton(label: "Remove \(shortcut.trigger)", action: onRemove)
+                .accessibilityLabel(tr("Edit \(shortcut.trigger)"))
+            RemoveButton(label: tr("Remove \(shortcut.trigger)"), action: onRemove)
         }
         .padding(.horizontal, Theme.rowHorizontalPadding)
         .padding(.vertical, 9)
@@ -115,21 +115,21 @@ private struct ShortcutEditor: View {
         let problems = draft.visibleProblems(in: existing)
         SettingsCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(draft.original == nil ? "New Shortcut" : "Edit \(draft.original?.trigger ?? "")")
+                Text(draft.original == nil ? tr("New Shortcut") : tr("Edit \(draft.original?.trigger ?? "")"))
                     .font(.system(size: 13, weight: .semibold))
 
                 VStack(alignment: .leading, spacing: 6) {
-                    FieldLabel(text: "Shortcut")
-                    TextField("Shortcut", text: $draft.trigger, prompt: Text(verbatim: ";addr"))
+                    FieldLabel(text: tr("Shortcut"))
+                    TextField(tr("Shortcut"), text: $draft.trigger, prompt: Text(verbatim: ";addr"))
                         .textFieldStyle(.roundedBorder)
                         .font(.system(size: 13, design: .monospaced))
                         .frame(maxWidth: 220)
                         .labelsHidden()
-                        .accessibilityLabel("Shortcut")
+                        .accessibilityLabel(tr("Shortcut"))
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    FieldLabel(text: "Turns into")
+                    FieldLabel(text: tr("Turns into"))
                     TextEditor(text: $draft.expansion)
                         .font(.system(size: 13))
                         .scrollContentBackground(.hidden)
@@ -141,8 +141,8 @@ private struct ShortcutEditor: View {
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .strokeBorder(Theme.cardStroke)
                         }
-                        .accessibilityLabel("Text the shortcut turns into")
-                    Text(verbatim: "{date}, {time} and {weekday} fill themselves in. {date+7} is a week from now.")
+                        .accessibilityLabel(tr("Text the shortcut turns into"))
+                    Text(verbatim: tr("{date}, {time} and {weekday} fill themselves in. {date+7} is a week from now."))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
@@ -155,10 +155,10 @@ private struct ShortcutEditor: View {
 
                 HStack(spacing: 8) {
                     Spacer()
-                    Button("Cancel", action: onCancel)
+                    Button(tr("Cancel"), action: onCancel)
                         .buttonStyle(.soft)
                         .keyboardShortcut(.cancelAction)
-                    Button("Save", action: onSave)
+                    Button(tr("Save"), action: onSave)
                         .buttonStyle(.softProminent)
                         .disabled(!problems.isEmpty)
                 }

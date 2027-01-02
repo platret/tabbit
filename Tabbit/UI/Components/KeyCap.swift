@@ -63,7 +63,7 @@ enum KeyComboFormatter {
     static func keyLabel(_ keyCode: UInt16, character: CharacterLookup = currentLayoutCharacter) -> String {
         if let name = namedKeys[Int(keyCode)] { return name }
         if let typed = character(keyCode), !typed.isEmpty { return typed.uppercased() }
-        return "Key \(keyCode)"
+        return tr("Key \(keyCode)")
     }
 
     private static let namedKeys: [Int: String] = [

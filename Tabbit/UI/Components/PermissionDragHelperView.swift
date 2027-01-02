@@ -118,7 +118,7 @@ struct HelperCloseButton: View {
             .accessibilityHidden(true)
             .padding(9)
             .overlay {
-                if !snapshot { ClickTarget(label: "Close helper", action: action) }
+                if !snapshot { ClickTarget(label: tr("Close helper"), action: action) }
             }
     }
 }

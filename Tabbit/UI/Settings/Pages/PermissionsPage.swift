@@ -6,21 +6,21 @@ struct PermissionsPage: View {
 
     var body: some View {
         SettingsPageScroll {
-            SettingsSection(title: "Permissions") {
+            SettingsSection(title: tr("Permissions")) {
                 if permissions.needsRestart {
                     // Both switches on in System Settings, but this process cannot use them until it starts again.
                     SettingsCard {
-                        SettingsRow(title: "Restart to finish",
-                                    subtitle: "macOS lets \(Brand.name) use these permissions after a restart.") {
-                            Button("Restart \(Brand.name)") { AppRelauncher.relaunch(reopeningSettingsOn: .permissions) }
+                        SettingsRow(title: tr("Restart to finish"),
+                                    subtitle: tr("macOS lets \(Brand.name) use these permissions after a restart.")) {
+                            Button(tr("Restart \(Brand.name)")) { AppRelauncher.relaunch(reopeningSettingsOn: .permissions) }
                                 .buttonStyle(.softProminent)
                         }
                     }
                 }
                 if permissions.isLimitedToChosenApps {
                     SettingsCard {
-                        SettingsRow(title: "Almost there", subtitle: PermissionGuideCopy.limitedDetail) {
-                            Button("Restart \(Brand.name)") { AppRelauncher.relaunch(reopeningSettingsOn: .permissions) }
+                        SettingsRow(title: tr("Almost there"), subtitle: PermissionGuideCopy.limitedDetail) {
+                            Button(tr("Restart \(Brand.name)")) { AppRelauncher.relaunch(reopeningSettingsOn: .permissions) }
                                 .buttonStyle(.soft)
                         }
                     }
@@ -35,13 +35,13 @@ struct PermissionsPage: View {
 
             HStack(alignment: .center, spacing: 16) {
                 Text(permissions.hasOverrideList
-                     ? "Grant opens System Settings and shows you what to click. This macOS calls Accessibility “\(PermissionGuideCopy.listName)”."
-                     : "Grant opens System Settings, with a \(Brand.name) icon you can drag into the list. Already there? Just switch it on.")
+                     ? tr("Grant opens System Settings and shows you what to click. This macOS calls Accessibility “\(PermissionGuideCopy.listName)”.")
+                     : tr("Grant opens System Settings, with a \(Brand.name) icon you can drag into the list. Already there? Just switch it on."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Reset Permissions") { confirmsReset = true }
+                Button(tr("Reset Permissions")) { confirmsReset = true }
                     .buttonStyle(.softDestructive)
             }
             .padding(.horizontal, Theme.rowHorizontalPadding)
@@ -49,11 +49,11 @@ struct PermissionsPage: View {
         .refreshesPermissions()
         // Another page: the helper card asked for here has nothing left to point at.
         .onDisappear { PermissionDragHelper.shared.ownerLeft(.settingsPermissions) }
-        .alert("Reset all permissions?", isPresented: $confirmsReset) {
-            Button("Reset", role: .destructive) { permissions.resetAll() }
-            Button("Cancel", role: .cancel) {}
+        .alert(tr("Reset all permissions?"), isPresented: $confirmsReset) {
+            Button(tr("Reset"), role: .destructive) { permissions.resetAll() }
+            Button(tr("Cancel"), role: .cancel) {}
         } message: {
-            Text("\(Brand.name) loses Accessibility, Input Monitoring and Screen Recording and stops suggesting until you grant them again. Useful when macOS shows a permission as on but \(Brand.name) cannot use it.")
+            Text(tr("\(Brand.name) loses Accessibility, Input Monitoring and Screen Recording and stops suggesting until you grant them again. Useful when macOS shows a permission as on but \(Brand.name) cannot use it."))
         }
     }
 }

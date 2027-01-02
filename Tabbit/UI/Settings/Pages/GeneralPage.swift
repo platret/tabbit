@@ -15,34 +15,39 @@ struct GeneralPage: View {
                 LaunchAtLoginRow()
                 CardDivider()
                 SettingsToggleRow(
-                    title: "Show \(Brand.name) in the Dock",
-                    subtitle: "Off keeps \(Brand.name) in the menu bar, and in the Dock only while one of its windows is open. Suggestions work either way.",
+                    title: tr("Show \(Brand.name) in the Dock"),
+                    subtitle: tr("Off keeps \(Brand.name) in the menu bar, and in the Dock only while one of its windows is open. Suggestions work either way."),
                     isOn: $preferences.showInDock)
                 CardDivider()
                 SettingsToggleRow(
-                    title: "Play sounds",
-                    subtitle: "Soft sounds in the welcome tour, like when a permission turns on.",
+                    title: tr("Play sounds"),
+                    subtitle: tr("Soft sounds in the welcome tour, like when a permission turns on."),
                     isOn: $preferences.playSounds)
+                CardDivider()
+                SettingsRow(title: tr("App language"),
+                            subtitle: tr("For menus, settings and the welcome tour. Suggestions follow the language you write in.")) {
+                    AppLanguagePicker(language: $preferences.appLanguage)
+                }
                 CardDivider()
                 TodayStatsCard(onOpenStatistics: { navigator.go(to: .statistics) })
                     .padding(.horizontal, Theme.rowHorizontalPadding)
                     .padding(.vertical, 6)
             }
 
-            SettingsSection(title: "Suggestions") {
+            SettingsSection(title: tr("Suggestions")) {
                 SettingsCard {
-                    SliderRow(title: "Suggestion length",
-                              subtitle: "The most words to suggest at once. Above 4, Tabbit guesses further ahead, so more words are wrong. All the way up, it finishes the sentence when it can. Apple Intelligence, Ollama and LM Studio suggest up to 3.",
+                    SliderRow(title: tr("Suggestion length"),
+                              subtitle: tr("The most words to suggest at once. Above 4, Tabbit guesses further ahead, so more words are wrong. All the way up, it finishes the sentence when it can. Apple Intelligence, Ollama and LM Studio suggest up to 3."),
                               value: $preferences.suggestionLength, range: 1...10, step: 1,
                               valueLabel: {
-                                  if $0 >= SuggestionPolicy.Thresholds.fullSentenceLength { return "Sentence" }
-                                  return $0 == 1 ? "1 word" : "\($0) words"
+                                  if $0 >= SuggestionPolicy.Thresholds.fullSentenceLength { return tr("Sentence") }
+                                  return $0 == 1 ? tr("1 word") : tr("\($0) words")
                               })
                     CardDivider()
-                    SliderRow(title: "Trigger delay",
-                              subtitle: "How long to wait after your last keystroke before suggesting.",
+                    SliderRow(title: tr("Trigger delay"),
+                              subtitle: tr("How long to wait after your last keystroke before suggesting."),
                               value: $preferences.triggerDelayMs, range: 0...1000, step: 50,
-                              valueLabel: { "\($0) ms" })
+                              valueLabel: { tr("\($0) ms") })
                     CardDivider()
                     BatterySaverRow(preferences: preferences)
                     CardDivider()
@@ -51,25 +56,25 @@ struct GeneralPage: View {
                     ScreenContextRow(isOn: $preferences.useScreenContext)
                     CardDivider()
                     SettingsToggleRow(
-                        title: "Use the web page",
-                        subtitle: "In browsers and web apps, read the text around the field (the post or thread you are replying to) through Accessibility. Stays on your Mac.",
+                        title: tr("Use the web page"),
+                        subtitle: tr("In browsers and web apps, read the text around the field (the post or thread you are replying to) through Accessibility. Stays on your Mac."),
                         isOn: $preferences.useWebPageContext)
                     CardDivider()
                     ClipboardContextRow(isOn: $preferences.useClipboardContext)
                     CardDivider()
                     SettingsToggleRow(
-                        title: "Fix typos",
-                        subtitle: "When the word before the caret looks misspelled, or is there twice (“the the”), show the fix right after it. Tab applies it.",
+                        title: tr("Fix typos"),
+                        subtitle: tr("When the word before the caret looks misspelled, or is there twice (“the the”), show the fix right after it. Tab applies it."),
                         isOn: $preferences.fixTypos)
                     CardDivider()
                     SettingsToggleRow(
-                        title: "Suggest emoji",
-                        subtitle: "Offer a fitting emoji after a sentence like “Happy birthday!”. Not in apps with the Professional style.",
+                        title: tr("Suggest emoji"),
+                        subtitle: tr("Offer a fitting emoji after a sentence like “Happy birthday!”. Not in apps with the Professional style."),
                         isOn: $preferences.suggestEmoji)
                     CardDivider()
                     SettingsToggleRow(
-                        title: "Quick maths",
-                        subtitle: "Type 15% of 80 = and the answer shows in grey. Converts units too, like 5 km in miles =.",
+                        title: tr("Quick maths"),
+                        subtitle: tr("Type 15% of 80 = and the answer shows in grey. Converts units too, like 5 km in miles =."),
                         isOn: $preferences.quickMath)
                     CardDivider()
                     SystemPredictionsSettingsRow()
@@ -78,16 +83,16 @@ struct GeneralPage: View {
 
             LanguagesSection(preferences: preferences)
 
-            SettingsSection(title: "Learned words") {
+            SettingsSection(title: tr("Learned words")) {
                 LearnedWordsCard(preferences: preferences)
             }
 
-            SettingsSection(title: "Learned phrases") {
+            SettingsSection(title: tr("Learned phrases")) {
                 LearnedPhrasesCard(preferences: preferences)
             }
 
-            SettingsSection(title: "Add a word or phrase",
-                            note: "One word joins your learned words, and two or more become a phrase. \(Brand.name) suggests them and never “fixes” them.") {
+            SettingsSection(title: tr("Add a word or phrase"),
+                            note: tr("One word joins your learned words, and two or more become a phrase. \(Brand.name) suggests them and never “fixes” them.")) {
                 AddLearnedTextCard()
             }
 
@@ -102,17 +107,17 @@ struct LanguagesSection: View {
     @Bindable var preferences: Preferences
 
     var body: some View {
-        SettingsSection(title: "Languages",
-                        note: "\(Brand.name) notices when you write German, French, Italian or Spanish and suggests in the same language.") {
+        SettingsSection(title: tr("Languages"),
+                        note: tr("\(Brand.name) notices when you write German, French, Italian or Spanish and suggests in the same language.")) {
             SettingsCard {
                 SettingsToggleRow(
-                    title: "Swiss spelling (ss instead of ß)",
-                    subtitle: "German suggestions, typo fixes, rewrites and translations use ss. Rewriting a text that has ß keeps it.",
+                    title: tr("Swiss spelling (ss instead of ß)"),
+                    subtitle: tr("German suggestions, typo fixes, rewrites and translations use ss. Rewriting a text that has ß keeps it."),
                     isOn: $preferences.swissSpelling)
                 CardDivider()
                 SettingsToggleRow(
-                    title: "British spelling (colour, not color)",
-                    subtitle: "For English suggestions, typo fixes and translations. Not in code editors.",
+                    title: tr("British spelling (colour, not color)"),
+                    subtitle: tr("For English suggestions, typo fixes and translations. Not in code editors."),
                     isOn: $preferences.britishSpelling)
             }
         }
@@ -125,11 +130,11 @@ private struct SuggestionsActiveRow: View {
     var isReady: Bool
 
     var body: some View {
-        SettingsRow(title: !isOn ? "Suggestions off" : isReady ? "Suggestions active" : "Suggestions switched on",
-                    subtitle: "Grey suggestions appear as you type, in any app. Tab takes one word.",
+        SettingsRow(title: !isOn ? tr("Suggestions off") : isReady ? tr("Suggestions active") : tr("Suggestions switched on"),
+                    subtitle: tr("Grey suggestions appear as you type, in any app. Tab takes one word."),
                     leading: { MascotBadge(size: 38, showsCheck: isOn && isReady).animation(.snappy, value: isOn && isReady) },
                     trailing: {
-                        Toggle("Suggestions", isOn: $isOn)
+                        Toggle(tr("Suggestions"), isOn: $isOn)
                             .labelsHidden()
                             .toggleStyle(.switch)
                     })
@@ -142,7 +147,7 @@ private struct SystemPredictionsSettingsRow: View {
     var body: some View {
         SettingsToggleRow(
             title: SystemPredictionsCopy.title,
-            subtitle: "\(SystemPredictionsCopy.detail) The same as “Show inline predictive text” in System Settings › Keyboard.",
+            subtitle: tr("\(SystemPredictionsCopy.detail) The same as “Show inline predictive text” in System Settings › Keyboard."),
             isOn: Binding(get: { predictions.areOff }, set: { predictions.setOff($0) }))
             .onAppear { predictions.refresh() }
     }
@@ -153,9 +158,9 @@ private struct LaunchAtLoginRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsRow(title: "Open \(Brand.name) at login",
-                        subtitle: "Start \(Brand.name) automatically when you log in to your Mac.") {
-                Toggle("Open \(Brand.name) at login", isOn: Binding(
+            SettingsRow(title: tr("Open \(Brand.name) at login"),
+                        subtitle: tr("Start \(Brand.name) automatically when you log in to your Mac.")) {
+                Toggle(tr("Open \(Brand.name) at login"), isOn: Binding(
                     get: { launchAtLogin.isEnabled || launchAtLogin.needsApproval },
                     set: { launchAtLogin.setEnabled($0) }))
                     .labelsHidden()
@@ -163,11 +168,11 @@ private struct LaunchAtLoginRow: View {
             }
             if launchAtLogin.needsApproval {
                 HStack {
-                    Text("macOS needs your OK in System Settings › General › Login Items.")
+                    Text(tr("macOS needs your OK in System Settings › General › Login Items."))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.highlight)
                     Spacer()
-                    Button("Open Login Items") { launchAtLogin.openLoginItemsSettings() }
+                    Button(tr("Open Login Items")) { launchAtLogin.openLoginItemsSettings() }
                         .buttonStyle(.soft)
                 }
                 .padding(.horizontal, Theme.rowHorizontalPadding)
@@ -215,8 +220,8 @@ struct BatterySaverRow: View {
 
     var body: some View {
         SettingsToggleRow(
-            title: "Save battery",
-            subtitle: "In Low Power Mode, wait for a short pause before suggesting, suggest up to \(BatterySaver.maximumWords) words and don't read the screen.",
+            title: tr("Save battery"),
+            subtitle: tr("In Low Power Mode, wait for a short pause before suggesting, suggest up to \(BatterySaver.maximumWords) words and don't read the screen."),
             isOn: $preferences.savesBattery)
     }
 }
@@ -225,9 +230,9 @@ private struct SuggestionStyleRow: View {
     @Binding var style: SuggestionStyle
 
     var body: some View {
-        SettingsRow(title: "Suggestion style",
-                    subtitle: "Automatic shows grey text where you type, and a bubble under the line in apps where that can't line up.") {
-            Picker("Suggestion style", selection: $style) {
+        SettingsRow(title: tr("Suggestion style"),
+                    subtitle: tr("Automatic shows grey text where you type, and a bubble under the line in apps where that can't line up.")) {
+            Picker(tr("Suggestion style"), selection: $style) {
                 ForEach(SuggestionStyle.allCases) { style in
                     Text(style.title).tag(style)
                 }
@@ -244,15 +249,15 @@ private struct ScreenContextRow: View {
     private let permissions = PermissionsCenter.shared
 
     var body: some View {
-        SettingsRow(title: "Use what's on screen",
-                    subtitle: "Read the text in the window you are writing in (on-device OCR, kept in memory only) so suggestions fit the conversation. Needs Screen Recording.") {
+        SettingsRow(title: tr("Use what's on screen"),
+                    subtitle: tr("Read the text in the window you are writing in (on-device OCR, kept in memory only) so suggestions fit the conversation. Needs Screen Recording.")) {
             HStack(spacing: 10) {
                 if isOn && !permissions.screenRecording {
-                    Button("Grant") { permissions.requestWithDragHelper(.screenRecording, source: .settingsGeneral) }
+                    Button(tr("Grant")) { permissions.requestWithDragHelper(.screenRecording, source: .settingsGeneral) }
                         .buttonStyle(.soft)
-                        .help("Screen Recording is needed for this.")
+                        .help(tr("Screen Recording is needed for this."))
                 }
-                Toggle("Use what's on screen", isOn: $isOn)
+                Toggle(tr("Use what's on screen"), isOn: $isOn)
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
@@ -270,17 +275,17 @@ private struct ClipboardContextRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsToggleRow(
-                title: "Use recent clipboard text",
-                subtitle: "Use the latest text you copy for up to five minutes. Copied secrets can appear in suggestions. Tabbit keeps no clipboard history.",
+                title: tr("Use recent clipboard text"),
+                subtitle: tr("Use the latest text you copy for up to five minutes. Copied secrets can appear in suggestions. Tabbit keeps no clipboard history."),
                 isOn: $isOn)
             if isOn && needsPermission {
                 HStack {
-                    Text("macOS doesn't let \(Brand.name) read what you copy yet. Allow it in System Settings › Privacy & Security › Paste from Other Apps.")
+                    Text(tr("macOS doesn't let \(Brand.name) read what you copy yet. Allow it in System Settings › Privacy & Security › Paste from Other Apps."))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.highlight)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    Button("Open Settings") { NSWorkspace.shared.open(ClipboardAccess.settingsURL) }
+                    Button(tr("Open Settings")) { NSWorkspace.shared.open(ClipboardAccess.settingsURL) }
                         .buttonStyle(.soft)
                 }
                 .padding(.horizontal, Theme.rowHorizontalPadding)
@@ -307,12 +312,12 @@ private struct LearnedWordsCard: View {
     var body: some View {
         SettingsCard {
             SettingsToggleRow(
-                title: "Learn names and acronyms",
-                subtitle: "After you type a name or acronym twice, \(Brand.name) suggests it and never “fixes” it. Of what you type, only these words and your phrases are stored, on this Mac.",
+                title: tr("Learn names and acronyms"),
+                subtitle: tr("After you type a name or acronym twice, \(Brand.name) suggests it and never “fixes” it. Of what you type, only these words and your phrases are stored, on this Mac."),
                 isOn: $preferences.learnVocabulary)
             CardDivider()
             if preferences.learnedWords.isEmpty {
-                EmptyStateRow(text: "No learned words yet.")
+                EmptyStateRow(text: tr("No learned words yet."))
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     FlowLayout {
@@ -327,9 +332,9 @@ private struct LearnedWordsCard: View {
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Clear All") { preferences.learnedWords.removeAll() }
+                        Button(tr("Clear All")) { preferences.learnedWords.removeAll() }
                             .buttonStyle(.softDestructive)
-                            .accessibilityLabel("Clear all learned words")
+                            .accessibilityLabel(tr("Clear all learned words"))
                     }
                 }
                 .padding(.horizontal, Theme.rowHorizontalPadding)
@@ -351,12 +356,12 @@ private struct LearnedPhrasesCard: View {
     var body: some View {
         SettingsCard {
             SettingsToggleRow(
-                title: "Learn my phrases",
-                subtitle: "After you write the same sentence three times, \(Brand.name) offers the rest of it as soon as you start it again. Phrases you have keep working when this is off.",
+                title: tr("Learn my phrases"),
+                subtitle: tr("After you write the same sentence three times, \(Brand.name) offers the rest of it as soon as you start it again. Phrases you have keep working when this is off."),
                 isOn: $preferences.learnPhrases)
             CardDivider()
             if preferences.learnedPhrases.isEmpty {
-                EmptyStateRow(text: "No learned phrases yet.")
+                EmptyStateRow(text: tr("No learned phrases yet."))
             } else {
                 ForEach(LearnedTextEditing.newestFirst(preferences.learnedPhrases), id: \.self) { phrase in
                     PhraseRow(phrase: phrase) { store.remove(phrase) }
@@ -367,9 +372,9 @@ private struct LearnedPhrasesCard: View {
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("Clear All") { store.clear() }
+                    Button(tr("Clear All")) { store.clear() }
                         .buttonStyle(.softDestructive)
-                        .accessibilityLabel("Clear all learned phrases")
+                        .accessibilityLabel(tr("Clear all learned phrases"))
                 }
                 .padding(.horizontal, Theme.rowHorizontalPadding)
                 .padding(.vertical, 12)
@@ -399,7 +404,7 @@ private struct PhraseRow: View {
                 .truncationMode(.tail)
                 .help(phrase)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            RemoveButton(label: "Forget “\(phrase)”", action: onRemove)
+            RemoveButton(label: tr("Forget “\(phrase)”"), action: onRemove)
         }
         .padding(.horizontal, Theme.rowHorizontalPadding)
         .padding(.vertical, 8)
@@ -418,13 +423,13 @@ private struct AddLearnedTextCard: View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsCard {
                 HStack(spacing: 8) {
-                    TextField("Add a word or phrase", text: $draft)
+                    TextField(tr("Add a word or phrase"), text: $draft)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(add)
                         // Typing again hides the last result; clearing the field after an add does not.
                         .onChange(of: draft) { _, new in if !new.isEmpty { feedback = nil } }
-                        .accessibilityLabel("Word or phrase to add")
-                    Button("Add", action: add)
+                        .accessibilityLabel(tr("Word or phrase to add"))
+                    Button(tr("Add"), action: add)
                         .buttonStyle(.soft)
                         .disabled(!LearnedTextEditing.canAdd(draft) || tooLong)
                 }
@@ -476,7 +481,7 @@ private struct WordChip: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .accessibilityLabel("Forget \(word)")
+            .accessibilityLabel(tr("Forget \(word)"))
         }
         .padding(.leading, 9)
         .padding(.trailing, 5)

@@ -147,9 +147,9 @@ enum PermissionDragHelperCopy {
     /// `canDrag` is false since macOS 27.3, whose lists take no dragged app.
     static func headline(_ phase: PermissionDragHelperPhase, listed: Bool = false, canDrag: Bool = true) -> String {
         switch phase {
-        case .waiting: return listed || !canDrag ? "Switch me on in the list above" : "Drag me into the list above"
-        case .dropped: return "Now switch \(Brand.name) on"
-        case .granted: return "All set!"
+        case .waiting: return listed || !canDrag ? tr("Switch me on in the list above") : tr("Drag me into the list above")
+        case .dropped: return tr("Now switch \(Brand.name) on")
+        case .granted: return tr("All set!")
         }
     }
 
@@ -157,21 +157,21 @@ enum PermissionDragHelperCopy {
                        canDrag: Bool = true) -> String {
         switch phase {
         case .waiting:
-            guard canDrag else { return "For \(kind.title). Not there? Click + and pick \(Brand.name)." }
+            guard canDrag else { return tr("For \(kind.title). Not there? Click + and pick \(Brand.name).") }
             return listed
-                ? "For \(kind.title). Not in the list? Drag me in."
-                : "For \(kind.title). Already in the list? Just switch it on."
-        case .dropped: return "Flip the switch next to \(Brand.name) in \(kind.title)."
-        case .granted: return "\(kind.title) is on. Thank you!"
+                ? tr("For \(kind.title). Not in the list? Drag me in.")
+                : tr("For \(kind.title). Already in the list? Just switch it on.")
+        case .dropped: return tr("Flip the switch next to \(Brand.name) in \(kind.title).")
+        case .granted: return tr("\(kind.title) is on. Thank you!")
         }
     }
 
     /// What VoiceOver says for the draggable icon, kept in step with the card.
     static func iconLabel(_ phase: PermissionDragHelperPhase) -> String {
         switch phase {
-        case .waiting: return "\(Brand.name) app icon. Drag it into the list in System Settings."
-        case .dropped: return "\(Brand.name) app icon. Already added. Switch \(Brand.name) on in System Settings."
-        case .granted: return "\(Brand.name) app icon. All set."
+        case .waiting: return tr("\(Brand.name) app icon. Drag it into the list in System Settings.")
+        case .dropped: return tr("\(Brand.name) app icon. Already added. Switch \(Brand.name) on in System Settings.")
+        case .granted: return tr("\(Brand.name) app icon. All set.")
         }
     }
 }

@@ -55,7 +55,7 @@ struct KeyComboRecorder: View {
         Button(action: toggleRecording) {
             Group {
                 if isRecording {
-                    Text(showsRejection ? "Pick another key" : "Press a key…")
+                    Text(showsRejection ? tr("Pick another key") : tr("Press a key…"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(showsRejection ? Theme.destructive : Color.accentColor)
                         .padding(.horizontal, 10)
@@ -72,10 +72,10 @@ struct KeyComboRecorder: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Click, then press a key. Esc cancels, Delete restores the default.")
+        .help(tr("Click, then press a key. Esc cancels, Delete restores the default."))
         .accessibilityLabel(accessibilityName)
         .accessibilityValue(KeyComboFormatter.capLabels(for: combo).joined(separator: " "))
-        .accessibilityHint("Activate to record a new key")
+        .accessibilityHint(tr("Activate to record a new key"))
         .onDisappear(perform: stopRecording)
     }
 

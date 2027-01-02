@@ -12,13 +12,13 @@ enum OnboardingStep: Int, CaseIterable {
     /// The step's name in the progress dots' tooltips and VoiceOver labels ("Go to Practice", "Your name, step 2 of 6").
     var title: String {
         switch self {
-        case .welcome: return "Welcome"
-        case .name: return "Your name"
-        case .permissions: return "Permissions"
-        case .model: return "Brain"
-        case .personalize: return "Make it yours"
-        case .tryIt: return "Practice"
-        case .done: return "All set"
+        case .welcome: return tr("Welcome")
+        case .name: return tr("Your name")
+        case .permissions: return tr("Permissions")
+        case .model: return tr("Brain")
+        case .personalize: return tr("Make it yours")
+        case .tryIt: return tr("Practice")
+        case .done: return tr("All set")
         }
     }
 }
@@ -48,8 +48,8 @@ enum LearningKind: CaseIterable {
     /// The switch's name, as Settings shows it too.
     var title: String {
         switch self {
-        case .words: return "Learn names and acronyms"
-        case .phrases: return "Learn my phrases"
+        case .words: return tr("Learn names and acronyms")
+        case .phrases: return tr("Learn my phrases")
         }
     }
 }
@@ -191,6 +191,16 @@ final class OnboardingModel {
     /// bare test models: they show `draftPredictionsOff` and never touch the Mac's setting.
     @ObservationIgnored private(set) var systemPredictions: SystemPredictions?
     var draftPredictionsOff = false
+
+    /// The language of the app's own texts, for the menu on the first step. The practice field starts over with it.
+    var appLanguage: AppLanguage {
+        get { learningPreferences?.appLanguage ?? .english }
+        set {
+            learningPreferences?.appLanguage = newValue
+            script.start(script.lesson)
+        }
+    }
+
     /// This Mac's memory, for the Brain step. Review renders set their own.
     var modelAdvice = ModelAdvice.current
     @ObservationIgnored private var hasGreetedReturn = false
@@ -262,7 +272,7 @@ final class OnboardingModel {
 
     /// Key labels as one string for the bubble, e.g. "Tab", "<" or "⌥<".
     func label(_ combo: KeyCombo?) -> String {
-        guard let combo else { return "the rewrite key" }
+        guard let combo else { return tr("the rewrite key") }
         return KeyComboFormatter.capLabels(for: combo).joined()
     }
 
@@ -438,8 +448,8 @@ final class OnboardingModel {
 
     /// What the bunny says when the tour picks up after a relaunch.
     static func welcomeBack(firstName: String) -> BubbleLine {
-        BubbleLine(title: firstName.isEmpty ? "Welcome back!" : "Welcome back, \(firstName)!",
-                   text: "Let’s pick up where we left off.")
+        BubbleLine(title: firstName.isEmpty ? tr("Welcome back!") : tr("Welcome back, \(firstName)!"),
+                   text: tr("Let’s pick up where we left off."))
     }
 
     /// A resumed tour opens with a wave and a welcome back, once. Returns true when it greeted.
@@ -464,7 +474,7 @@ final class OnboardingModel {
 
     /// What the bunny says once it knows your name.
     static func greeting(firstName: String) -> BubbleLine {
-        BubbleLine(title: "Nice to meet you, \(firstName)!", text: "Let’s get you set up.")
+        BubbleLine(title: tr("Nice to meet you, \(firstName)!"), text: tr("Let’s get you set up."))
     }
 
     /// Continue on the name step. With a typed name the bunny says hello to it (and VoiceOver announces it).
@@ -560,13 +570,13 @@ final class OnboardingModel {
         case .acceptedWord(let lessonDone):
             MascotClap.shared.clap()
             if lessonDone && script.lesson == .word {
-                say(BubbleLine(title: "Nice!", text: "One word at a time. That’s the whole trick."), mood: .happy())
+                say(BubbleLine(title: tr("Nice!"), text: tr("One word at a time. That’s the whole trick.")), mood: .happy())
                 advanceSoon()
             }
         case .acceptedLine:
             MascotClap.shared.clap()
             if script.lesson == .line {
-                say(BubbleLine(title: "Whoosh.", text: "The whole rest of the line in one key."), mood: .excited)
+                say(BubbleLine(title: tr("Whoosh."), text: tr("The whole rest of the line in one key.")), mood: .excited)
                 advanceSoon()
             }
         case .undone:
@@ -574,13 +584,13 @@ final class OnboardingModel {
             MascotClap.shared.oops()
             play(.wince)
             // Still renders have no timers: they show the state that lasts (pleased), not the 0.5 s wince.
-            say(BubbleLine(title: "Taken back.", text: "Got it. I won’t offer that there again."),
+            say(BubbleLine(title: tr("Taken back."), text: tr("Got it. I won’t offer that there again.")),
                 mood: isSnapshot ? .happy() : .oops)
             after(0.5) { [weak self] in self?.flash(.happy(), for: 1.9) }
             if script.lesson == .undo { advanceSoon(delay: 2.6) }
         case .fixedTypo:
             MascotClap.shared.clap()
-            say(BubbleLine(title: "Spelled right.", text: "I won’t tell anyone."), mood: .excited)
+            say(BubbleLine(title: tr("Spelled right."), text: tr("I won’t tell anyone.")), mood: .excited)
             advanceSoon()
         case .openedTones:
             clearReaction()
@@ -722,54 +732,54 @@ final class OnboardingModel {
         if let reactionLine { return reactionLine }
         switch step {
         case .welcome:
-            return BubbleLine(title: "Hi, I’m \(Brand.name)!",
-                              demo: .init(typed: "I finish your sentences right where you",
-                                          ghost: " type, in any app.", then: " Want to see how?"))
+            return BubbleLine(title: tr("Hi, I’m \(Brand.name)!"),
+                              demo: .init(typed: tr("I finish your sentences right where you"),
+                                          ghost: tr(" type, in any app."), then: tr(" Want to see how?")))
         case .name:
-            return BubbleLine(title: "What should I call you?",
-                              text: "So I can say hi, and finish your sign-offs.")
+            return BubbleLine(title: tr("What should I call you?"),
+                              text: tr("So I can say hi, and finish your sign-offs."))
         case .permissions:
             if permissionsGranted && needsRestart {
-                return BubbleLine(title: "One quick restart.",
-                                  text: "macOS needs me to restart before those two switches work. I’ll come right back to this step.")
+                return BubbleLine(title: tr("One quick restart."),
+                                  text: tr("macOS needs me to restart before those two switches work. I’ll come right back to this step."))
             }
             if permissionsGranted {
-                return BubbleLine(title: firstName.isEmpty ? "Both on. Thank you!" : "Both on. Thanks, \(firstName)!",
-                                  text: "Now I can see where you’re typing.")
+                return BubbleLine(title: firstName.isEmpty ? tr("Both on. Thank you!") : tr("Both on. Thanks, \(firstName)!"),
+                                  text: tr("Now I can see where you’re typing."))
             }
             // Not "I never keep what you write": learned words and phrases are kept, on this Mac.
             return BubbleLine(title: nil,
-                              text: "First, two switches in System Settings, so I can see where you type. What you write stays on your\u{00A0}Mac.")
+                              text: tr("First, two switches in System Settings, so I can see where you type. What you write stays on your\u{00A0}Mac."))
         case .model:
             if downloading && modelReady {
-                return BubbleLine(text: "Munching on a new brain… The old one keeps working until it’s done.")
+                return BubbleLine(text: tr("Munching on a new brain… The old one keeps working until it’s done."))
             }
             if downloading {
-                return BubbleLine(text: "Munching on my brain… Keep going, it finishes in the background.")
+                return BubbleLine(text: tr("Munching on my brain… Keep going, it finishes in the background."))
             }
             if modelReady {
-                return BubbleLine(text: "Brain installed. I feel smarter already.")
+                return BubbleLine(text: tr("Brain installed. I feel smarter already."))
             }
             if modelFailed {
-                return BubbleLine(text: "My brain got stuck on the way. The reason is right below.")
+                return BubbleLine(text: tr("My brain got stuck on the way. The reason is right below."))
             }
-            return BubbleLine(text: "Now give me a brain. It runs right here on your Mac, so your words never leave it.")
+            return BubbleLine(text: tr("Now give me a brain. It runs right here on your Mac, so your words never leave it."))
         case .personalize:
             if !LearningKind.allCases.contains(where: learns) {
-                return BubbleLine(title: "Make it yours.",
-                                  text: "No problem. I’ll stick to what I know, and you can change this in Settings.")
+                return BubbleLine(title: tr("Make it yours."),
+                                  text: tr("No problem. I’ll stick to what I know, and you can change this in Settings."))
             }
-            return BubbleLine(title: "Make it yours.",
-                              text: "I can learn the names and phrases you use often, so my guesses sound like you.")
+            return BubbleLine(title: tr("Make it yours."),
+                              text: tr("I can learn the names and phrases you use often, so my guesses sound like you."))
         case .tryIt:
             return lessonLine
         case .done:
             guard isReady else {
-                return BubbleLine(title: "I can’t wait to help.",
-                                  text: "I live up there in your menu bar. Click me any time to finish this.")
+                return BubbleLine(title: tr("I can’t wait to help."),
+                                  text: tr("I live up there in your menu bar. Click me any time to finish this."))
             }
-            return BubbleLine(title: "That’s me up there!",
-                              text: "I live in your menu bar. Click me to pause, or to change any of this.")
+            return BubbleLine(title: tr("That’s me up there!"),
+                              text: tr("I live in your menu bar. Click me to pause, or to change any of this."))
         }
     }
 
@@ -778,28 +788,28 @@ final class OnboardingModel {
     private var lessonLine: BubbleLine {
         switch script.lesson {
         case .word:
-            return BubbleLine(text: "See the grey words? That’s my guess for what comes next.")
+            return BubbleLine(text: tr("See the grey words? That’s my guess for what comes next."))
         case .line:
             if script.signOff != nil {
-                return BubbleLine(text: "Like the whole guess, sign-off and all? Take the rest of the line in one go.")
+                return BubbleLine(text: tr("Like the whole guess, sign-off and all? Take the rest of the line in one go."))
             }
-            return BubbleLine(text: "Like the whole guess? You can take the rest of the line in one go.")
+            return BubbleLine(text: tr("Like the whole guess? You can take the rest of the line in one go."))
         case .undo:
-            return BubbleLine(text: "Changed your mind? Right after you take something, you can give it back.")
+            return BubbleLine(text: tr("Changed your mind? Right after you take something, you can give it back."))
         case .typo:
-            return BubbleLine(text: "I catch typos too. See the dotted word? My fix is waiting right after it.")
+            return BubbleLine(text: tr("I catch typos too. See the dotted word? My fix is waiting right after it."))
         case .tone:
             if script.tonesOpen {
-                return BubbleLine(text: "Pick a style: click one or press its number.")
+                return BubbleLine(text: tr("Pick a style: click one or press its number."))
             }
             if let tone = script.pickedTone {
-                return BubbleLine(title: "Same message, new voice.",
-                                  text: "That was \(tone.title.lowercased()). Try another, or carry on when you like.")
+                return BubbleLine(title: tr("Same message, new voice."),
+                                  text: tr("That was \(tone.title.lowercased()). Try another, or carry on when you like."))
             }
             if keys.rewrite == nil {
-                return BubbleLine(text: "I picked a sentence for you. Click Rewrite to try another tone.")
+                return BubbleLine(text: tr("I picked a sentence for you. Click Rewrite to try another tone."))
             }
-            return BubbleLine(text: "I picked a sentence for you. Let’s say it another way.")
+            return BubbleLine(text: tr("I picked a sentence for you. Let’s say it another way."))
         }
     }
 }

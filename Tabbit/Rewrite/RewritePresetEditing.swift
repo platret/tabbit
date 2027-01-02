@@ -113,7 +113,9 @@ enum RewritePresetEditing {
     /// The grey line under the name in Settings: the prompt on one line, or what Translate offers.
     static func summary(_ preset: RewritePreset) -> String {
         guard preset.id != .translate else {
-            return "Into " + WritingLanguage.allCases.map(\.name).formatted(.list(type: .or).locale(Locale(identifier: "en_GB"))) + "."
+            let languages = WritingLanguage.allCases.map { tr(AppText(key: $0.name)) }
+            let locale = AppTexts.shared.language.locale ?? Locale(identifier: "en_GB")
+            return tr("Into \(languages.formatted(.list(type: .or).locale(locale))).")
         }
         return RewritePresetRules.cleanName(preset.prompt)
     }

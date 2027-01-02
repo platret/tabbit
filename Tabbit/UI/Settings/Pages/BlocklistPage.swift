@@ -11,19 +11,19 @@ struct BlocklistPage: View {
     private var onlyChosen: Bool { preferences.onlyChosenApps }
     private var apps: [BlockedApp] { onlyChosen ? preferences.chosenApps : preferences.blockedApps }
     private var note: String {
-        onlyChosen ? "\(Brand.name) suggests in these apps and nowhere else."
-            : "\(Brand.name) suggests in every app except these. Common terminals are listed to start with; remove any you want suggestions in."
+        onlyChosen ? tr("\(Brand.name) suggests in these apps and nowhere else.")
+            : tr("\(Brand.name) suggests in every app except these. Common terminals are listed to start with; remove any you want suggestions in.")
     }
 
     var body: some View {
         SettingsPageScroll {
-            SettingsSection(title: "Apps", note: note) {
+            SettingsSection(title: tr("Apps"), note: note) {
                 SettingsCard {
-                    SettingsRow(title: "Suggest in",
-                                subtitle: "Both lists are kept, so you can switch back.") {
-                        Picker("Suggest in", selection: $preferences.onlyChosenApps) {
-                            Text("All apps except…").tag(false)
-                            Text("Only these apps").tag(true)
+                    SettingsRow(title: tr("Suggest in"),
+                                subtitle: tr("Both lists are kept, so you can switch back.")) {
+                        Picker(tr("Suggest in"), selection: $preferences.onlyChosenApps) {
+                            Text(tr("All apps except…")).tag(false)
+                            Text(tr("Only these apps")).tag(true)
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
@@ -31,11 +31,11 @@ struct BlocklistPage: View {
                     }
                     CardDivider()
                     if apps.isEmpty {
-                        EmptyStateRow(text: onlyChosen ? "No apps chosen, so \(Brand.name) suggests nowhere. Add one." : "No apps blocked")
+                        EmptyStateRow(text: onlyChosen ? tr("No apps chosen, so \(Brand.name) suggests nowhere. Add one.") : tr("No apps blocked"))
                     } else {
                         ForEach(Array(apps.enumerated()), id: \.element.id) { index, app in
                             if index > 0 { CardDivider() }
-                            AppRow(app: app, removeLabel: onlyChosen ? "Remove \(app.name)" : "Unblock \(app.name)") {
+                            AppRow(app: app, removeLabel: onlyChosen ? tr("Remove \(app.name)") : tr("Unblock \(app.name)")) {
                                 preferences.setBlocked(onlyChosen, app: app)
                             }
                         }
@@ -43,8 +43,8 @@ struct BlocklistPage: View {
                 }
                 HStack {
                     Spacer()
-                    AddApplicationMenu(panelTitle: onlyChosen ? "Choose an App" : "Choose an App to Block",
-                                       panelPrompt: onlyChosen ? "Add" : "Block",
+                    AddApplicationMenu(panelTitle: onlyChosen ? tr("Choose an App") : tr("Choose an App to Block"),
+                                       panelPrompt: onlyChosen ? tr("Add") : tr("Block"),
                                        excluding: Set(apps.map(\.bundleID))) { app in
                         preferences.setBlocked(!onlyChosen, app: app)
                     }
@@ -52,8 +52,8 @@ struct BlocklistPage: View {
                 .padding(.top, 4)
             }
 
-            SettingsSection(title: "Blocked Websites",
-                            note: "No suggestions on these sites or their subdomains. You can also block the site you are on from the menu bar icon.") {
+            SettingsSection(title: tr("Blocked Websites"),
+                            note: tr("No suggestions on these sites or their subdomains. You can also block the site you are on from the menu bar icon.")) {
                 BlockedSitesCard(preferences: preferences)
             }
         }
@@ -93,7 +93,7 @@ private struct BlockedSitesCard: View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsCard {
                 if preferences.blockedSites.isEmpty {
-                    EmptyStateRow(text: "No websites blocked")
+                    EmptyStateRow(text: tr("No websites blocked"))
                 } else {
                     ForEach(Array(preferences.blockedSites.enumerated()), id: \.element) { index, host in
                         if index > 0 { CardDivider() }
@@ -105,7 +105,7 @@ private struct BlockedSitesCard: View {
                             Text(host)
                                 .font(.system(size: 13, design: .monospaced))
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            RemoveButton(label: "Unblock \(host)") {
+                            RemoveButton(label: tr("Unblock \(host)")) {
                                 preferences.blockedSites.removeAll { $0 == host }
                             }
                         }
@@ -120,13 +120,13 @@ private struct BlockedSitesCard: View {
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(add)
                     .onChange(of: draft) { showsInvalid = false }
-                    .accessibilityLabel("Website to block")
-                Button("Add", action: add)
+                    .accessibilityLabel(tr("Website to block"))
+                Button(tr("Add"), action: add)
                     .buttonStyle(.soft)
                     .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             if showsInvalid {
-                Text("That does not look like a website address.")
+                Text(tr("That does not look like a website address."))
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.destructive)
             }

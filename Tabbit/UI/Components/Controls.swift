@@ -76,7 +76,7 @@ struct StatusDot: View {
 
 /// Green "✓ Granted" label for permissions.
 struct GrantedLabel: View {
-    var text = "Granted"
+    var text = tr("Granted")
 
     var body: some View {
         Label {
@@ -125,7 +125,7 @@ struct SearchField: View {
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+                .accessibilityLabel(tr("Clear search"))
             }
         }
         .font(.system(size: 13))

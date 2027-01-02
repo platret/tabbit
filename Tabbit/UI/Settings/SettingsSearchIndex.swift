@@ -14,7 +14,15 @@ struct SettingsSearchEntry: Identifiable, Hashable {
 }
 
 enum SettingsSearchIndex {
-    static let entries: [SettingsSearchEntry] = [
+    /// In the app's language. The English title stays a keyword, for people who know a setting by that name.
+    static var entries: [SettingsSearchEntry] {
+        guard AppTexts.shared.language != .english else { return englishEntries }
+        return englishEntries.map {
+            SettingsSearchEntry(title: tr(AppText(key: $0.title)), page: $0.page, keywords: $0.keywords + [$0.title])
+        }
+    }
+
+    private static let englishEntries: [SettingsSearchEntry] = [
         .init(title: "Suggestions active", page: .general, keywords: ["enable", "disable", "on", "off", "ghost", "autocomplete"]),
         .init(title: "Open \(Brand.name) at login", page: .general, keywords: ["startup", "launch", "login items", "boot"]),
         .init(title: "Show \(Brand.name) in the Dock", page: .general, keywords: ["dock", "icon", "menu bar", "hide", "app switcher"]),
@@ -30,9 +38,10 @@ enum SettingsSearchIndex {
         .init(title: "Fix typos", page: .general, keywords: ["spelling", "typo", "correct", "autocorrect", "double", "doubled", "repeated"]),
         .init(title: "Suggest emoji", page: .general, keywords: ["emoji", "smiley", "emoticon"]),
         .init(title: "Quick maths", page: .general, keywords: ["math", "calculator", "calculate", "percent", "units", "convert", "conversion", "numbers"]),
-        .init(title: SystemPredictionsCopy.title, page: .general, keywords: ["inline", "predictive", "predictions", "prediction", "apple", "ghost", "gray", "conflict", "keyboard"]),
+        .init(title: "Turn off macOS’s own grey suggestions", page: .general, keywords: ["inline", "predictive", "predictions", "prediction", "apple", "ghost", "gray", "conflict", "keyboard"]),
         .init(title: "Swiss spelling", page: .general, keywords: ["language", "languages", "german", "deutsch", "swiss", "switzerland", "ss", "eszett", "spelling"]),
         .init(title: "British spelling", page: .general, keywords: ["language", "english", "british", "uk", "american", "australian", "colour", "color", "spelling"]),
+        .init(title: "App language", page: .general, keywords: ["language", "german", "french", "italian", "spanish", "english", "deutsch", "sprache", "langue", "lingua", "idioma", "translation", "interface"]),
         .init(title: "Languages", page: .general, keywords: ["language", "german", "french", "italian", "spanish", "deutsch", "français", "detect"]),
         .init(title: "Learned words", page: .general, keywords: ["vocabulary", "names", "acronyms", "dictionary", "phrases"]),
         .init(title: "Learn my phrases", page: .general, keywords: ["phrases", "sentences", "learn", "personal", "habits", "vocabulary", "learned phrases"]),

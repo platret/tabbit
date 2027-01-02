@@ -36,14 +36,13 @@ struct ModelAdvice: Equatable {
     func note(appleIsAvailable: Bool) -> String {
         let name = ModelCatalog.entry(for: recommendedID)?.name ?? ""
         if biggerID != nil {
-            return "Your Mac has \(memory) GB of memory, enough for both. E2B is faster, E4B guesses a little better."
+            return tr("Your Mac has \(memory) GB of memory, enough for both. E2B is faster, E4B guesses a little better.")
         }
         if memory < Self.smallMemory {
             let lighter = lighterID(appleIsAvailable: appleIsAvailable).flatMap(ModelCatalog.entry(for:))?.name
-            let wayOut = "take \(lighter ?? "Apple Intelligence")"
-            return "Your Mac has \(memory) GB of memory, and \(name) uses about 4 GB while you write. If your Mac gets slow, \(wayOut)."
+            return tr("Your Mac has \(memory) GB of memory, and \(name) uses about 4 GB while you write. If your Mac gets slow, take \(lighter ?? "Apple Intelligence").")
         }
-        return "Your Mac has \(memory) GB of memory. \(name) suits it best: it uses about 4 GB while you write."
+        return tr("Your Mac has \(memory) GB of memory. \(name) suits it best: it uses about 4 GB while you write.")
     }
 }
 
@@ -51,7 +50,7 @@ struct ModelAdvice: Equatable {
 /// downloaded without a click.
 @MainActor
 enum ModelUpgrade {
-    static let title = "There’s a better model for your suggestions"
+    static var title: String { tr("There’s a better model for your suggestions") }
 
     /// The model to offer, or nil: only while suggestions come from the old recommended model.
     static func offer(preferences: Preferences, store: ModelStore) -> ModelEntry? {
@@ -62,6 +61,6 @@ enum ModelUpgrade {
     }
 
     static func detail(for model: ModelEntry) -> String {
-        "\(model.name) guessed 13 % more next words right than your model in our test. The old one stays for Rewrite."
+        tr("\(model.name) guessed 13 % more next words right than your model in our test. The old one stays for Rewrite.")
     }
 }

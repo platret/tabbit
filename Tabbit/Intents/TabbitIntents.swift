@@ -16,7 +16,7 @@ struct PauseTabbitIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         IntentServices.shared.pause()
-        return .result(dialog: "\(Brand.name) is paused.")
+        return .result(dialog: "\(tr("\(Brand.name) is paused."))")
     }
 }
 
@@ -29,7 +29,7 @@ struct ResumeTabbitIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         IntentServices.shared.resume()
-        return .result(dialog: "\(Brand.name) is on.")
+        return .result(dialog: "\(tr("\(Brand.name) is on."))")
     }
 }
 
@@ -44,7 +44,7 @@ struct ToggleTabbitIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> & ProvidesDialog {
         let isOn = IntentServices.shared.toggle()
-        return .result(value: isOn, dialog: "\(Brand.name) is \(isOn ? "on" : "paused").")
+        return .result(value: isOn, dialog: "\(isOn ? tr("\(Brand.name) is on.") : tr("\(Brand.name) is paused."))")
     }
 }
 
@@ -103,7 +103,7 @@ struct DisableTabbitForAppIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let target = try IntentServices.shared.setSuggestions(enabled: false, forApp: app)
-        return .result(dialog: "\(Brand.name) won’t suggest in \(target.name).")
+        return .result(dialog: "\(tr("\(Brand.name) won’t suggest in \(target.name)."))")
     }
 }
 
@@ -125,7 +125,7 @@ struct EnableTabbitForAppIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let target = try IntentServices.shared.setSuggestions(enabled: true, forApp: app)
-        return .result(dialog: "\(Brand.name) suggests in \(target.name) again.")
+        return .result(dialog: "\(tr("\(Brand.name) suggests in \(target.name) again."))")
     }
 }
 

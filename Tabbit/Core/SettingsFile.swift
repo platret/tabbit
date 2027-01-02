@@ -19,8 +19,8 @@ struct SettingsFile {
 
         var errorDescription: String? {
             switch self {
-            case .notSettings: return "This is not a \(Brand.name) settings file."
-            case .newerFormat: return "This file comes from a newer \(Brand.name). Update \(Brand.name) first, then load it again."
+            case .notSettings: return tr("This is not a \(Brand.name) settings file.")
+            case .newerFormat: return tr("This file comes from a newer \(Brand.name). Update \(Brand.name) first, then load it again.")
             }
         }
     }
@@ -132,6 +132,7 @@ struct SettingsFile {
 
     private static func fields(_ hotkeys: Hotkeys) -> [Field] {
         [
+            Field("appLanguage", \.appLanguage),
             Field("suggestionsEnabled", \.suggestionsEnabled),
             Field("suggestionLength", \.suggestionLength) { min(max($0, 1), 10) },
             Field("triggerDelayMs", \.triggerDelayMs) { min(max($0, 0), 1000) },

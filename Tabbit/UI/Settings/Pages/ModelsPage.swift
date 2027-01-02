@@ -50,17 +50,17 @@ struct ModelsPage: View {
     // MARK: Which model does what
 
     private var choiceSection: some View {
-        SettingsSection(title: "Used for") {
+        SettingsSection(title: tr("Used for")) {
             SettingsCard {
-                SettingsRow(title: "Suggestions", subtitle: suggestionHint) {
-                    ModelMenu(name: "Model for suggestions", title: suggestionTitle, choice: preferences.suggestionModel,
+                SettingsRow(title: tr("Suggestions"), subtitle: suggestionHint) {
+                    ModelMenu(name: tr("Model for suggestions"), title: suggestionTitle, choice: preferences.suggestionModel,
                               models: suggestionModels, servers: servers) { choice in
                         if let choice { chooseForSuggestions(choice) }
                     }
                 }
                 CardDivider()
-                SettingsRow(title: "Rewrite", subtitle: rewriteHint) {
-                    ModelMenu(name: "Model for Rewrite",
+                SettingsRow(title: tr("Rewrite"), subtitle: rewriteHint) {
+                    ModelMenu(name: tr("Model for Rewrite"),
                               title: rewriteModel.choice.map(store.title) ?? rewriteModel.automaticTitle,
                               choice: rewriteModel.choice, automaticTitle: rewriteModel.automaticTitle,
                               models: rewriteModel.choices, servers: servers) { rewriteModel.choose($0) }
@@ -77,28 +77,28 @@ struct ModelsPage: View {
 
     private var suggestionTitle: String {
         let title = store.title(of: preferences.suggestionModel)
-        return title.isEmpty ? "Choose a model" : title
+        return title.isEmpty ? tr("Choose a model") : title
     }
 
     private var suggestionHint: String {
         switch preferences.provider {
         case .llama:
-            if store.state(for: store.selectedID) != .installed { return "Not on this Mac yet. Download it below, or pick another one." }
+            if store.state(for: store.selectedID) != .installed { return tr("Not on this Mac yet. Download it below, or pick another one.") }
         case .apple:
-            if !appleStatus.isAvailable { return "\(appleStatus.title). Pick another model." }
+            if !appleStatus.isAvailable { return tr("\(appleStatus.title). Pick another model.") }
         case .ollama, .lmStudio:
             let server = preferences.provider == .ollama ? ollama : lmStudio
-            if server.selectedModelIsMissing { return "\(server.provider.serverName) doesn\u{2019}t offer this model right now." }
-            if case .failed = server.state { return "\(server.provider.serverName) isn\u{2019}t connected. See below." }
+            if server.selectedModelIsMissing { return tr("\(server.provider.serverName) doesn\u{2019}t offer this model right now.") }
+            if case .failed = server.state { return tr("\(server.provider.serverName) isn\u{2019}t connected. See below.") }
         }
-        return "Shown while you type."
+        return tr("Shown while you type.")
     }
 
     private var rewriteHint: String {
-        if rewriteModel.choiceIsMissing { return "This model is gone. Pick another one." }
+        if rewriteModel.choiceIsMissing { return tr("This model is gone. Pick another one.") }
         // Base models can't rewrite.
-        if let missing = rewriteModel.missingModel { return "Needs a second model. Download \(missing) below." }
-        return rewriteModel.memoryWarning ?? "For text you select. Translates too."
+        if let missing = rewriteModel.missingModel { return tr("Needs a second model. Download \(missing) below.") }
+        return rewriteModel.memoryWarning ?? tr("For text you select. Translates too.")
     }
 
     private func chooseForSuggestions(_ choice: ModelChoice) {
@@ -111,7 +111,7 @@ struct ModelsPage: View {
     // MARK: Models to download
 
     private var downloadSection: some View {
-        SettingsSection(title: "All models") {
+        SettingsSection(title: tr("All models")) {
             SettingsCard {
                 ForEach(store.catalog.filter { $0.provider == .llama }) { model in
                     ModelRow(model: model, state: store.state(for: model.id),
@@ -122,12 +122,12 @@ struct ModelsPage: View {
                                      uses: uses(of: ModelChoice(provider: .apple, modelID: ModelCatalog.appleIntelligenceID)))
             }
             SettingsCard {
-                SettingsRow(title: "Already have a model file?",
-                            subtitle: "Copy any .gguf file into the models folder; \(Brand.name) finds it when you press Refresh.") {
+                SettingsRow(title: tr("Already have a model file?"),
+                            subtitle: tr("Copy any .gguf file into the models folder; \(Brand.name) finds it when you press Refresh.")) {
                     HStack(spacing: 8) {
-                        Button("Open Folder") { store.openFolder() }
+                        Button(tr("Open Folder")) { store.openFolder() }
                             .buttonStyle(.soft)
-                        Button("Refresh") { store.refresh() }
+                        Button(tr("Refresh")) { store.refresh() }
                             .buttonStyle(.soft)
                     }
                 }
@@ -136,14 +136,14 @@ struct ModelsPage: View {
     }
 
     private func uses(of choice: ModelChoice) -> [String] {
-        (choice == preferences.suggestionModel ? ["Suggestions"] : []) + (choice == rewriteModel.current ? ["Rewrite"] : [])
+        (choice == preferences.suggestionModel ? [tr("Suggestions")] : []) + (choice == rewriteModel.current ? [tr("Rewrite")] : [])
     }
 
     // MARK: Ollama and LM Studio
 
     private var serverSection: some View {
-        SettingsSection(title: "Ollama and LM Studio",
-                        note: "Models you already run in these apps show up in the menus above. \(Brand.name) only talks to them on this Mac.") {
+        SettingsSection(title: tr("Ollama and LM Studio"),
+                        note: tr("Models you already run in these apps show up in the menus above. \(Brand.name) only talks to them on this Mac.")) {
             ForEach(servers, id: \.provider) { server in
                 LocalServerCard(connection: server,
                                 isUsed: preferences.provider == server.provider || rewriteModel.choice?.provider == server.provider)
@@ -169,8 +169,8 @@ struct ModelUpgradeCard: View {
 
     private func subtitle(for model: ModelEntry) -> String {
         switch store.state(for: model.id) {
-        case .downloading: return "Downloading. Your suggestions keep working, and I switch over when it’s done."
-        case .failed(let message): return "Download failed: \(message)"
+        case .downloading: return tr("Downloading. Your suggestions keep working, and I switch over when it’s done.")
+        case .failed(let message): return tr("Download failed: \(message)")
         default: return ModelUpgrade.detail(for: model)
         }
     }
@@ -182,15 +182,15 @@ struct ModelUpgradeCard: View {
                     .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                Button("Cancel") { store.cancelDownload(model.id) }
+                Button(tr("Cancel")) { store.cancelDownload(model.id) }
                     .buttonStyle(.soft)
             }
         } else {
             HStack(spacing: 8) {
-                Button("Not now") { preferences.hasDismissedModelUpgrade = true }
+                Button(tr("Not now")) { preferences.hasDismissedModelUpgrade = true }
                     .buttonStyle(.soft)
                 Button(store.state(for: model.id) == .installed
-                       ? "Switch" : "Download \(ModelCatalog.formattedSize(model.sizeBytes))") { store.upgrade(to: model.id) }
+                       ? tr("Switch") : tr("Download \(ModelCatalog.formattedSize(model.sizeBytes))")) { store.upgrade(to: model.id) }
                     .buttonStyle(.softProminent)
             }
         }
@@ -212,7 +212,7 @@ private struct ModelMenu: View {
     var body: some View {
         Menu {
             if let automaticTitle { item(automaticTitle, nil) }
-            Section("On this Mac") {
+            Section(tr("On this Mac")) {
                 ForEach(models) { item($0.name, ModelChoice(provider: $0.provider, modelID: $0.id)) }
             }
             ForEach(servers.filter { !$0.models.isEmpty }, id: \.provider) { server in
@@ -262,7 +262,7 @@ private struct LocalServerCard: View {
                             .buttonStyle(.soft)
                             .fixedSize()
                     }
-                    Button("Check Connection") {
+                    Button(tr("Check Connection")) {
                         connection.setAddress(addressDraft)
                         connection.check()
                     }
@@ -272,13 +272,13 @@ private struct LocalServerCard: View {
                 }
             })
             CardDivider()
-            SettingsRow(title: "Server address", subtitle: addressHint) {
-                TextField("Server address", text: $addressDraft, prompt: Text(connection.defaultAddress))
+            SettingsRow(title: tr("Server address"), subtitle: addressHint) {
+                TextField(tr("Server address"), text: $addressDraft, prompt: Text(connection.defaultAddress))
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 200)
                     .labelsHidden()
                     .focused($addressFocused)
-                    .accessibilityLabel("\(name) server address")
+                    .accessibilityLabel(tr("\(name) server address"))
                     .onSubmit { connection.setAddress(addressDraft) }
                     .onChange(of: addressFocused) { _, focused in
                         if !focused { connection.setAddress(addressDraft) }
@@ -290,20 +290,20 @@ private struct LocalServerCard: View {
 
     private var addressHint: String {
         connection.provider == .lmStudio
-            ? "LM Studio uses port 1234 unless you changed it."
-            : "Ollama uses port 11434 unless you changed it."
+            ? tr("LM Studio uses port 1234 unless you changed it.")
+            : tr("Ollama uses port 11434 unless you changed it.")
     }
 
     private var statusDetail: String {
         switch connection.state {
-        case .unchecked: return "Not checked yet."
-        case .checking: return "Asking \(name) for its models."
+        case .unchecked: return tr("Not checked yet.")
+        case .checking: return tr("Asking \(name) for its models.")
         case .connected(let models):
-            return "Connected, \(models.count == 1 ? "1 model" : "\(models.count) models").\(cloudNote)"
+            return tr("Connected, \(tr(models.count, one: "1 model", other: "\(models.count) models")).\(cloudNote)")
         case .noModels:
             return connection.provider == .lmStudio
-                ? "Connected. Load a model in LM Studio, then press Check Connection."
-                : "Connected. Download a model in \(name), then press Check Connection.\(cloudNote)"
+                ? tr("Connected. Load a model in LM Studio, then press Check Connection.")
+                : tr("Connected. Download a model in \(name), then press Check Connection.\(cloudNote)")
         case .failed(let message): return message
         }
     }
@@ -312,8 +312,8 @@ private struct LocalServerCard: View {
     private var cloudNote: String {
         switch connection.hiddenCloudModels {
         case 0: return ""
-        case 1: return " 1 cloud model is hidden, because it would send your text off this Mac."
-        default: return " \(connection.hiddenCloudModels) cloud models are hidden, because they would send your text off this Mac."
+        case 1: return tr(" 1 cloud model is hidden, because it would send your text off this Mac.")
+        default: return tr(" \(connection.hiddenCloudModels) cloud models are hidden, because they would send your text off this Mac.")
         }
     }
 
@@ -361,7 +361,7 @@ private struct ModelRow: View {
                     Text(model.name)
                         .font(.system(size: 13, weight: .medium))
                     if model.recommended {
-                        Text("(Recommended)")
+                        Text(tr("(Recommended)"))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.highlight)
                     }
@@ -379,17 +379,17 @@ private struct ModelRow: View {
         .frame(minHeight: 56)
         .contentShape(Rectangle())
         .contextMenu { if state == .installed { fileActions } }
-        .confirmationDialog("Delete \(model.name)?", isPresented: $confirmsDelete) {
-            Button("Delete", role: .destructive) { store.delete(model.id) }
+        .confirmationDialog(tr("Delete \(model.name)?"), isPresented: $confirmsDelete) {
+            Button(tr("Delete"), role: .destructive) { store.delete(model.id) }
         } message: {
-            Text(model.downloadURL == nil ? "This deletes your own file from the models folder."
-                 : "You can download it again (\(ModelCatalog.formattedSize(model.sizeBytes))).")
+            Text(model.downloadURL == nil ? tr("This deletes your own file from the models folder.")
+                 : tr("You can download it again (\(ModelCatalog.formattedSize(model.sizeBytes)))."))
         }
     }
 
     @ViewBuilder private var fileActions: some View {
-        Button("Show in Finder") { store.openFolder() }
-        Button("Delete…", role: .destructive) { confirmsDelete = true }
+        Button(tr("Show in Finder")) { store.openFolder() }
+        Button(tr("Delete…"), role: .destructive) { confirmsDelete = true }
     }
 
     private var isFailed: Bool {
@@ -398,17 +398,17 @@ private struct ModelRow: View {
     }
 
     private var subtitle: String {
-        if case .failed(let message) = state { return "Download failed: \(message)" }
+        if case .failed(let message) = state { return tr("Download failed: \(message)") }
         return model.detail
     }
 
     @ViewBuilder private var trailing: some View {
         switch state {
         case .notInstalled:
-            Button(store.isPartlyDownloaded(model.id) ? "Continue" : "Download") { store.download(model.id) }
+            Button(store.isPartlyDownloaded(model.id) ? tr("Continue") : tr("Download")) { store.download(model.id) }
                 .buttonStyle(.soft)
         case .failed:
-            Button("Try Again") { store.download(model.id) }
+            Button(tr("Try Again")) { store.download(model.id) }
                 .buttonStyle(.soft)
         case .downloading(let progress):
             HStack(spacing: 8) {
@@ -428,7 +428,7 @@ private struct ModelRow: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Cancel download")
+                .accessibilityLabel(tr("Cancel download"))
             }
         case .installed:
             HStack(spacing: 10) {
@@ -444,8 +444,8 @@ private struct ModelRow: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("More")
-                .accessibilityLabel("More for \(model.name)")
+                .help(tr("More"))
+                .accessibilityLabel(tr("More for \(model.name)"))
             }
         }
     }
@@ -458,13 +458,13 @@ private struct AppleIntelligenceRow: View {
 
     var body: some View {
         SettingsRow(title: "Apple Intelligence",
-                    subtitle: status.isAvailable ? "Built into macOS · nothing to download" : status.title,
+                    subtitle: status.isAvailable ? tr("Built into macOS · nothing to download") : status.title,
                     leading: { VendorBadge(vendor: .apple, size: 20) },
                     trailing: {
                         if status.isAvailable {
                             UseTags(uses: uses)
                         } else if status == .notEnabled {
-                            Button("Open Settings") { AppleIntelligenceStatus.openSettings() }
+                            Button(tr("Open Settings")) { AppleIntelligenceStatus.openSettings() }
                                 .buttonStyle(.soft)
                         }
                     })

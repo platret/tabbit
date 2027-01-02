@@ -63,9 +63,9 @@ private struct PageHeader: View {
     var body: some View {
         HStack(spacing: 14) {
             HStack(spacing: 0) {
-                historyButton("chevron.left", label: "Back", enabled: navigator.canGoBack, action: navigator.goBack)
+                historyButton("chevron.left", label: tr("Back"), enabled: navigator.canGoBack, action: navigator.goBack)
                 Theme.separator.frame(width: 1, height: 16)
-                historyButton("chevron.right", label: "Forward", enabled: navigator.canGoForward, action: navigator.goForward)
+                historyButton("chevron.right", label: tr("Forward"), enabled: navigator.canGoForward, action: navigator.goForward)
             }
             .background(Theme.control, in: Capsule())
 

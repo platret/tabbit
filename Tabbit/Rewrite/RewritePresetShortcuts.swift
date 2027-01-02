@@ -82,9 +82,9 @@ enum ShortcutConflicts {
     /// Everything in Tabbit with a recorded shortcut.
     static func uses(presets: [RewritePreset]) -> [Use] {
         [
-            Use(name: .toggleGlobally, title: "Toggle suggestions everywhere"),
-            Use(name: .toggleCurrentApp, title: "Toggle suggestions in the current app"),
-            Use(name: .rewriteSelection, title: "Rewrite selected text"),
+            Use(name: .toggleGlobally, title: tr("Toggle suggestions everywhere")),
+            Use(name: .toggleCurrentApp, title: tr("Toggle suggestions in the current app")),
+            Use(name: .rewriteSelection, title: tr("Rewrite selected text")),
         ] + presets.map { Use(name: $0.id.shortcutName, title: $0.name) }
     }
 
@@ -106,7 +106,7 @@ struct ShortcutRecorder: View {
             .shortcutValidation { shortcut in
                 let taken = ShortcutConflicts.title(using: shortcut, except: name, in: ShortcutConflicts.uses(presets: presets),
                                                     current: { KeyboardShortcuts.getShortcut(for: $0) })
-                return taken.map { .disallow(reason: "“\($0)” already uses this shortcut.") } ?? .allow
+                return taken.map { .disallow(reason: tr("“\($0)” already uses this shortcut.")) } ?? .allow
             }
             .frame(width: width)
     }

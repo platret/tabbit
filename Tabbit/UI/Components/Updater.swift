@@ -208,7 +208,7 @@ final class UpdaterDelegate: NSObject, SPUUpdaterDelegate, SPUStandardUserDriver
         let tourActive = MainActor.assumeIsolated { welcomeTourActive?() ?? false }
         guard Self.mayPerform(updateCheck, welcomeTourActive: tourActive) else {
             throw NSError(domain: "app.tabbit.Tabbit.updates", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: "Update checks wait until the welcome tour is finished."])
+                NSLocalizedDescriptionKey: tr("Update checks wait until the welcome tour is finished.")])
         }
     }
 

@@ -12,7 +12,7 @@ struct SettingsSidebar: View {
             SidebarHeader()
                 .padding(.top, 52) // room for the traffic lights
 
-            SearchField(prompt: "Search Settings", text: $query, onSubmit: openFirstResult)
+            SearchField(prompt: tr("Search Settings"), text: $query, onSubmit: openFirstResult)
 
             if query.isEmpty {
                 pageList
@@ -43,7 +43,7 @@ struct SettingsSidebar: View {
 
     @ViewBuilder private var searchResults: some View {
         if results.isEmpty {
-            Text("No settings match “\(query)”.")
+            Text(tr("No settings match “\(query)”."))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)

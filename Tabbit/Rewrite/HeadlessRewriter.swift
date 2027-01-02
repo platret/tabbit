@@ -20,8 +20,8 @@ protocol RewriteProgressPresenting: AnyObject {
 final class HeadlessRewriter {
     typealias Rewrite = @MainActor (_ text: String, _ instruction: RewriteInstruction) async throws -> String
 
-    static let stoppedMessage = "Rewrite stopped"
-    static let copiedMessage = "Copied — paste it where you want it"
+    static var stoppedMessage: String { tr("Rewrite stopped") }
+    static var copiedMessage: String { tr("Copied — paste it where you want it") }
 
     private let focus: FocusReading
     private let reader: RewriteTargetReader
@@ -147,6 +147,6 @@ final class HeadlessRewriter {
     }
 
     private static func message(for error: Error) -> String {
-        (error as? TabbitIntentError)?.message ?? "Couldn’t rewrite this time. \(error.localizedDescription)"
+        (error as? TabbitIntentError)?.message ?? RewriteInstruction.failedMessage(translating: false, reason: error.localizedDescription)
     }
 }

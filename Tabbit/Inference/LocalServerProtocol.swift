@@ -40,48 +40,48 @@ enum LocalServerError: LocalizedError, Equatable {
         switch self {
         case .invalidAddress(let provider):
             let example = LocalServerAddress.defaultAddress(for: provider)
-            return "That address doesn't look right. Use something like \(example.isEmpty ? "http://localhost:11434" : example)."
+            return tr("That address doesn't look right. Use something like \(example.isEmpty ? "http://localhost:11434" : example).")
         case .notLoopback:
-            return "\(Brand.name) only talks to servers on this Mac. Use localhost, 127.0.0.1 or [::1]."
+            return tr("\(Brand.name) only talks to servers on this Mac. Use localhost, 127.0.0.1 or [::1].")
         case .notRunning(.lmStudio):
-            return "LM Studio's server is off. Turn it on in LM Studio's Developer tab."
+            return tr("LM Studio's server is off. Turn it on in LM Studio's Developer tab.")
         case .notRunning(let provider):
-            return "\(provider.serverName) isn't running. Open \(provider.serverName) and try again."
+            return tr("\(provider.serverName) isn't running. Open \(provider.serverName) and try again.")
         case .notInstalled(let provider):
-            return "\(provider.serverName) isn't on this Mac yet. Get it, add a model, then check again."
+            return tr("\(provider.serverName) isn't on this Mac yet. Get it, add a model, then check again.")
         case .timedOut(let provider):
-            return "\(provider.serverName) didn't answer in time. Check that it's running and try again."
+            return tr("\(provider.serverName) didn't answer in time. Check that it's running and try again.")
         case .redirectRefused:
-            return "The server tried to send \(Brand.name) somewhere else, so \(Brand.name) stopped."
+            return tr("The server tried to send \(Brand.name) somewhere else, so \(Brand.name) stopped.")
         case .noModels(.lmStudio):
-            return "No models loaded. Load or download one in LM Studio first."
+            return tr("No models loaded. Load or download one in LM Studio first.")
         case .noModels(let provider):
-            return "No models yet. Download one in \(provider.serverName) first."
+            return tr("No models yet. Download one in \(provider.serverName) first.")
         case .noModelSelected(let provider):
-            return "Choose your \(provider.serverName) model on the Models page."
+            return tr("Choose your \(provider.serverName) model on the Models page.")
         case .modelMissing(.lmStudio, let name):
-            return "LM Studio doesn't offer \(Self.shortName(name)) right now. Load it in LM Studio or pick another model."
+            return tr("LM Studio doesn't offer \(Self.shortName(name)) right now. Load it in LM Studio or pick another model.")
         case .modelMissing(let provider, let name):
-            return "\(provider.serverName) doesn't have \(Self.shortName(name)) any more. Pick another model."
+            return tr("\(provider.serverName) doesn't have \(Self.shortName(name)) any more. Pick another model.")
         case .modelNotLoaded(let provider):
-            return "Load a model in \(provider.serverName) and try again."
+            return tr("Load a model in \(provider.serverName) and try again.")
         case .cloudModel:
-            return "This is a cloud model. \(Brand.name) only uses models on this Mac. Pick another one."
+            return tr("This is a cloud model. \(Brand.name) only uses models on this Mac. Pick another one.")
         case .modelFailed(let provider, let name, let message):
             if let message, !message.isEmpty {
-                return "\(provider.serverName) couldn't run \(Self.shortName(name)). It said: \(Self.shortMessage(message))"
+                return tr("\(provider.serverName) couldn't run \(Self.shortName(name)). It said: \(Self.shortMessage(message))")
             }
-            return "\(provider.serverName) couldn't run \(Self.shortName(name)). Pick a smaller model or try again."
+            return tr("\(provider.serverName) couldn't run \(Self.shortName(name)). Pick a smaller model or try again.")
         case .thinkingOnly:
-            return "This model spent its whole answer thinking. Try again, or pick a model that doesn't think first."
+            return tr("This model spent its whole answer thinking. Try again, or pick a model that doesn't think first.")
         case .server(let provider, let status, let message):
             if let message, !message.isEmpty {
-                return "\(provider.serverName) said: \(Self.shortMessage(message))"
+                return tr("\(provider.serverName) said: \(Self.shortMessage(message))")
             }
-            let code = status > 0 ? " (error \(status))" : ""
-            return "\(provider.serverName) couldn't answer\(code). Try again in a moment."
+            let code = status > 0 ? tr(" (error \(status))") : ""
+            return tr("\(provider.serverName) couldn't answer\(code). Try again in a moment.")
         case .badResponse(let provider):
-            return "\(provider.serverName) sent an answer \(Brand.name) can't read. Check that it's up to date."
+            return tr("\(provider.serverName) sent an answer \(Brand.name) can't read. Check that it's up to date.")
         }
     }
 

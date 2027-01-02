@@ -194,7 +194,7 @@ final class RewriteController {
         let anchor = panelAnchor()
         closePanel()
         writeToPasteboard(result)
-        hud.show("Copied to the clipboard", near: anchor)
+        hud.show(tr("Copied to the clipboard"), near: anchor)
     }
 
     private func replaceSelection() {
@@ -207,7 +207,7 @@ final class RewriteController {
             guard let field = target.field, reader.isUnchanged(target),
                   inserter.replaceSelection(with: replacement, in: field) else {
                 writeToPasteboard(replacement)
-                hud.show("Copied — paste it where you want it", near: anchor)
+                hud.show(tr("Copied — paste it where you want it"), near: anchor)
                 logger.info("Selection changed before replacing; copied the rewrite instead")
                 return
             }

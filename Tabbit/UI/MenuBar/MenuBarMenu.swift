@@ -30,7 +30,7 @@ struct MenuBarMenu: View {
             if preferences.hasCompletedOnboarding {
                 Button(action) { gap.fix() }
             } else {
-                Button("Finish setting up…") { OnboardingWindowController.shared.focusOrShow() }
+                Button(tr("Finish setting up…")) { OnboardingWindowController.shared.focusOrShow() }
             }
         }
         // Ollama or LM Studio can't be reached: say so here, where people look when suggestions stop.
@@ -44,13 +44,13 @@ struct MenuBarMenu: View {
 
         Divider()
 
-        Button(preferences.suggestionsEnabled ? "Disable suggestions" : "Enable suggestions") {
+        Button(preferences.suggestionsEnabled ? tr("Disable suggestions") : tr("Enable suggestions")) {
             preferences.suggestionsEnabled.toggle()
         }
         if status.state == .paused {
-            Button("Resume") { preferences.pausedUntil = nil }
+            Button(tr("Resume")) { preferences.pausedUntil = nil }
         } else {
-            Menu("Pause for") {
+            Menu(tr("Pause for")) {
                 ForEach(PauseOption.allCases) { option in
                     Button(option.title) { preferences.pausedUntil = option.resumeDate(from: Date()) }
                 }
@@ -62,33 +62,33 @@ struct MenuBarMenu: View {
             Divider()
             if let host = context.frontmostHost {
                 let siteBlocked = preferences.isBlocked(host: host)
-                Button(siteBlocked ? "Enable on \(host)" : "Disable on \(host)") {
+                Button(siteBlocked ? tr("Enable on \(host)") : tr("Disable on \(host)")) {
                     preferences.blockedSites = siteBlocked
                         ? BlocklistEditing.removingBlocks(covering: host, from: preferences.blockedSites)
                         : BlocklistEditing.adding(host: host, to: preferences.blockedSites)
                 }
             }
             let appBlocked = preferences.isBlocked(bundleID: app.bundleID)
-            Button(appBlocked ? "Enable in \(app.name)" : "Disable in \(app.name)") {
+            Button(appBlocked ? tr("Enable in \(app.name)") : tr("Disable in \(app.name)")) {
                 preferences.setBlocked(!appBlocked, app: BlockedApp(bundleID: app.bundleID, name: app.name))
             }
             // The menu never activates Tabbit, so the check runs while the app is still in front.
-            Button("Not working here?…") { DiagnosticReportWindowController.shared.show(for: app) }
+            Button(tr("Not working here?…")) { DiagnosticReportWindowController.shared.show(for: app) }
         }
 
         Divider()
 
         if ModelUpgrade.offer(preferences: preferences, store: .shared) != nil {
-            Button("Get better suggestions…") { SettingsWindowController.shared.show(page: .models) }
+            Button(tr("Get better suggestions…")) { SettingsWindowController.shared.show(page: .models) }
         }
-        Button("Check for Updates…") { updater.checkForUpdates() }
+        Button(tr("Check for Updates…")) { updater.checkForUpdates() }
             .disabled(!updater.canCheckForUpdates)
-        Button("Open Settings…") { SettingsWindowController.shared.show() }
+        Button(tr("Open Settings…")) { SettingsWindowController.shared.show() }
             .keyboardShortcut(",")
 
         Divider()
 
-        Button("Quit \(Brand.name)") { NSApp.terminate(nil) }
+        Button(tr("Quit \(Brand.name)")) { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 

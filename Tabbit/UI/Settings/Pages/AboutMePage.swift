@@ -10,32 +10,32 @@ struct AboutMeDetailRow: Identifiable {
 
 /// The words on the About me page, kept here so tests can check them.
 enum AboutMeCopy {
-    static let note = "\(Brand.name) offers these when a form asks for them, or when you write “my email is”. They stay on this Mac and only show as grey text, so nothing is typed until you accept."
-    static let switchTitle = "Suggest my details"
-    static let switchSubtitle = "In forms and as you write. Never in password fields, search boxes or blocked apps."
-    static let nameTitle = "Name"
+    static var note: String { tr("\(Brand.name) offers these when a form asks for them, or when you write “my email is”. They stay on this Mac and only show as grey text, so nothing is typed until you accept.") }
+    static var switchTitle: String { tr("Suggest my details") }
+    static var switchSubtitle: String { tr("In forms and as you write. Never in password fields, search boxes or blocked apps.") }
+    static var nameTitle: String { tr("Name") }
     static let namePrompt = "Maya Rossi"
-    static let nameSubtitle = "Used for greetings and in your suggested sign-offs. Add your last name and forms get it too."
+    static var nameSubtitle: String { tr("Used for greetings and in your suggested sign-offs. Add your last name and forms get it too.") }
 
-    static let youRows: [AboutMeDetailRow] = [
-        AboutMeDetailRow(detail: .email, title: "Email", prompt: "maya@example.com"),
-        AboutMeDetailRow(detail: .phone, title: "Phone", prompt: "+41 79 123 45 67"),
-        AboutMeDetailRow(detail: .website, title: "Website", prompt: "example.com"),
-    ]
-    static let addressRows: [AboutMeDetailRow] = [
-        AboutMeDetailRow(detail: .street, title: "Street", prompt: "12 Elm Street"),
-        AboutMeDetailRow(detail: .postalCode, title: "Postal code", prompt: "8001"),
-        AboutMeDetailRow(detail: .city, title: "City", prompt: "Zurich"),
-        AboutMeDetailRow(detail: .country, title: "Country", prompt: "Switzerland"),
-    ]
-    static let workRows: [AboutMeDetailRow] = [
-        AboutMeDetailRow(detail: .company, title: "Company", prompt: "Rossi Design"),
-        AboutMeDetailRow(detail: .jobTitle, title: "Job title", prompt: "Designer"),
-    ]
+    static var youRows: [AboutMeDetailRow] { [
+        AboutMeDetailRow(detail: .email, title: tr("Email"), prompt: "maya@example.com"),
+        AboutMeDetailRow(detail: .phone, title: tr("Phone"), prompt: "+41 79 123 45 67"),
+        AboutMeDetailRow(detail: .website, title: tr("Website"), prompt: "example.com"),
+    ] }
+    static var addressRows: [AboutMeDetailRow] { [
+        AboutMeDetailRow(detail: .street, title: tr("Street"), prompt: tr("12 Elm Street")),
+        AboutMeDetailRow(detail: .postalCode, title: tr("Postal code"), prompt: "8001"),
+        AboutMeDetailRow(detail: .city, title: tr("City"), prompt: tr("Zurich")),
+        AboutMeDetailRow(detail: .country, title: tr("Country"), prompt: tr("Switzerland")),
+    ] }
+    static var workRows: [AboutMeDetailRow] { [
+        AboutMeDetailRow(detail: .company, title: tr("Company"), prompt: tr("Rossi Design")),
+        AboutMeDetailRow(detail: .jobTitle, title: tr("Job title"), prompt: tr("Designer")),
+    ] }
 
     /// Every string the page shows, for checks.
     static var all: [String] {
-        [note, switchTitle, switchSubtitle, nameTitle, namePrompt, nameSubtitle, "You", "Address", "Work"]
+        [note, switchTitle, switchSubtitle, nameTitle, namePrompt, nameSubtitle, tr("You"), tr("Address"), tr("Work")]
             + (youRows + addressRows + workRows).flatMap { [$0.title, $0.prompt] }
     }
 }
@@ -61,7 +61,7 @@ struct AboutMePage: View {
                 }
             }
 
-            SettingsSection(title: "You") {
+            SettingsSection(title: tr("You")) {
                 SettingsCard {
                     AboutMeTextRow(title: AboutMeCopy.nameTitle, subtitle: AboutMeCopy.nameSubtitle, prompt: AboutMeCopy.namePrompt,
                                    maxLength: UserName.maxLength, stored: preferences.userName,
@@ -74,11 +74,11 @@ struct AboutMePage: View {
                 }
             }
 
-            SettingsSection(title: "Address") {
+            SettingsSection(title: tr("Address")) {
                 SettingsCard { rows(AboutMeCopy.addressRows) }
             }
 
-            SettingsSection(title: "Work") {
+            SettingsSection(title: tr("Work")) {
                 SettingsCard { rows(AboutMeCopy.workRows) }
             }
         }

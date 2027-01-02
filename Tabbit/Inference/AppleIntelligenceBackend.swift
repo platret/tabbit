@@ -15,15 +15,15 @@ enum AppleIntelligence {
                 return nil
             case .unavailable(let reason):
                 switch reason {
-                case .deviceNotEligible: return "This Mac does not support Apple Intelligence."
-                case .appleIntelligenceNotEnabled: return "Turn on Apple Intelligence in System Settings to use it here."
-                case .modelNotReady: return "Apple Intelligence is still getting its model ready. Try again in a while."
-                @unknown default: return "Apple Intelligence is not available right now."
+                case .deviceNotEligible: return tr("This Mac does not support Apple Intelligence.")
+                case .appleIntelligenceNotEnabled: return tr("Turn on Apple Intelligence in System Settings to use it here.")
+                case .modelNotReady: return tr("Apple Intelligence is still getting its model ready. Try again in a while.")
+                @unknown default: return tr("Apple Intelligence is not available right now.")
                 }
             }
         }
         #endif
-        return "Apple Intelligence needs macOS 26 or later."
+        return tr("Apple Intelligence needs macOS 26 or later.")
     }
 
     static var isAvailable: Bool { unavailableReason == nil }

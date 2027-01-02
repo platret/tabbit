@@ -34,8 +34,8 @@ final class LocalServerConnection {
 
         var title: String {
             switch self {
-            case .open: return "Open"
-            case .download: return "Get"
+            case .open: return tr("Open")
+            case .download: return tr("Get")
             }
         }
     }

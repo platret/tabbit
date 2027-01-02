@@ -5,9 +5,9 @@ enum TimeSavedFormat {
     /// "no time yet", "less than a minute", "about 7 minutes", "about 1 hour 20 minutes", "about 13 hours".
     /// The rounding coarsens as the time grows: minutes, then 5 minutes, then 10 minutes, then hours.
     static func phrase(for seconds: TimeInterval) -> String {
-        guard seconds > 0 else { return "no time yet" }
+        guard seconds > 0 else { return tr("no time yet") }
         let exact = seconds / 60
-        if exact < 1 { return "less than a minute" }
+        if exact < 1 { return tr("less than a minute") }
         let rounded: Int
         if exact < 10 {
             rounded = Int(exact.rounded())
@@ -20,13 +20,13 @@ enum TimeSavedFormat {
         }
         let hours = rounded / 60
         let rest = rounded % 60
-        guard hours > 0 else { return "about \(unit(rest, "minute"))" }
-        guard rest > 0 else { return "about \(unit(hours, "hour"))" }
-        return "about \(unit(hours, "hour")) \(unit(rest, "minute"))"
+        guard hours > 0 else { return tr("about \(unit(rest, "minute"))") }
+        guard rest > 0 else { return tr("about \(unit(hours, "hour"))") }
+        return tr("about \(unit(hours, "hour")) \(unit(rest, "minute"))")
     }
 
     private static func unit(_ value: Int, _ singular: String) -> String {
-        "\(value) \(value == 1 ? singular : singular + "s")"
+        tr(AppText(key: value == 1 ? "1 \(singular)" : "%@ \(singular)s", values: value == 1 ? [] : ["\(value)"]))
     }
 
     /// "December 2026" in the calendar's language.
@@ -42,7 +42,7 @@ enum TimeSavedFormat {
     private static func format(_ date: Date, template: String, calendar: Calendar) -> String {
         let formatter = DateFormatter()
         formatter.calendar = calendar
-        formatter.locale = calendar.locale ?? .autoupdatingCurrent
+        formatter.locale = AppTexts.shared.language.locale ?? calendar.locale ?? .autoupdatingCurrent
         formatter.timeZone = calendar.timeZone
         formatter.setLocalizedDateFormatFromTemplate(template)
         return formatter.string(from: date)
@@ -71,22 +71,20 @@ struct TimeSavedCardModel: Equatable {
     var isEmpty: Bool
 
     init(recap: MonthRecap, calendar: Calendar) {
-        let locale = calendar.locale ?? .autoupdatingCurrent
+        let locale = AppTexts.shared.language.locale ?? calendar.locale ?? .autoupdatingCurrent
         func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
-        func count(_ value: Int, _ singular: String) -> String {
-            "\(number(value)) \(value == 1 ? singular : singular + "s")"
-        }
         monthTitle = TimeSavedFormat.monthTitle(for: recap.monthStart, calendar: calendar)
         monthName = TimeSavedFormat.monthName(for: recap.monthStart, calendar: calendar)
         wordsNumber = number(recap.wordsWritten)
-        wordsUnit = recap.wordsWritten == 1 ? "word" : "words"
+        wordsUnit = tr(recap.wordsWritten, one: "word", other: "words")
         wordsText = "\(wordsNumber) \(wordsUnit)"
         let phrase = TimeSavedFormat.phrase(for: recap.timeSaved)
         timeSavedText = recap.timeSaved > 0
-            ? phrase.prefix(1).uppercased() + phrase.dropFirst() + " saved"
-            : "No time saved yet"
-        suggestionsText = "\(count(recap.suggestionsAccepted, "suggestion")) accepted"
-        daysText = "used on \(count(recap.daysUsed, "day"))"
+            ? tr("\(phrase.prefix(1).uppercased() + phrase.dropFirst()) saved")
+            : tr("No time saved yet")
+        suggestionsText = tr(recap.suggestionsAccepted, one: "1 suggestion accepted",
+                             other: "\(number(recap.suggestionsAccepted)) suggestions accepted")
+        daysText = tr(recap.daysUsed, one: "used on 1 day", other: "used on \(number(recap.daysUsed)) days")
         isEmpty = recap.isEmpty
     }
 

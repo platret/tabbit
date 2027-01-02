@@ -68,42 +68,42 @@ enum PermissionGuideLayout {
 
 /// Button names are quoted as macOS writes them in English, with where they are for every other language.
 enum PermissionGuideCopy {
-    static let listName = "System & App Protection Override"
+    static var listName: String { tr("System & App Protection Override") }
 
     static func title(_ step: PermissionGuideStep) -> String {
         switch step {
-        case .add: return "Click + and pick \(Brand.name)"
-        case .choose: return "Click “Override System Protections”"
-        case .review: return "Click OK on all five, then Allow"
-        case .confirm: return "Confirm it’s you"
+        case .add: return tr("Click + and pick \(Brand.name)")
+        case .choose: return tr("Click “Override System Protections”")
+        case .review: return tr("Click OK on all five, then Allow")
+        case .confirm: return tr("Confirm it’s you")
         }
     }
 
     static func detail(_ step: PermissionGuideStep) -> String {
         switch step {
         case .add:
-            return "The + is under the list. I’m in its “Recently Requested” part. Not there? Take “Choose App…”."
+            return tr("The + is under the list. I’m in its “Recently Requested” part. Not there? Take “Choose App…”.")
         case .choose:
-            return "The grey button on the left. With the blue one, macOS won’t let me type the words you accept."
+            return tr("The grey button on the left. With the blue one, macOS won’t let me type the words you accept.")
         case .review:
-            return "Scroll down for the last ones. macOS lists all this permission could allow. What I do with it:"
+            return tr("Scroll down for the last ones. macOS lists all this permission could allow. What I do with it:")
         case .confirm:
-            return "With Touch ID or your Mac’s password. That stays between you and macOS."
+            return tr("With Touch ID or your Mac’s password. That stays between you and macOS.")
         }
     }
 
     /// What Tabbit does with the permission. Every line has to stay true: see the privacy page.
-    static let promises: [(does: Bool, text: String)] = [
-        (true, "Read the text you’re writing and what’s around it, to guess the next words."),
-        (true, "Put words in only when you accept them."),
-        (false, "Read password fields, your photo library or your browsing history."),
-        (false, "Send what you type off your Mac."),
-    ]
+    static var promises: [(does: Bool, text: String)] { [
+        (true, tr("Read the text you’re writing and what’s around it, to guess the next words.")),
+        (true, tr("Put words in only when you accept them.")),
+        (false, tr("Read password fields, your photo library or your browsing history.")),
+        (false, tr("Send what you type off your Mac.")),
+    ] }
 
     /// Tabbit was added with "Choose Apps".
-    static let limitedNotice = "“Choose Apps” isn’t enough for me. Click \(Brand.name) in the list, then −, and add me again."
+    static var limitedNotice: String { tr("“Choose Apps” isn’t enough for me. Click \(Brand.name) in the list, then −, and add me again.") }
     /// The same, for the tour and Settings. A grant made a moment ago may also only count after a restart.
-    static let limitedDetail = "\(Brand.name) was added with “Choose Apps”, so it can’t type for you. Remove it with − in System Settings and add it again. Picked “Override System Protections”? Then restart."
+    static var limitedDetail: String { tr("\(Brand.name) was added with “Choose Apps”, so it can’t type for you. Remove it with − in System Settings and add it again. Picked “Override System Protections”? Then restart.") }
 }
 
 // MARK: - Card
@@ -125,9 +125,9 @@ struct PermissionGuideView: View {
                     .frame(width: 34, height: 34)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(isDone ? "All set. Thank you!" : "Let me help you type")
+                    Text(isDone ? tr("All set. Thank you!") : tr("Let me help you type"))
                         .font(.system(size: 14, weight: .semibold))
-                    Text(isDone ? "I can type for you now." : "Step \(state.step.number) of \(PermissionGuideStep.allCases.count)")
+                    Text(isDone ? tr("I can type for you now.") : tr("Step \(state.step.number) of \(PermissionGuideStep.allCases.count)"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -183,7 +183,7 @@ struct PermissionGuideView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(done ? "Done" : current ? "Current step" : "")
+        .accessibilityValue(done ? tr("Done") : current ? tr("Current step") : "")
     }
 
     private func badge(_ step: PermissionGuideStep, done: Bool, current: Bool) -> some View {
@@ -211,7 +211,7 @@ struct PermissionGuideView: View {
                         .foregroundStyle(promise.does ? Theme.positive : Theme.destructive)
                         .frame(width: 10)
                         .accessibilityHidden(true)
-                    ((promise.does ? Text("") : Text("Never: ").fontWeight(.semibold)) + Text(promise.text))
+                    ((promise.does ? Text("") : Text(tr("Never: ")).fontWeight(.semibold)) + Text(promise.text))
                         .font(.system(size: 12))
                         .fixedSize(horizontal: false, vertical: true)
                 }

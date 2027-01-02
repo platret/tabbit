@@ -70,21 +70,21 @@ enum AppleIntelligenceStatus: Equatable {
 
     var title: String {
         switch self {
-        case .available: return "Ready on this Mac"
-        case .notEnabled: return "Apple Intelligence is turned off"
-        case .modelNotReady: return "The model is still downloading"
-        case .deviceNotEligible: return "Not supported on this Mac"
-        case .requiresNewerMacOS: return "Needs macOS 26 or later"
+        case .available: return tr("Ready on this Mac")
+        case .notEnabled: return tr("Apple Intelligence is turned off")
+        case .modelNotReady: return tr("The model is still downloading")
+        case .deviceNotEligible: return tr("Not supported on this Mac")
+        case .requiresNewerMacOS: return tr("Needs macOS 26 or later")
         }
     }
 
     var detail: String {
         switch self {
-        case .available: return "Suggestions come from the model built into macOS. Nothing to download."
-        case .notEnabled: return "Turn it on in System Settings › Apple Intelligence & Siri, then come back."
-        case .modelNotReady: return "macOS is downloading the model. This page updates when it is ready."
-        case .deviceNotEligible: return "Pick a local Llama model instead; it runs on every Apple silicon Mac."
-        case .requiresNewerMacOS: return "Update macOS to use Apple Intelligence, or pick a local Llama model."
+        case .available: return tr("Suggestions come from the model built into macOS. Nothing to download.")
+        case .notEnabled: return tr("Turn it on in System Settings › Apple Intelligence & Siri, then come back.")
+        case .modelNotReady: return tr("macOS is downloading the model. This page updates when it is ready.")
+        case .deviceNotEligible: return tr("Pick a local Llama model instead; it runs on every Apple silicon Mac.")
+        case .requiresNewerMacOS: return tr("Update macOS to use Apple Intelligence, or pick a local Llama model.")
         }
     }
 

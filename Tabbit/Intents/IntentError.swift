@@ -24,28 +24,29 @@ enum TabbitIntentError: Error, Equatable, LocalizedError, CustomLocalizedStringR
     var message: String {
         switch self {
         case .noModel(let reason?):
-            return "\(Brand.name) has no model ready. \(reason)"
+            return tr("\(Brand.name) has no model ready. \(reason)")
         case .noModel(nil):
-            return "\(Brand.name) has no model ready. Pick one in Settings › Models."
+            return tr("\(Brand.name) has no model ready. Pick one in Settings › Models.")
         case .modelStillLoading:
-            return "\(Brand.name)’s model is still loading. Try again in a moment."
+            return tr("\(Brand.name)’s model is still loading. Try again in a moment.")
         case .emptyText(let translating):
-            return "There is no text to \(RewriteInstruction.verb(translating: translating))."
+            return translating ? tr("There is no text to translate.") : tr("There is no text to rewrite.")
         case .textTooLong(let limit, let translating):
-            return "That text is too long to \(RewriteInstruction.verb(translating: translating)). "
-                + "Keep it under \(StatsFormat.number(limit)) characters."
+            return translating
+                ? tr("That text is too long to translate. Keep it under \(StatsFormat.number(limit)) characters.")
+                : tr("That text is too long to rewrite. Keep it under \(StatsFormat.number(limit)) characters.")
         case .emptyInstruction:
-            return "Add an instruction, or pick a tone other than Custom instruction."
+            return tr("Add an instruction, or pick a tone other than Custom instruction.")
         case .emptyResult(let translating):
             return RewriteInstruction.emptyResultMessage(translating: translating)
         case .appNotFound(let query):
-            return "No app called “\(query)” is open. Open it first, or use its bundle ID (like com.apple.mail)."
+            return tr("No app called “\(query)” is open. Open it first, or use its bundle ID (like com.apple.mail).")
         case .ambiguousApp(let query, let matches):
-            return "“\(query)” matches several apps: \(matches.joined(separator: ", ")). Use the full name."
+            return tr("“\(query)” matches several apps: \(matches.joined(separator: ", ")). Use the full name.")
         case .cannotTargetTabbit:
-            return "\(Brand.name) never suggests inside itself, so there is nothing to switch."
+            return tr("\(Brand.name) never suggests inside itself, so there is nothing to switch.")
         case .missingApp:
-            return "Pick an app."
+            return tr("Pick an app.")
         }
     }
 

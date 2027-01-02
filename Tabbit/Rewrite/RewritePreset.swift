@@ -130,12 +130,12 @@ enum RewritePresetRules {
 
         var message: String {
             switch self {
-            case .tooMany: return "You can have up to 20 presets of your own."
-            case .emptyName: return "Give it a name."
-            case .nameTooLong: return "Keep the name to 30 characters."
-            case .nameTaken(let name): return "“\(name)” is already taken. Pick another name."
-            case .emptyPrompt: return "Add a prompt."
-            case .promptTooLong: return "Keep the prompt to 1,000 characters."
+            case .tooMany: return tr("You can have up to 20 presets of your own.")
+            case .emptyName: return tr("Give it a name.")
+            case .nameTooLong: return tr("Keep the name to 30 characters.")
+            case .nameTaken(let name): return tr("“\(name)” is already taken. Pick another name.")
+            case .emptyPrompt: return tr("Add a prompt.")
+            case .promptTooLong: return tr("Keep the prompt to 1,000 characters.")
             }
         }
     }

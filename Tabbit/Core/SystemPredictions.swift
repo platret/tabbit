@@ -51,6 +51,6 @@ final class SystemPredictions {
 
 /// The same words in the tour and in Settings.
 enum SystemPredictionsCopy {
-    static let title = "Turn off macOS’s own grey suggestions"
-    static let detail = "They show up in the same spot as \(Brand.name)’s and get in the way."
+    static var title: String { tr("Turn off macOS’s own grey suggestions") }
+    static var detail: String { tr("They show up in the same spot as \(Brand.name)’s and get in the way.") }
 }

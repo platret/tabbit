@@ -35,18 +35,18 @@ struct PermissionsContent: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top, spacing: 16) {
                     PermissionTile(kind: .accessibility, symbol: "accessibility",
-                                   why: "So I can find the text cursor and put my guesses right next to it.",
+                                   why: tr("So I can find the text cursor and put my guesses right next to it."),
                                    granted: isGranted(.accessibility), isNext: nextKind == .accessibility,
                                    permissions: permissions)
                         .onboardingEntrance(1)
                     PermissionTile(kind: .inputMonitoring, symbol: "keyboard",
-                                   why: "So I notice when you type, in any app, and know when to suggest.",
+                                   why: tr("So I notice when you type, in any app, and know when to suggest."),
                                    granted: isGranted(.inputMonitoring), isNext: nextKind == .inputMonitoring,
                                    permissions: permissions)
                         .onboardingEntrance(2)
                 }
                 if allGranted && needsRestart {
-                    RestartNote(text: "It takes a second, and your setup stays just as it is.")
+                    RestartNote(text: tr("It takes a second, and your setup stays just as it is."))
                         .transition(.opacity)
                         .onboardingEntrance(3)
                 } else if grantedOverride == nil && permissions.isLimitedToChosenApps {
@@ -59,10 +59,10 @@ struct PermissionsContent: View {
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                         Text(allGranted
-                             ? "You can turn these off any time in System Settings › Privacy & Security."
+                             ? tr("You can turn these off any time in System Settings › Privacy & Security.")
                              : permissions.hasOverrideList
-                             ? "macOS shows a big warning for the first one. I’ll show you each click, and what I really do with it."
-                             : "Switch \(Brand.name) on in System Settings, then come back. This page notices by itself.")
+                             ? tr("macOS shows a big warning for the first one. I’ll show you each click, and what I really do with it.")
+                             : tr("Switch \(Brand.name) on in System Settings, then come back. This page notices by itself."))
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -102,7 +102,7 @@ private struct RestartNote: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Restart \(Brand.name)") { AppRelauncher.relaunch() }
+            Button(tr("Restart \(Brand.name)")) { AppRelauncher.relaunch() }
                 .buttonStyle(OnboardingPrimaryButtonStyle())
         }
         .padding(.horizontal, 4)
@@ -147,8 +147,8 @@ private struct PermissionTile: View {
             }
             .disabled(granted)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(kind.title), \(granted ? "on" : "off")")
-            .accessibilityHint(granted ? "" : "Opens System Settings")
+            .accessibilityLabel("\(kind.title), \(granted ? tr("on") : tr("off"))")
+            .accessibilityHint(granted ? "" : tr("Opens System Settings"))
             .accessibilityAddTraits(.isButton)
     }
 
@@ -179,7 +179,7 @@ private struct PermissionTile: View {
                 if granted {
                     // The check pops in and gives a little bounce.
                     Label {
-                        Text("Switched on.")
+                        Text(tr("Switched on."))
                     } icon: {
                         Image(systemName: "checkmark.circle.fill")
                             .symbolEffect(.bounce, value: checkBounce)
@@ -189,7 +189,7 @@ private struct PermissionTile: View {
                     .transition(reduceMotion ? .opacity
                                 : .scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
                 } else {
-                    OnboardingActionLabel(title: "Open System Settings", prominent: isNext)
+                    OnboardingActionLabel(title: tr("Open System Settings"), prominent: isNext)
                         .transition(.opacity)
                 }
             }

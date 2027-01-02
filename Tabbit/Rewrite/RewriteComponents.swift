@@ -53,7 +53,7 @@ struct RewriteChip: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .accessibilityLabel(title)
-        .accessibilityHint(number.map { "Number key \($0)" } ?? "")
+        .accessibilityHint(number.map { tr("Number key \($0)") } ?? "")
     }
 
     private var background: some View {
@@ -92,7 +92,7 @@ struct RewriteShimmer: View {
         .onAppear {
             withAnimation(.linear(duration: 1.1).repeatForever(autoreverses: false)) { sweep = true }
         }
-        .accessibilityLabel("Writing")
+        .accessibilityLabel(tr("Writing"))
     }
 
     private func line(widthFraction: CGFloat) -> some View {
