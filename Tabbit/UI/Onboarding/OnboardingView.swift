@@ -229,7 +229,7 @@ struct OnboardingView: View {
     @ViewBuilder
     private func content(for step: OnboardingStep) -> some View {
         switch step {
-        case .welcome: WelcomeContent()
+        case .welcome: WelcomeContent(model: model)
         case .name: NameContent(model: model, onSubmit: submitName)
         case .permissions: PermissionsContent(permissions: permissions, grantedOverride: model.grantedOverride,
                                               restartOverride: model.restartOverride)
@@ -243,44 +243,44 @@ struct OnboardingView: View {
     private var footer: some View {
         HStack {
             if let previous = model.step.previous, model.step != .done {
-                Button("Back") { move(to: previous) }
+                Button(tr("Back")) { move(to: previous) }
                     .buttonStyle(OnboardingQuietButtonStyle())
             }
             Spacer()
             if model.step == .name {
                 HStack(spacing: 8) {
                     // While the bunny says hello, Skip steps aside rather than greying out.
-                    Button("Skip") { advance() }
+                    Button(tr("Skip")) { advance() }
                         .buttonStyle(OnboardingQuietButtonStyle())
                         .opacity(model.isGreeting ? 0 : 1)
                         .allowsHitTesting(!model.isGreeting)
                         .accessibilityHidden(model.isGreeting)
                     // Return in the field submits too (the field handles it first). A second press while the
                     // bunny says hello is ignored by `submitName`, so the button keeps its colour meanwhile.
-                    Button("Continue", action: submitName)
+                    Button(tr("Continue"), action: submitName)
                         .buttonStyle(OnboardingPrimaryButtonStyle())
                         .keyboardShortcut(.defaultAction)
                         .disabled(!model.canSubmitName)
                 }
             } else if model.step == .permissions && !hasRequired {
                 // The tiles carry the orange buttons; skipping is the quiet way out.
-                Button("Skip for now") { advance() }
+                Button(tr("Skip for now")) { advance() }
                     .buttonStyle(OnboardingQuietButtonStyle())
             } else if model.step == .permissions && needsRestart {
                 // Restart Tabbit on the page is the orange action; going on without it stays possible.
-                Button("Continue") { advance() }
+                Button(tr("Continue")) { advance() }
                     .buttonStyle(OnboardingQuietButtonStyle())
             } else if model.step == .model && !(modelReady || isDownloading) {
                 // The Download button on the row is the one orange action until a brain is on its way.
-                Button("Skip for now") { advance() }
+                Button(tr("Skip for now")) { advance() }
                     .buttonStyle(OnboardingQuietButtonStyle())
             } else if model.step == .tryIt && !model.script.isFinished {
                 // No Return shortcut here: a stray Return while practising should not skip the lessons.
-                Button("Skip practice") { advance() }
+                Button(tr("Skip practice")) { advance() }
                     .buttonStyle(OnboardingQuietButtonStyle())
             } else if model.step == .done && !isReady {
                 // The rows carry the orange button.
-                Button("Finish later") { advance() }
+                Button(tr("Finish later")) { advance() }
                     .buttonStyle(OnboardingQuietButtonStyle())
             } else {
                 Button(primaryTitle, action: advance)
@@ -299,11 +299,11 @@ struct OnboardingView: View {
 
     private var primaryTitle: String {
         switch model.step {
-        case .welcome: return "Let’s go"
-        case .name: return "Continue"
-        case .permissions: return "Continue"
-        case .model, .personalize, .tryIt: return "Continue"
-        case .done: return "Start using \(Brand.name)"
+        case .welcome: return tr("Let’s go")
+        case .name: return tr("Continue")
+        case .permissions: return tr("Continue")
+        case .model, .personalize, .tryIt: return tr("Continue")
+        case .done: return tr("Start using \(Brand.name)")
         }
     }
 
@@ -553,8 +553,8 @@ private struct StepProgress: View {
                 NSCursor.arrow.set()
             }
         }
-        .help(reachable ? "\(step.rawValue < current.rawValue ? "Back to" : "Go to") \(step.title)" : step.title)
-        .accessibilityLabel("\(step.title), step \(step.rawValue + 1) of \(OnboardingStep.allCases.count)")
+        .help(reachable ? step.rawValue < current.rawValue ? tr("Back to \(step.title)") : tr("Go to \(step.title)") : step.title)
+        .accessibilityLabel(tr("\(step.title), step \(step.rawValue + 1) of \(OnboardingStep.allCases.count)"))
         .accessibilityAddTraits(step == current ? .isSelected : [])
     }
 

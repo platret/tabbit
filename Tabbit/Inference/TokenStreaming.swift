@@ -98,8 +98,8 @@ enum RewriteLimitError: LocalizedError, Equatable, CustomLocalizedStringResource
 
     var errorDescription: String? {
         switch self {
-        case .tooLong: return "The text is too long for this model. Select a shorter part."
-        case .cutOff: return "The answer got too long and was cut off. Try a shorter part."
+        case .tooLong: return tr("The text is too long for this model. Select a shorter part.")
+        case .cutOff: return tr("The answer got too long and was cut off. Try a shorter part.")
         }
     }
 

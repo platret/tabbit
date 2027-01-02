@@ -28,8 +28,8 @@ struct DoneContent: View {
                         .minimumScaleFactor(0.75)
                         .fixedSize(horizontal: false, vertical: true)
                         .onboardingEntrance(0)
-                    Text(!missing.isEmpty ? "\(Brand.name) can’t suggest anything without this."
-                         : keys.rewrite == nil ? "Three keys. That’s all of it." : "Four keys. That’s all of it.")
+                    Text(!missing.isEmpty ? tr("\(Brand.name) can’t suggest anything without this.")
+                         : keys.rewrite == nil ? tr("Three keys. That’s all of it.") : tr("Four keys. That’s all of it."))
                         .font(.system(size: 15))
                         .foregroundStyle(.secondary)
                         .padding(.top, 6)
@@ -45,21 +45,21 @@ struct DoneContent: View {
     }
 
     private var title: String {
-        let start = missing.isEmpty ? "You’re all set" : "Almost there"
+        let start = missing.isEmpty ? tr("You’re all set") : tr("Almost there")
         return firstName.isEmpty ? "\(start)." : "\(start), \(firstName)."
     }
 
     private var keyList: some View {
         VStack(alignment: .leading, spacing: 26) {
             VStack(alignment: .leading, spacing: 14) {
-                row(keys.acceptWord, "Take the next word")
+                row(keys.acceptWord, tr("Take the next word"))
                     .onboardingEntrance(2)
-                row(keys.acceptAll, "Take the rest of the line")
+                row(keys.acceptAll, tr("Take the rest of the line"))
                     .onboardingEntrance(3)
-                row(keys.undo, "Undo, right after a take")
+                row(keys.undo, tr("Undo, right after a take"))
                     .onboardingEntrance(4)
                 if let rewrite = keys.rewrite {
-                    row(rewrite, "Say the selection another way")
+                    row(rewrite, tr("Say the selection another way"))
                         .onboardingEntrance(5)
                 }
             }
@@ -94,19 +94,19 @@ struct DoneContent: View {
         let here = missing.filter { $0.step == step }
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(here.count > 1 ? "Two permissions are off" : here[0].title)
+                Text(here.count > 1 ? tr("Two permissions are off") : here[0].title)
                     .font(.system(size: 14, weight: .semibold))
-                Text(here.count > 1 ? "\(Brand.name) can’t see where or when you type." : here[0].detail)
+                Text(here.count > 1 ? tr("\(Brand.name) can’t see where or when you type.") : here[0].detail)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
             let label = switch here[0] {
-            case .accessibility, .inputMonitoring: "Turn on"
-            case .restart: "Restart"
-            case .modelFailed: "Fix it"
-            case .model, .appleIntelligence, .downloading: "Choose"
+            case .accessibility, .inputMonitoring: tr("Turn on")
+            case .restart: tr("Restart")
+            case .modelFailed: tr("Fix it")
+            case .model, .appleIntelligence, .downloading: tr("Choose")
             }
             if isFirst {
                 Button(label) { onFix(step) }.buttonStyle(OnboardingPrimaryButtonStyle())
@@ -173,7 +173,7 @@ private struct MiniMenuBar: View {
                         withAnimation(.easeOut(duration: 0.9)) { ping = 1 }
                     }
                 }
-            Text("Mon 9:41")
+            Text(tr("Mon 9:41"))
                 .font(.system(size: 13, weight: .medium))
         }
         .font(.system(size: 13, weight: .medium))

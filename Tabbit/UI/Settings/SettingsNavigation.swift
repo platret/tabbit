@@ -9,18 +9,18 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .general: return "General"
-        case .statistics: return "Statistics"
-        case .style: return "Style"
-        case .rewrite: return "Rewrite"
-        case .aboutMe: return "About me"
-        case .models: return "Models"
-        case .permissions: return "Permissions"
-        case .keyboard: return "Keyboard"
-        case .shortcuts: return "Shortcuts"
-        case .blocklist: return "Blocklist"
-        case .support: return "Support"
-        case .about: return "About"
+        case .general: return tr("General")
+        case .statistics: return tr("Statistics")
+        case .style: return tr("Style")
+        case .rewrite: return tr("Rewrite")
+        case .aboutMe: return tr("About me")
+        case .models: return tr("Models")
+        case .permissions: return tr("Permissions")
+        case .keyboard: return tr("Keyboard")
+        case .shortcuts: return tr("Shortcuts")
+        case .blocklist: return tr("Blocklist")
+        case .support: return tr("Support")
+        case .about: return tr("About")
         }
     }
 

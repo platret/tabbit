@@ -71,8 +71,8 @@ private struct RewriteAffordanceButton: View {
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering }
         }
-        .help(shortcut.map { "Rewrite the selection (\($0))" } ?? "Rewrite the selection")
-        .accessibilityLabel("Rewrite the selection")
+        .help(shortcut.map { tr("Rewrite the selection (\($0))") } ?? tr("Rewrite the selection"))
+        .accessibilityLabel(tr("Rewrite the selection"))
     }
 }
 

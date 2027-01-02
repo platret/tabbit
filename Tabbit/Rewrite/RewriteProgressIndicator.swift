@@ -30,13 +30,13 @@ final class RewriteProgressIndicator: RewriteProgressPresenting {
         panel.orderFrontRegardless()
         self.panel = panel
         self.state = state
-        announce("Rewriting")
+        announce(tr("Rewriting…"))
     }
 
     func succeed() {
         MascotClap.shared.clap()
         state?.isDone = true
-        announce("Rewritten")
+        announce(tr("Rewritten"))
         dismissal = Task { [weak self] in
             try? await Task.sleep(for: Self.successDuration)
             guard !Task.isCancelled else { return }

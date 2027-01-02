@@ -11,18 +11,18 @@ struct SettingsFileSection: View {
     @State private var result: LearnedTextEditing.Feedback?
 
     var body: some View {
-        SettingsSection(title: "Settings file",
-                        note: "Keep a copy, or take your settings to another Mac. The model, permissions and statistics stay on each Mac.") {
+        SettingsSection(title: tr("Settings file"),
+                        note: tr("Keep a copy, or take your settings to another Mac. The model, permissions and statistics stay on each Mac.")) {
             SettingsCard {
-                SettingsRow(title: "Save or load all settings",
-                            subtitle: "The file holds your name, About me details, shortcuts and learned words as plain text, so keep it to yourself.") {
+                SettingsRow(title: tr("Save or load all settings"),
+                            subtitle: tr("The file holds your name, About me details, shortcuts and learned words as plain text, so keep it to yourself.")) {
                     HStack(spacing: 8) {
-                        Button("Load…", action: load)
+                        Button(tr("Load…"), action: load)
                             .buttonStyle(.soft)
-                            .accessibilityLabel("Load settings from a file")
-                        Button("Save…", action: save)
+                            .accessibilityLabel(tr("Load settings from a file"))
+                        Button(tr("Save…"), action: save)
                             .buttonStyle(.soft)
-                            .accessibilityLabel("Save settings to a file")
+                            .accessibilityLabel(tr("Save settings to a file"))
                     }
                 }
             }
@@ -33,12 +33,12 @@ struct SettingsFileSection: View {
                     .padding(.horizontal, Theme.rowHorizontalPadding)
             }
         }
-        .alert("Load these settings?", isPresented: $confirmsLoad, presenting: picked) { file in
-            Button("Add") { take(file, .add, "Added what was missing. Everything you had stayed the same.") }
-            Button("Replace", role: .destructive) { take(file, .replace, "Settings loaded.") }
-            Button("Cancel", role: .cancel) {}
+        .alert(tr("Load these settings?"), isPresented: $confirmsLoad, presenting: picked) { file in
+            Button(tr("Add")) { take(file, .add, tr("Added what was missing. Everything you had stayed the same.")) }
+            Button(tr("Replace"), role: .destructive) { take(file, .replace, tr("Settings loaded.")) }
+            Button(tr("Cancel"), role: .cancel) {}
         } message: { _ in
-            Text("Add brings in the words, shortcuts, presets, styles, details and blocked apps that are missing here. Replace makes this Mac like the file: your switches, keys, shortcuts and learned words are overwritten.")
+            Text(tr("Add brings in the words, shortcuts, presets, styles, details and blocked apps that are missing here. Replace makes this Mac like the file: your switches, keys, shortcuts and learned words are overwritten."))
         }
     }
 
@@ -56,7 +56,7 @@ struct SettingsFileSection: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try SettingsFile.data(from: preferences).write(to: url, options: .atomic)
-            result = .init(text: "Saved as “\(url.lastPathComponent)”.", isError: false)
+            result = .init(text: tr("Saved as “\(url.lastPathComponent)”."), isError: false)
         } catch {
             result = .init(text: error.localizedDescription, isError: true)
         }

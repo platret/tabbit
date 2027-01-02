@@ -57,7 +57,7 @@ final class ModelDownloader: NSObject, URLSessionDataDelegate, @unchecked Sendab
         fileprivate var isCancelled: Bool { state.withLock { $0.isCancelled } }
     }
 
-    static let incompleteMessage = "The download was incomplete. Please try again."
+    static var incompleteMessage: String { tr("The download was incomplete. Please try again.") }
 
     private let onEvent: @MainActor (String, Event) -> Void
     private let downloads = OSAllocatedUnfairLock<[Int: Download]>(initialState: [:])
@@ -109,7 +109,7 @@ final class ModelDownloader: NSObject, URLSessionDataDelegate, @unchecked Sendab
             try FileManager.default.createDirectory(
                 at: request.destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         } catch {
-            return deliver(download, .failed("Could not save the model: \(error.localizedDescription)"))
+            return deliver(download, .failed(tr("Could not save the model: \(error.localizedDescription)")))
         }
         Self.removePartialFiles(of: request, except: request.partialFile)
         var offset = request.partialBytes
@@ -171,7 +171,7 @@ final class ModelDownloader: NSObject, URLSessionDataDelegate, @unchecked Sendab
             try open(download, for: response)
             completionHandler(.allow)
         } catch {
-            download.problem = (error as? Problem)?.message ?? "Could not save the model: \(error.localizedDescription)"
+            download.problem = (error as? Problem)?.message ?? tr("Could not save the model: \(error.localizedDescription)")
             completionHandler(.cancel)
         }
     }
@@ -182,7 +182,7 @@ final class ModelDownloader: NSObject, URLSessionDataDelegate, @unchecked Sendab
         do {
             try file.write(contentsOf: data)
         } catch {
-            download.problem = "Could not save the model: \(error.localizedDescription)"
+            download.problem = tr("Could not save the model: \(error.localizedDescription)")
             return dataTask.cancel()
         }
         download.writtenBytes += Int64(data.count)
@@ -229,7 +229,7 @@ final class ModelDownloader: NSObject, URLSessionDataDelegate, @unchecked Sendab
                 try? FileManager.default.removeItem(at: request.partialFile)
                 throw Problem(message: Self.incompleteMessage)
             default:
-                throw Problem(message: "The download failed (HTTP \(http.statusCode)).")
+                throw Problem(message: tr("The download failed (HTTP \(http.statusCode))."))
             }
         }
         if !FileManager.default.fileExists(atPath: request.partialFile.path) {
@@ -264,7 +264,7 @@ final class ModelDownloader: NSObject, URLSessionDataDelegate, @unchecked Sendab
             try FileManager.default.moveItem(at: request.partialFile, to: request.destination)
             return nil
         } catch {
-            return "Could not save the model: \(error.localizedDescription)"
+            return tr("Could not save the model: \(error.localizedDescription)")
         }
     }
 

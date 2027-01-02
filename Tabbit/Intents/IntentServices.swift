@@ -206,8 +206,9 @@ final class IntentServices {
     /// "Tabbit is paused until 14:30." The date is added when the pause ends on another day.
     func pausedMessage(until date: Date, calendar: Calendar = .autoupdatingCurrent) -> String {
         let sameDay = calendar.isDate(date, inSameDayAs: now())
-        let when = date.formatted(date: sameDay ? .omitted : .abbreviated, time: .shortened)
-        return "\(Brand.name) is paused until \(when)."
+        let when = date.formatted(Date.FormatStyle(date: sameDay ? .omitted : .abbreviated, time: .shortened,
+                                                     locale: AppTexts.shared.locale))
+        return tr("\(Brand.name) is paused until \(when).")
     }
 
     // MARK: - Live wiring

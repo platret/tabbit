@@ -10,11 +10,11 @@ enum PlaygroundLesson: Int, CaseIterable, Identifiable {
     /// The short name on the lesson chips.
     var title: String {
         switch self {
-        case .word: return "One word"
-        case .line: return "The rest"
-        case .undo: return "Undo"
-        case .typo: return "Typos"
-        case .tone: return "Tone"
+        case .word: return tr("One word")
+        case .line: return tr("The rest")
+        case .undo: return tr("Undo")
+        case .typo: return tr("Typos")
+        case .tone: return tr("Tone")
         }
     }
 
@@ -71,10 +71,10 @@ enum PlaygroundEvent: Equatable {
 /// The practice field as a small state machine: committed text, grey ghost text, a pending typo fix, a
 /// selected sentence and the tone menu. Deterministic and free of UI, so it is unit-tested.
 struct PlaygroundScript: Equatable {
-    static let opening = "Thanks for the notes! I’ll send the"
-    static let suggestion = " final draft by Friday."
+    static var opening: String { tr("Thanks for the notes! I’ll send the") }
+    static var suggestion: String { tr(" final draft by Friday.") }
     /// The shorter opening used with a sign-off, so the line still fits the practice field.
-    static let signedOpening = "Thanks! I’ll send the"
+    static var signedOpening: String { tr("Thanks! I’ll send the") }
 
     /// Width of the practice field's text line (the sheet is 638 pt wide with 24 pt padding; a little spare
     /// for the caret).
@@ -85,26 +85,26 @@ struct PlaygroundScript: Equatable {
     static func signOffName(_ firstName: String) -> String? {
         let name = UserName.promptSafe(firstName)
         guard !name.isEmpty, name.count <= 20 else { return nil }
-        let line = signedOpening + suggestion + " Best, " + name
+        let line = signedOpening + suggestion + tr(" Best, \(name)")
         let width = (line as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 19)]).width
         return width <= lineWidth ? name : nil
     }
-    static let typoBefore = "Let me know when you "
-    static let typoWord = "recieve"
-    static let typoFix = "receive"
-    static let typoAfter = " it."
-    static let roughSentence = "hey can u send me the file asap"
+    static var typoBefore: String { tr("Let me know when you ") }
+    static var typoWord: String { tr("recieve") }
+    static var typoFix: String { tr("receive") }
+    static var typoAfter: String { tr(" it.") }
+    static var roughSentence: String { tr("hey can u send me the file asap") }
 
     /// The sentence rewritten in each tone (the real panel asks the model; here it is scripted).
     static func rewrite(_ tone: RewriteTone) -> String {
         switch tone {
-        case .professional: return "Could you please send me the file as soon as possible?"
-        case .casual: return "Hey, could you send me the file when you get a sec?"
-        case .friendly: return "Hi! Would you mind sending me the file soon? Thank you!"
-        case .shorter: return "Please send the file ASAP."
-        case .longer: return "Hi, could you send me the file as soon as you can? I need it to finish my part today."
-        case .fixGrammar: return "Hey, can you send me the file ASAP?"
-        case .simplify: return "Please send me the file soon."
+        case .professional: return tr("Could you please send me the file as soon as possible?")
+        case .casual: return tr("Hey, could you send me the file when you get a sec?")
+        case .friendly: return tr("Hi! Would you mind sending me the file soon? Thank you!")
+        case .shorter: return tr("Please send the file ASAP.")
+        case .longer: return tr("Hi, could you send me the file as soon as you can? I need it to finish my part today.")
+        case .fixGrammar: return tr("Hey, can you send me the file ASAP?")
+        case .simplify: return tr("Please send me the file soon.")
         }
     }
 
@@ -139,7 +139,7 @@ struct PlaygroundScript: Equatable {
     /// Who the practice message goes to: Sam, unless the user is a Sam too ("To: Sam … Best, Sam").
     var recipient: String { signOff?.caseInsensitiveCompare("Sam") == .orderedSame ? "Jo" : "Sam" }
     /// The scripted ghost text, with the sign-off when there is a name.
-    var suggestionText: String { signOff.map { Self.suggestion + " Best, \($0)" } ?? Self.suggestion }
+    var suggestionText: String { signOff.map { Self.suggestion + tr(" Best, \($0)") } ?? Self.suggestion }
 
     /// Changes the sign-off; the current lesson starts over with it.
     mutating func sign(as name: String?) {

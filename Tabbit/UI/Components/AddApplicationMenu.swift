@@ -13,7 +13,7 @@ struct AddApplicationMenu: View {
     var excluding: Set<String>
     var onAdd: (BlockedApp) -> Void
 
-    init(title: String = "Add Application…", panelTitle: String, panelPrompt: String, excluding: Set<String>,
+    init(title: String = tr("Add Application…"), panelTitle: String, panelPrompt: String, excluding: Set<String>,
          onAdd: @escaping (BlockedApp) -> Void) {
         self.title = title
         self.panelTitle = panelTitle
@@ -26,7 +26,7 @@ struct AddApplicationMenu: View {
         Menu {
             let running = runningApps
             if !running.isEmpty {
-                Section("Running Apps") {
+                Section(tr("Running Apps")) {
                     ForEach(running, id: \.bundleID) { app in
                         Button {
                             onAdd(app)
@@ -43,7 +43,7 @@ struct AddApplicationMenu: View {
                 }
                 Divider()
             }
-            Button("Choose…", action: chooseApplication)
+            Button(tr("Choose…"), action: chooseApplication)
         } label: {
             Label(title, systemImage: "plus")
                 .font(.system(size: 13, weight: .semibold))

@@ -11,6 +11,7 @@ final class Preferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        appLanguage = defaults.string(forKey: Keys.appLanguage).flatMap(AppLanguage.init) ?? .english
         suggestionsEnabled = defaults.object(forKey: Keys.suggestionsEnabled) as? Bool ?? true
         // Six: the model's confidence decides the real length within the cap. A length the user saved is kept.
         suggestionLength = defaults.object(forKey: Keys.suggestionLength) as? Int ?? 6
@@ -182,6 +183,14 @@ final class Preferences {
     /// "Not now" on the offer of the better model (`ModelUpgrade`): it is not made again.
     var hasDismissedModelUpgrade: Bool {
         didSet { defaults.set(hasDismissedModelUpgrade, forKey: Keys.hasDismissedModelUpgrade) }
+    }
+
+    /// The language of the app's own texts. Kept away from macOS's language: English until the user picks another one.
+    var appLanguage: AppLanguage {
+        didSet {
+            defaults.set(appLanguage.rawValue, forKey: Keys.appLanguage)
+            if defaults === UserDefaults.standard { AppTexts.shared.language = appLanguage }
+        }
     }
 
     /// Soft sounds in the welcome tour (a step forward, a permission turning on, a win in practice, the finale).
@@ -444,6 +453,7 @@ final class Preferences {
     }
 
     enum Keys {
+        static let appLanguage = AppTexts.languageKey
         static let suggestionsEnabled = "suggestionsEnabled"
         static let suggestionLength = "suggestionLength"
         static let triggerDelayMs = "triggerDelayMs"
@@ -532,8 +542,8 @@ enum SuggestionStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .automatic: return "Automatic"
-        case .alwaysBubble: return "Bubble"
+        case .automatic: return tr("Automatic")
+        case .alwaysBubble: return tr("Bubble")
         }
     }
 }

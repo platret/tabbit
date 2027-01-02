@@ -26,8 +26,8 @@ struct RewritePage: View {
     var body: some View {
         ScrollViewReader { proxy in
             SettingsPageScroll {
-                SettingsSection(title: "Presets",
-                                note: "What the rewrite panel offers, in this order. The first nine that show get the number keys. A shortcut rewrites the selected text right away, without the panel.") {
+                SettingsSection(title: tr("Presets"),
+                                note: tr("What the rewrite panel offers, in this order. The first nine that show get the number keys. A shortcut rewrites the selected text right away, without the panel.")) {
                     SettingsCard {
                         ForEach(Array(preferences.rewritePresets.enumerated()), id: \.element.id) { index, preset in
                             row(preset, at: index)
@@ -51,7 +51,7 @@ struct RewritePage: View {
                             Button {
                                 draft = RewritePresetEditing.Draft()
                             } label: {
-                                Label("Add Preset…", systemImage: "plus")
+                                Label(tr("Add Preset…"), systemImage: "plus")
                             }
                             .buttonStyle(.soft)
                             .disabled(isFull)
@@ -112,32 +112,32 @@ struct RewritePage: View {
                     .onChanged { drag = (id, $0.translation.height) }
                     .onEnded { _ in endDrag() }
             )
-            .help("Drag to reorder")
+            .help(tr("Drag to reorder"))
             // Move Up and Move Down in the menu do the same without a mouse.
             .accessibilityHidden(true)
     }
 
     @ViewBuilder private func menu(for preset: RewritePreset, at index: Int) -> some View {
-        Button("Move Up") { move(preset.id, by: -1) }
+        Button(tr("Move Up")) { move(preset.id, by: -1) }
             .disabled(index == 0)
-        Button("Move Down") { move(preset.id, by: 1) }
+        Button(tr("Move Down")) { move(preset.id, by: 1) }
             .disabled(index == preferences.rewritePresets.count - 1)
         if preset.id != .translate {
             Divider()
-            Button("Duplicate") {
+            Button(tr("Duplicate")) {
                 preferences.rewritePresets = RewritePresetEditing.duplicating(preset.id, in: preferences.rewritePresets)
             }
             .disabled(isFull)
         }
         if preset.isChangedBuiltIn {
-            Button("Restore Default") {
+            Button(tr("Restore Default")) {
                 closeEditor(of: preset.id)
                 preferences.rewritePresets = RewritePresetEditing.restoringDefault(preset.id, in: preferences.rewritePresets)
             }
         }
         if preset.isCustom {
             Divider()
-            Button("Delete", role: .destructive) {
+            Button(tr("Delete"), role: .destructive) {
                 closeEditor(of: preset.id)
                 preferences.rewritePresets = RewritePresetEditing.removing(preset.id, from: preferences.rewritePresets)
             }
@@ -234,13 +234,13 @@ private struct PresetRow<Handle: View, MenuItems: View>: View {
             .truncationMode(.tail)
             .frame(maxWidth: .infinity, alignment: .leading)
             ShortcutRecorder(name: preset.id.shortcutName, presets: allPresets, width: 130)
-                .help(preset.id == .translate ? "Opens the panel with the languages" : "Rewrites the selected text without the panel")
-                .accessibilityLabel("Shortcut for \(preset.name)")
+                .help(preset.id == .translate ? tr("Opens the panel with the languages") : tr("Rewrites the selected text without the panel"))
+                .accessibilityLabel(tr("Shortcut for \(preset.name)"))
             if preset.id != .translate {
-                Button("Edit", action: onEdit)
+                Button(tr("Edit"), action: onEdit)
                     .buttonStyle(.soft)
                     .disabled(isEditing)
-                    .accessibilityLabel("Edit \(preset.name)")
+                    .accessibilityLabel(tr("Edit \(preset.name)"))
             }
             HStack(spacing: 2) {
                 Button(action: onToggleHidden) {
@@ -251,8 +251,8 @@ private struct PresetRow<Handle: View, MenuItems: View>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(preset.isHidden ? "Show in the panel" : "Hide from the panel")
-                .accessibilityLabel("\(preset.isHidden ? "Show" : "Hide") \(preset.name)")
+                .help(preset.isHidden ? tr("Show in the panel") : tr("Hide from the panel"))
+                .accessibilityLabel(preset.isHidden ? tr("Show \(preset.name)") : tr("Hide \(preset.name)"))
                 Menu {
                     menu
                 } label: {
@@ -266,8 +266,8 @@ private struct PresetRow<Handle: View, MenuItems: View>: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("More")
-                .accessibilityLabel("More for \(preset.name)")
+                .help(tr("More"))
+                .accessibilityLabel(tr("More for \(preset.name)"))
             }
         }
         .padding(.leading, 10)
@@ -276,8 +276,8 @@ private struct PresetRow<Handle: View, MenuItems: View>: View {
     }
 
     private var spokenName: String {
-        if preset.isHidden { return "\(preset.name), hidden" }
-        return number.map { "\(preset.name), key \($0)" } ?? preset.name
+        if preset.isHidden { return tr("\(preset.name), hidden") }
+        return number.map { tr("\(preset.name), key \($0)") } ?? preset.name
     }
 }
 
@@ -295,13 +295,13 @@ private struct PresetEditor: View {
         let problems = draft.visibleProblems(in: existing)
         SettingsCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(draft.original.map { "Edit \($0.name)" } ?? "New Preset")
+                Text(draft.original.map { tr("Edit \($0.name)") } ?? tr("New Preset"))
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    FieldLabel(text: "Name")
-                    TextField("Name", text: $draft.name, prompt: Text(verbatim: "For my boss"))
+                    FieldLabel(text: tr("Name"))
+                    TextField(tr("Name"), text: $draft.name, prompt: Text(verbatim: tr("For my boss")))
                         .textFieldStyle(.roundedBorder)
                         .font(.system(size: 13))
                         .frame(maxWidth: 260)
@@ -313,11 +313,11 @@ private struct PresetEditor: View {
                             focusedField = .prompt
                             return .handled
                         }
-                        .accessibilityLabel("Name")
+                        .accessibilityLabel(tr("Name"))
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    FieldLabel(text: "Prompt")
+                    FieldLabel(text: tr("Prompt"))
                     TextEditor(text: $draft.prompt)
                         .font(.system(size: 13))
                         .focused($focusedField, equals: .prompt)
@@ -330,8 +330,8 @@ private struct PresetEditor: View {
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .strokeBorder(Theme.cardStroke)
                         }
-                        .accessibilityLabel("Prompt")
-                    Text(verbatim: "Say what to do with the text, like “Make it polite and keep it under three sentences.”")
+                        .accessibilityLabel(tr("Prompt"))
+                    Text(verbatim: tr("Say what to do with the text, like “Make it polite and keep it under three sentences.”"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -345,14 +345,14 @@ private struct PresetEditor: View {
 
                 HStack(spacing: 8) {
                     if draft.canRestoreDefault {
-                        Button("Restore Default") { draft.restoreDefault() }
+                        Button(tr("Restore Default")) { draft.restoreDefault() }
                             .buttonStyle(.soft)
                     }
                     Spacer()
-                    Button("Cancel", action: onCancel)
+                    Button(tr("Cancel"), action: onCancel)
                         .buttonStyle(.soft)
                         .keyboardShortcut(.cancelAction)
-                    Button("Save", action: onSave)
+                    Button(tr("Save"), action: onSave)
                         .buttonStyle(.softProminent)
                         .disabled(!problems.isEmpty)
                 }

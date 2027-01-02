@@ -17,8 +17,8 @@ struct TimeSavedCard: View {
                 header(model: model, back: back, count: recaps.count)
                 if model.isEmpty {
                     empty(back == 0
-                          ? "Nothing yet this month. Accept a few suggestions and your month shows up here."
-                          : "No suggestions accepted in \(model.monthTitle).")
+                          ? tr("Nothing yet this month. Accept a few suggestions and your month shows up here.")
+                          : tr("No suggestions accepted in \(model.monthTitle)."))
                 } else {
                     filled(model)
                 }
@@ -29,15 +29,15 @@ struct TimeSavedCard: View {
 
     private func header(model: TimeSavedCardModel, back: Int, count: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("Your month with \(Brand.name)").font(.system(size: 15, weight: .semibold))
+            Text(tr("Your month with \(Brand.name)")).font(.system(size: 15, weight: .semibold))
             Spacer(minLength: 8)
             HStack(spacing: 6) {
-                stepButton("chevron.left", label: "Previous month", enabled: back < count - 1) { monthsBack = back + 1 }
+                stepButton("chevron.left", label: tr("Previous month"), enabled: back < count - 1) { monthsBack = back + 1 }
                 Text(model.monthTitle)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-                stepButton("chevron.right", label: "Next month", enabled: back > 0) { monthsBack = back - 1 }
+                stepButton("chevron.right", label: tr("Next month"), enabled: back > 0) { monthsBack = back - 1 }
             }
         }
     }
@@ -76,7 +76,7 @@ struct TimeSavedCard: View {
                         Text(model.wordsNumber)
                             .font(.system(size: 34, weight: .semibold))
                             .contentTransition(.numericText())
-                        Text("\(model.wordsUnit) written with \(Brand.name)")
+                        Text(model.wordsLabel)
                             .font(.system(size: 15))
                     }
                     Text(model.timeSavedText)

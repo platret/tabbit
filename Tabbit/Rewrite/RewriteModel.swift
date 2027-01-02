@@ -69,12 +69,12 @@ final class RewriteModel {
     /// Why nothing can be rewritten, in plain words; nil when a model is ready or can be loaded.
     var problem: String? {
         if backend?.isReady == true { return nil }
-        if choiceIsMissing { return "The model picked for Rewrite is gone. Pick another in Settings › Models." }
+        if choiceIsMissing { return tr("The model picked for Rewrite is gone. Pick another in Settings › Models.") }
         if let missing = missingModel {
-            return "Rewrite needs a second model. Download \(missing) in Settings › Models."
+            return tr("Rewrite needs a second model. Download \(missing) in Settings › Models.")
         }
         guard !usesSecond, case .failed = main.status else { return nil }
-        return main.serverProblem ?? "No model loaded. Open Settings › Models."
+        return main.serverProblem ?? tr("No model loaded. Open Settings › Models.")
     }
 
     /// The model to download before anything can be rewritten: the suggestion model is a base model and there is no
@@ -139,8 +139,8 @@ final class RewriteModel {
 
     /// What nil stands for right now.
     var automaticTitle: String {
-        guard main.selection.isBase else { return "Same as suggestions" }
-        return "Automatic (\(Self.automaticSelection(in: models, appleIsAvailable: appleIsAvailable()).modelName))"
+        guard main.selection.isBase else { return tr("Same as suggestions") }
+        return tr("Automatic (\(Self.automaticSelection(in: models, appleIsAvailable: appleIsAvailable()).modelName))")
     }
 
     /// Set when the picked model leaves this Mac little memory for other apps. Only for models Tabbit loads itself.
@@ -155,7 +155,8 @@ final class RewriteModel {
         let needed = Double(bytes) * 1.1
         guard needed > Double(memory) * 0.6 else { return nil }
         let size = ModelCatalog.formattedSize(Int64(needed))
-        return "Needs about \(size) of memory\(both ? " together with the suggestion model" : ""). Your Mac may get slow."
+        return both ? tr("Needs about \(size) of memory together with the suggestion model. Your Mac may get slow.")
+            : tr("Needs about \(size) of memory. Your Mac may get slow.")
     }
 
     private static func selection(for choice: ModelChoice, preferences: Preferences,

@@ -13,13 +13,13 @@ struct PersonalizeContent: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 16) {
                     LearningTile(kind: .words, symbol: "textformat.abc",
-                                 why: "Names, acronyms and other words you use that a dictionary doesn’t know.",
-                                 demo: (typed: "Loop in Pri", ghost: "yanka and the QA team"),
+                                 why: tr("Names, acronyms and other words you use that a dictionary doesn’t know."),
+                                 demo: (typed: tr("Loop in Pri"), ghost: tr("yanka and the QA team")),
                                  isOn: model.learns(.words), toggle: { model.toggleLearning(.words) })
                         .onboardingEntrance(1)
                     LearningTile(kind: .phrases, symbol: "text.quote",
-                                 why: "Sentences you type again and again, so I can offer the rest after a few words.",
-                                 demo: (typed: "Let me know ", ghost: "if you have any questions."),
+                                 why: tr("Sentences you type again and again, so I can offer the rest after a few words."),
+                                 demo: (typed: tr("Let me know "), ghost: tr("if you have any questions.")),
                                  isOn: model.learns(.phrases), toggle: { model.toggleLearning(.phrases) })
                         .onboardingEntrance(2)
                 }
@@ -29,7 +29,7 @@ struct PersonalizeContent: View {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                    Text("What I learn stays on this Mac. You can see and delete it in Settings.")
+                    Text(tr("What I learn stays on this Mac. You can see and delete it in Settings."))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -80,7 +80,7 @@ private struct SystemPredictionsRow: View {
         }
         .buttonStyle(PermissionTileButtonStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(SystemPredictionsCopy.title), \(isOff ? "on" : "off")")
+        .accessibilityLabel("\(SystemPredictionsCopy.title), \(isOff ? tr("on") : tr("off"))")
         .accessibilityHint(SystemPredictionsCopy.detail)
         .accessibilityAddTraits(.isToggle)
     }
@@ -103,7 +103,7 @@ private struct LearningTile: View {
         Button(action: toggle) { tile }
             .buttonStyle(PermissionTileButtonStyle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(kind.title), \(isOn ? "on" : "off")")
+            .accessibilityLabel("\(kind.title), \(isOn ? tr("on") : tr("off"))")
             .accessibilityHint(why)
             .accessibilityAddTraits(.isToggle)
     }

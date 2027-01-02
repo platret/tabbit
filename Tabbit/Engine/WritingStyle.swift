@@ -13,19 +13,19 @@ enum WritingStyle: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .automatic: return "Automatic"
-        case .casual: return "Casual"
-        case .professional: return "Professional"
-        case .short: return "Short"
+        case .automatic: return tr("Automatic")
+        case .casual: return tr("Casual")
+        case .professional: return tr("Professional")
+        case .short: return tr("Short")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .automatic: return "No hint, \(Brand.name) follows your text."
-        case .casual: return "Relaxed, like a message to a friend."
-        case .professional: return "Clear and polite, like a work email."
-        case .short: return "Brief and to the point."
+        case .automatic: return tr("No hint, \(Brand.name) follows your text.")
+        case .casual: return tr("Relaxed, like a message to a friend.")
+        case .professional: return tr("Clear and polite, like a work email.")
+        case .short: return tr("Brief and to the point.")
         }
     }
 

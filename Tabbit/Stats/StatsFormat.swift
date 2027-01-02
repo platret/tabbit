@@ -22,9 +22,9 @@ enum StatsFormat {
         return "\(Int(percent.rounded()))%"
     }
 
-    /// "1 day", "3 days".
+    /// "1 day", "3 days", in the app's language.
     static func count(_ value: Int, _ singular: String, _ plural: String? = nil) -> String {
-        "\(number(value)) \(value == 1 ? singular : plural ?? singular + "s")"
+        tr(AppText(key: value == 1 ? "1 \(singular)" : "%@ \(plural ?? singular + "s")", values: value == 1 ? [] : [number(value)]))
     }
 
     static func number(_ value: Int) -> String {
@@ -37,7 +37,7 @@ enum StatsFormat {
         let date = calendar.date(from: DateComponents(year: 2001, month: 1, day: 1, hour: hour)) ?? Date()
         var style = Date.FormatStyle.dateTime.hour()
         style.timeZone = calendar.timeZone
-        style.locale = calendar.locale ?? .autoupdatingCurrent
+        style.locale = AppTexts.shared.language.locale ?? calendar.locale ?? .autoupdatingCurrent
         return date.formatted(style)
     }
 }

@@ -8,20 +8,20 @@ struct ActivityCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             StatsCardHeader(
-                title: "Activity",
-                note: "\(StatsFormat.count(heatmap.totalWords, "word")) in the last 6 months"
+                title: tr("Activity"),
+                note: tr("\(StatsFormat.count(heatmap.totalWords, "word")) in the last 6 months")
             )
             ActivityHeatmapGrid(heatmap: heatmap, calendar: calendar)
             HStack(spacing: 6) {
-                Text("Words accepted each day")
+                Text(tr("Words accepted each day"))
                 Spacer(minLength: 8)
-                Text("Less")
+                Text(tr("Less"))
                 ForEach(0..<ActivityHeatmap.levelCount, id: \.self) { level in
                     RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                         .fill(StatsPalette.level(level))
                         .frame(width: 11, height: 11)
                 }
-                Text("More")
+                Text(tr("More"))
             }
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
@@ -63,7 +63,7 @@ private struct ActivityHeatmapGrid: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Activity over the last 6 months")
+        .accessibilityLabel(tr("Activity over the last 6 months"))
         .accessibilityValue(StatsFormat.count(heatmap.totalWords, "word"))
     }
 
@@ -77,7 +77,7 @@ private struct ActivityHeatmapGrid: View {
     private func monthRow(cellSize: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(heatmap.monthLabels, id: \.column) { label in
-                Text(label.month.formatted(.dateTime.month(.abbreviated)))
+                Text(label.month.formatted(.dateTime.month(.abbreviated).locale(AppTexts.shared.locale)))
                     .fixedSize()
                     .offset(x: labelWidth + spacing + CGFloat(label.column) * (cellSize + spacing))
             }
@@ -88,6 +88,8 @@ private struct ActivityHeatmapGrid: View {
     }
 
     private func weekdayLabels(cellSize: CGFloat) -> some View {
+        var calendar = calendar
+        calendar.locale = AppTexts.shared.locale
         let symbols = calendar.shortWeekdaySymbols
         return VStack(alignment: .leading, spacing: spacing) {
             ForEach(heatmap.rowWeekdays, id: \.self) { weekday in
@@ -110,7 +112,7 @@ private struct ActivityHeatmapGrid: View {
                         shape.inset(by: -1.5).strokeBorder(Color.primary.opacity(0.9), lineWidth: 1.5)
                     }
                 }
-                .help("\(StatsFormat.count(cell.words, "word")) on \(cell.date.formatted(date: .abbreviated, time: .omitted))")
+                .help(tr("\(StatsFormat.count(cell.words, "word")) on \(cell.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: AppTexts.shared.locale)))"))
         } else {
             Color.clear
         }

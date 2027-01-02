@@ -49,11 +49,11 @@ enum TextShortcutRules {
 
         var message: String {
             switch self {
-            case .badTrigger: return "Start with ; and then up to 20 letters or numbers, like ;addr."
-            case .duplicateTrigger(let trigger): return "You already have a shortcut called \(trigger)."
-            case .emptyExpansion: return "Add the text it turns into."
-            case .expansionTooLong: return "Keep it under 2,000 characters."
-            case .tooMany: return "You can have up to 100 shortcuts."
+            case .badTrigger: return tr("Start with ; and then up to 20 letters or numbers, like ;addr.")
+            case .duplicateTrigger(let trigger): return tr("You already have a shortcut called \(trigger).")
+            case .emptyExpansion: return tr("Add the text it turns into.")
+            case .expansionTooLong: return tr("Keep it under 2,000 characters.")
+            case .tooMany: return tr("You can have up to 100 shortcuts.")
             }
         }
     }

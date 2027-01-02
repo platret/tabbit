@@ -6,7 +6,7 @@ import SwiftUI
 struct DiagnosticReportView: View {
     static let size = CGSize(width: 540, height: 690)
     /// The button that closes the window (Esc too). Nothing is pending, so it is not "Cancel".
-    static let closeTitle = "Done"
+    static var closeTitle: String { tr("Done") }
 
     var snapshot: DiagnosticSnapshot
     var onClose: () -> Void = {}
@@ -18,9 +18,9 @@ struct DiagnosticReportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Not working here?")
+                Text(tr("Not working here?"))
                     .font(.system(size: 22, weight: .bold))
-                Text("Here's what \(Brand.name) sees in \(snapshot.appName). No text from your fields, only checks and settings.")
+                Text(tr("Here's what \(Brand.name) sees in \(snapshot.appName). No text from your fields, only checks and settings."))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -39,9 +39,9 @@ struct DiagnosticReportView: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(Theme.cardStroke)
             }
-            .accessibilityLabel("Report")
+            .accessibilityLabel(tr("Report"))
 
-            Text("\"Report on GitHub\" opens a new issue in your browser with this report filled in. You can read and edit it before sending.")
+            Text(tr("\"Report on GitHub\" opens a new issue in your browser with this report filled in. You can read and edit it before sending."))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -51,14 +51,14 @@ struct DiagnosticReportView: View {
                 Button(Self.closeTitle, action: onClose)
                     .buttonStyle(.soft)
                     .keyboardShortcut(.cancelAction)
-                Button(copied ? "Copied" : "Copy") {
+                Button(copied ? tr("Copied") : tr("Copy")) {
                     let pasteboard = NSPasteboard.general
                     pasteboard.clearContents()
                     pasteboard.setString(report, forType: .string)
                     copied = true
                 }
                 .buttonStyle(.soft)
-                Button("Report on GitHub") {
+                Button(tr("Report on GitHub")) {
                     NSWorkspace.shared.open(DiagnosticReport.issueURL(for: snapshot))
                 }
                 .buttonStyle(.softProminent)

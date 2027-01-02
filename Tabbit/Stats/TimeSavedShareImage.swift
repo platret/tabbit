@@ -40,12 +40,12 @@ struct TimeSavedShareCard: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("My \(model.monthName) with \(Brand.name)")
+            Text(tr("My \(model.monthName) with \(Brand.name)"))
                 .font(.system(size: 40, weight: .semibold, design: .rounded))
                 .foregroundStyle(Self.ink)
             Spacer(minLength: 24)
             if model.isEmpty {
-                Text("Just getting started")
+                Text(tr("Just getting started"))
                     .font(.system(size: 76, weight: .bold, design: .rounded))
                     .foregroundStyle(Self.ink)
             } else {

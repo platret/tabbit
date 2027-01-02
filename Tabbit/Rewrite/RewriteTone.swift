@@ -15,13 +15,13 @@ enum RewriteTone: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .professional: return "Professional"
-        case .casual: return "Casual"
-        case .friendly: return "Friendly"
-        case .shorter: return "Shorter"
-        case .longer: return "Longer"
-        case .fixGrammar: return "Fix grammar"
-        case .simplify: return "Simplify"
+        case .professional: return tr("Professional")
+        case .casual: return tr("Casual")
+        case .friendly: return tr("Friendly")
+        case .shorter: return tr("Shorter")
+        case .longer: return tr("Longer")
+        case .fixGrammar: return tr("Fix grammar")
+        case .simplify: return tr("Simplify")
         }
     }
 
@@ -98,12 +98,12 @@ struct RewriteInstruction: Equatable {
     /// Short label for the panel, e.g. "Shorter", "Shorter + your note" or "Deutsch".
     var label: String {
         if let translation {
-            return custom == nil ? translation.nativeName : "\(translation.nativeName) + your note"
+            return custom == nil ? translation.nativeName : tr("\(translation.nativeName) + your note")
         }
         switch (preset?.name ?? tone?.title, custom) {
         case let (name?, nil): return name
-        case let (name?, _?): return "\(name) + your note"
-        default: return "Your instruction"
+        case let (name?, _?): return tr("\(name) + your note")
+        default: return tr("Your instruction")
         }
     }
 
@@ -123,18 +123,21 @@ struct RewriteInstruction: Equatable {
 
     // MARK: Messages (the panel and the Shortcuts actions say the same)
 
-    /// "rewrite", or "translate" for a translation: "Couldn’t translate this time."
-    static func verb(translating: Bool) -> String { translating ? "translate" : "rewrite" }
+    /// What to say when the model failed.
+    static func failedMessage(translating: Bool, reason: String) -> String {
+        translating ? tr("Couldn’t translate this time. \(reason)") : tr("Couldn’t rewrite this time. \(reason)")
+    }
 
     /// What to say when the model's answer cleans up to nothing.
     static func emptyResultMessage(translating: Bool) -> String {
-        "The model came back empty. Try again or pick another \(translating ? "language" : "tone")."
+        translating ? tr("The model came back empty. Try again or pick another language.")
+            : tr("The model came back empty. Try again or pick another tone.")
     }
 }
 
 /// The Translate chip and the languages it offers.
 enum RewriteTranslation {
-    static let title = "Translate"
+    static var title: String { tr("Translate") }
     static let symbolName = "globe"
 
     /// The language chips for a selection, in order (number keys 1…): every language except the selection's own,

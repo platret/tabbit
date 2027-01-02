@@ -21,15 +21,26 @@ struct StageColumn<Content: View>: View {
 /// The bunny and its bubble carry the welcome (the bubble shows a suggestion being taken); underneath, one
 /// quiet promise.
 struct WelcomeContent: View {
+    @Bindable var model: OnboardingModel
+
     var body: some View {
         StageColumn(top: 282, leading: 372, width: 300) {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 11))
-                Text("Runs on your Mac. Nothing you type leaves it.")
-                    .font(.system(size: 12))
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 11))
+                    Text(tr("Runs on your Mac. Nothing you type leaves it."))
+                        .font(.system(size: 12))
+                }
+                .foregroundStyle(.secondary)
+                HStack(spacing: 7) {
+                    Image(systemName: "globe")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    AppLanguagePicker(language: $model.appLanguage)
+                }
             }
-            .foregroundStyle(.secondary)
             .onboardingEntrance(3)
         }
     }
@@ -69,7 +80,7 @@ struct NameContent: View {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 11))
-                    Text("Stays on this Mac. Change it any time in Settings.")
+                    Text(tr("Stays on this Mac. Change it any time in Settings."))
                         .font(.system(size: 12))
                 }
                 .foregroundStyle(.secondary)
@@ -99,7 +110,7 @@ private struct NameField: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
-    static let placeholder = "Your first name"
+    static var placeholder: String { tr("Your first name") }
     /// Left edge of the typed text inside the sheet; the bubble's text starts at the same x.
     static let textInset: CGFloat = 18
 
@@ -112,7 +123,7 @@ private struct NameField: View {
             } else if snapshot {
                 still
             } else {
-                TextField("Your name", text: $text, prompt: Text(Self.placeholder))
+                TextField(tr("Your name"), text: $text, prompt: Text(Self.placeholder))
                     .textFieldStyle(.plain)
                     .labelsHidden()
                     .tint(OnboardingPalette.orange)
@@ -121,7 +132,7 @@ private struct NameField: View {
                     .onChange(of: text) { _, new in
                         if new.count > UserName.maxLength { text = String(new.prefix(UserName.maxLength)) }
                     }
-                    .accessibilityLabel("Your name")
+                    .accessibilityLabel(tr("Your name"))
             }
         }
         // The user's own words, in the system face (the rounded face is the bunny's voice).
@@ -156,7 +167,7 @@ private struct NameField: View {
         HStack(spacing: 8) {
             Text(text)
                 .lineLimit(1)
-                .accessibilityLabel("Your name: \(text)")
+                .accessibilityLabel(tr("Your name: \(text)"))
             Spacer(minLength: 0)
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 18))

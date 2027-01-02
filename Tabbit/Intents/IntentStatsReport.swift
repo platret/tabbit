@@ -27,17 +27,16 @@ struct IntentStatsReport: Equatable {
     var summary: String {
         guard wordsAccepted > 0 || suggestionsAccepted > 0 else {
             return suggestionsShown > 0
-                ? "You haven’t accepted any of today’s \(StatsFormat.count(suggestionsShown, "suggestion")) yet."
-                : "You haven’t accepted any suggestions today yet."
+                ? tr("You haven’t accepted any of today’s \(StatsFormat.count(suggestionsShown, "suggestion")) yet.")
+                : tr("You haven’t accepted any suggestions today yet.")
         }
         let words = StatsFormat.count(wordsAccepted, "word")
-        let saved = "saving \(spokenDuration) of typing"
-        guard let acceptanceRate else { return "Today you accepted \(words), \(saved)." }
-        return "Today you accepted \(words) and \(StatsFormat.percent(acceptanceRate)) of suggestions, \(saved)."
+        guard let acceptanceRate else { return tr("Today you accepted \(words), saving \(spokenDuration) of typing.") }
+        return tr("Today you accepted \(words) and \(StatsFormat.percent(acceptanceRate)) of suggestions, saving \(spokenDuration) of typing.")
     }
 
     /// `StatsFormat.duration`, except that "<1m" reads badly in a sentence.
     private var spokenDuration: String {
-        timeSaved < 60 ? "less than a minute" : StatsFormat.duration(timeSaved)
+        timeSaved < 60 ? tr("less than a minute") : StatsFormat.duration(timeSaved)
     }
 }

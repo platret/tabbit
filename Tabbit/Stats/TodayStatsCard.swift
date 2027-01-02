@@ -14,16 +14,17 @@ struct TodayStatsCard: View {
                     Text(StatsFormat.number(today.wordsAccepted))
                         .font(.system(size: 30, weight: .semibold))
                         .contentTransition(.numericText())
-                    Text(today.wordsAccepted == 1 ? "word accepted today" : "words accepted today")
+                    Text(today.wordsAccepted == 1 ? tr("word accepted today") : tr("words accepted today"))
                         .font(.system(size: 15))
                 }
                 Text(detail(today))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Button(action: onOpenStatistics) {
                     HStack(spacing: 3) {
-                        Text("All statistics")
+                        Text(tr("All statistics"))
                         Image(systemName: "chevron.right").imageScale(.small)
                     }
                     .font(.system(size: 13, weight: .semibold))
@@ -41,9 +42,9 @@ struct TodayStatsCard: View {
 
     private func detail(_ today: DayStats) -> String {
         [
-            "\(StatsFormat.percent(today.writtenShare)) by \(Brand.name)",
-            "\(StatsFormat.count(today.typosAccepted, "typo")) fixed",
-            "\(StatsFormat.duration(today.timeSaved)) saved",
+            tr("\(StatsFormat.percent(today.writtenShare)) by \(Brand.name)"),
+            tr(today.typosAccepted, one: "1 typo fixed", other: "\(StatsFormat.number(today.typosAccepted)) typos fixed"),
+            tr("\(StatsFormat.duration(today.timeSaved)) saved"),
         ].joined(separator: " · ")
     }
 
@@ -64,7 +65,7 @@ struct TodayStatsCard: View {
         }
         .frame(width: 200)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Words accepted by hour today")
+        .accessibilityLabel(tr("Words accepted by hour today"))
     }
 }
 

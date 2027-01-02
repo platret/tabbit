@@ -196,7 +196,7 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .llama: return "Local (Llama / GGUF)"
+        case .llama: return tr("Local (Llama / GGUF)")
         case .apple: return "Apple Intelligence"
         case .ollama: return "Ollama"
         case .lmStudio: return "LM Studio"

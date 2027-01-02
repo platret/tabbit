@@ -5,14 +5,14 @@ import SwiftUI
 struct TabbitCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("About \(Brand.name)") { AppMenuActions.showAbout() }
-            Button("Check for Updates…") { Updater.shared.checkForUpdates() }
+            Button(tr("About \(Brand.name)")) { AppMenuActions.showAbout() }
+            Button(tr("Check for Updates…")) { Updater.shared.checkForUpdates() }
                 .disabled(!Updater.shared.canCheckForUpdates)
         }
         CommandGroup(replacing: .appSettings) {
-            Button("Settings…") { AppMenuActions.showSettings() }
+            Button(tr("Settings…")) { AppMenuActions.showSettings() }
                 .keyboardShortcut(",", modifiers: .command)
-            Button("Show Welcome Tour") { AppMenuActions.showWelcomeTour() }
+            Button(tr("Show Welcome Tour")) { AppMenuActions.showWelcomeTour() }
         }
         // Tabbit has no documents, no sidebar to toggle and no help book.
         CommandGroup(replacing: .newItem) {}
@@ -20,7 +20,7 @@ struct TabbitCommands: Commands {
         CommandGroup(replacing: .toolbar) {}
         CommandGroup(replacing: .help) {}
         CommandGroup(after: .windowSize) {
-            Button("Close") { AppMenuActions.closeFrontWindow() }
+            Button(tr("Close")) { AppMenuActions.closeFrontWindow() }
                 .keyboardShortcut("w", modifiers: .command)
         }
     }

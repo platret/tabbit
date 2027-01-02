@@ -256,7 +256,7 @@ final class RewriteSession {
         changes = nil
         let ready = backend().flatMap { $0.isReady ? $0 : nil }
         guard ready != nil || loadBackend != nil else {
-            phase = .failed("No model is loaded. Pick one in Settings › Models.")
+            phase = .failed(tr("No model is loaded. Pick one in Settings › Models."))
             return
         }
         phase = .streaming("")
@@ -306,8 +306,7 @@ final class RewriteSession {
             } catch {
                 guard let self, !Task.isCancelled, !(error is CancellationError) else { return }
                 logger.error("Rewrite generation failed: \(error.localizedDescription, privacy: .public)")
-                let verb = RewriteInstruction.verb(translating: translation != nil)
-                phase = .failed("Couldn’t \(verb) this time. \(error.localizedDescription)")
+                phase = .failed(RewriteInstruction.failedMessage(translating: translation != nil, reason: error.localizedDescription))
             }
         }
     }

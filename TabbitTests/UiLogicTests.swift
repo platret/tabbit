@@ -225,7 +225,7 @@ final class UiOnboardingTests: XCTestCase {
 
     func testRecommendedModelPrefersRecommendedLocalModel() {
         func model(_ id: String, provider: ProviderKind, recommended: Bool) -> ModelEntry {
-            ModelEntry(id: id, name: id, vendor: .google, provider: provider, detail: "", sizeBytes: 1,
+            ModelEntry(id: id, name: id, vendor: .google, provider: provider, sizeBytes: 1,
                        fileName: "\(id).gguf", downloadURL: nil, recommended: recommended)
         }
         let catalog = [

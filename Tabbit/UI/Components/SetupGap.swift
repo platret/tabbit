@@ -56,37 +56,37 @@ enum SetupGap: Equatable {
     /// Short enough for the sidebar.
     var title: String {
         switch self {
-        case .accessibility: return "Accessibility is off"
-        case .inputMonitoring: return "Input Monitoring is off"
-        case .restart: return "Needs a restart"
-        case .model: return "No model yet"
-        case .modelFailed: return "Download failed"
-        case .appleIntelligence: return "No working model"
+        case .accessibility: return tr("Accessibility is off")
+        case .inputMonitoring: return tr("Input Monitoring is off")
+        case .restart: return tr("Needs a restart")
+        case .model: return tr("No model yet")
+        case .modelFailed: return tr("Download failed")
+        case .appleIntelligence: return tr("No working model")
         case .downloading(let progress):
-            return "Downloading · \(Int((min(max(progress, 0), 1) * 100).rounded(.down)))%"
+            return tr("Downloading · \(Int((min(max(progress, 0), 1) * 100).rounded(.down)))%")
         }
     }
 
     var detail: String {
         switch self {
-        case .accessibility: return "\(Brand.name) can’t see where you type until you turn it on."
-        case .inputMonitoring: return "\(Brand.name) can’t notice when you type until you turn it on."
-        case .restart: return "macOS lets \(Brand.name) use its permissions after a restart."
-        case .model: return "\(Brand.name) needs a model to write suggestions."
+        case .accessibility: return tr("\(Brand.name) can’t see where you type until you turn it on.")
+        case .inputMonitoring: return tr("\(Brand.name) can’t notice when you type until you turn it on.")
+        case .restart: return tr("macOS lets \(Brand.name) use its permissions after a restart.")
+        case .model: return tr("\(Brand.name) needs a model to write suggestions.")
         case .modelFailed(let message): return message
-        case .appleIntelligence(let status): return "Apple Intelligence: \(status.title)."
-        case .downloading: return "Suggestions start once it’s done."
+        case .appleIntelligence(let status): return tr("Apple Intelligence: \(status.title).")
+        case .downloading: return tr("Suggestions start once it’s done.")
         }
     }
 
     /// The button that leads to the fix; nil when there is nothing to do.
     var actionTitle: String? {
         switch self {
-        case .accessibility: return "Turn on Accessibility…"
-        case .inputMonitoring: return "Turn on Input Monitoring…"
-        case .restart: return "Restart \(Brand.name)"
-        case .model, .appleIntelligence: return "Choose a model…"
-        case .modelFailed: return "Open Models…"
+        case .accessibility: return tr("Turn on Accessibility…")
+        case .inputMonitoring: return tr("Turn on Input Monitoring…")
+        case .restart: return tr("Restart \(Brand.name)")
+        case .model, .appleIntelligence: return tr("Choose a model…")
+        case .modelFailed: return tr("Open Models…")
         case .downloading: return nil
         }
     }

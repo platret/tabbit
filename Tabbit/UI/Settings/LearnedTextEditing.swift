@@ -21,18 +21,18 @@ enum LearnedTextEditing {
         PhraseRules.collapsingWhitespace(draft).count > PhraseRules.maximumLength
     }
 
-    static let tooLongMessage = "Keep it to \(PhraseRules.maximumLength) characters or fewer."
+    static var tooLongMessage: String { tr("Keep it to \(PhraseRules.maximumLength) characters or fewer.") }
 
     /// What to tell the user after `PhraseStore.add`. Says where the text went, because one word and several
     /// words end up in different lists. Nothing for empty text: the Add button is off then anyway.
     static func feedback(for outcome: PhraseStore.AddOutcome) -> Feedback? {
         switch outcome {
         case .addedWord(let word):
-            return Feedback(text: "Added “\(word)” to your words.", isError: false)
+            return Feedback(text: tr("Added “\(word)” to your words."), isError: false)
         case .addedPhrase(let phrase):
-            return Feedback(text: "Added “\(phrase)” to your phrases.", isError: false)
+            return Feedback(text: tr("Added “\(phrase)” to your phrases."), isError: false)
         case .alreadyAdded:
-            return Feedback(text: "That one is already on your list.", isError: false)
+            return Feedback(text: tr("That one is already on your list."), isError: false)
         case .tooLong:
             return Feedback(text: tooLongMessage, isError: true)
         case .empty:
@@ -47,6 +47,6 @@ enum LearnedTextEditing {
 
     /// "1 word", "12 words", "1 phrase", "3 phrases".
     static func count(_ count: Int, _ singular: String, _ plural: String) -> String {
-        count == 1 ? "1 \(singular)" : "\(count) \(plural)"
+        StatsFormat.count(count, singular, plural)
     }
 }

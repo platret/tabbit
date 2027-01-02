@@ -17,27 +17,27 @@ struct ActivityStatus: Equatable {
         wordsToday: Int,
         gap: SetupGap? = nil,
         now: Date = Date(),
-        formatTime: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
+        formatTime: (Date) -> String = { $0.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: AppTexts.shared.locale)) }
     ) -> ActivityStatus {
         if !suggestionsEnabled {
-            return ActivityStatus(state: .off, summary: "Off", headline: "\(Brand.name) is off")
+            return ActivityStatus(state: .off, summary: tr("Off"), headline: tr("\(Brand.name) is off"))
         }
         if let until = pausedUntil, until > now {
             return ActivityStatus(state: .paused,
-                                  summary: "Paused until \(formatTime(until))",
-                                  headline: "\(Brand.name) is paused")
+                                  summary: tr("Paused until \(formatTime(until))"),
+                                  headline: tr("\(Brand.name) is paused"))
         }
         if let gap {
             return ActivityStatus(state: .notReady, summary: gap.title,
-                                  headline: gap.needsAction ? "\(Brand.name) isn’t ready yet" : "\(Brand.name) is getting ready")
+                                  headline: gap.needsAction ? tr("\(Brand.name) isn’t ready yet") : tr("\(Brand.name) is getting ready"))
         }
         return ActivityStatus(state: .on,
-                              summary: "On · \(wordsTodayText(wordsToday))",
-                              headline: "\(Brand.name) is on")
+                              summary: tr("On · \(wordsTodayText(wordsToday))"),
+                              headline: tr("\(Brand.name) is on"))
     }
 
     static func wordsTodayText(_ count: Int) -> String {
-        count == 1 ? "1 word today" : "\(count.formatted()) words today"
+        tr(count, one: "1 word today", other: "\(count.formatted()) words today")
     }
 }
 
@@ -49,10 +49,10 @@ enum PauseOption: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .fifteenMinutes: return "15 minutes"
-        case .oneHour: return "1 hour"
-        case .fourHours: return "4 hours"
-        case .untilTomorrow: return "Until tomorrow"
+        case .fifteenMinutes: return tr("15 minutes")
+        case .oneHour: return tr("1 hour")
+        case .fourHours: return tr("4 hours")
+        case .untilTomorrow: return tr("Until tomorrow")
         }
     }
 

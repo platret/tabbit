@@ -43,11 +43,11 @@ struct PlaygroundView: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 20, height: 20)
                     .background(Color.primary.opacity(0.08), in: Circle())
-                Text("To: \(script.recipient)")
+                Text(tr("To: \(script.recipient)"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("Practice. Nothing is sent.")
+                Text(tr("Practice. Nothing is sent."))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
@@ -109,14 +109,14 @@ struct PlaygroundView: View {
     private var hint: some View {
         HStack(spacing: 12) {
             if script.isLessonDone, let next = script.lesson.next {
-                Button("Next: \(next.title)") {
+                Button(tr("Next: \(next.title)")) {
                     withAnimation(motion(.spring(response: 0.45, dampingFraction: 0.82))) { model.start(next) }
                 }
                 .buttonStyle(OnboardingPrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .transition(.scale(scale: 0.85).combined(with: .opacity))
             } else if let combo = model.keys.expected(for: script.lesson) {
-                Text("Press")
+                Text(tr("Press"))
                     .font(.system(size: 14))
                     .foregroundStyle(.secondary)
                 BigKeyCapGroup(combo: combo, pressed: model.pressedKey, isGlowing: true, height: 44)
@@ -126,14 +126,14 @@ struct PlaygroundView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(.secondary)
             } else if script.lesson == .tone {
-                Button(script.pickedTone == nil ? "Rewrite" : "Try another tone") {
+                Button(script.pickedTone == nil ? tr("Rewrite") : tr("Try another tone")) {
                     withAnimation(motion(.spring(response: 0.45, dampingFraction: 0.8))) { model.openTones() }
                 }
                 .buttonStyle(OnboardingPrimaryButtonStyle())
             }
             Spacer()
             if let next = script.lesson.next, !script.isLessonDone {
-                Button("Skip lesson") {
+                Button(tr("Skip lesson")) {
                     withAnimation(motion(.spring(response: 0.45, dampingFraction: 0.82))) { model.start(next) }
                 }
                 .buttonStyle(OnboardingQuietButtonStyle())
@@ -146,11 +146,11 @@ struct PlaygroundView: View {
 
     private var action: String {
         switch script.lesson {
-        case .word: return "to take one word"
-        case .line: return "to take the rest"
-        case .undo: return "to take it back"
-        case .typo: return "to take the fix"
-        case .tone: return script.pickedTone == nil ? "to rewrite" : "to try another tone"
+        case .word: return tr("to take one word")
+        case .line: return tr("to take the rest")
+        case .undo: return tr("to take it back")
+        case .typo: return tr("to take the fix")
+        case .tone: return script.pickedTone == nil ? tr("to rewrite") : tr("to try another tone")
         }
     }
 }

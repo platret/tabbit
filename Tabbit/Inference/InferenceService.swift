@@ -19,7 +19,7 @@ final class InferenceService {
 
         var errorDescription: String? {
             switch self {
-            case .modelNotDownloaded(let name): return "Download \(name) on the Models page to get suggestions."
+            case .modelNotDownloaded(let name): return tr("Download \(name) on the Models page to get suggestions.")
             case .unsupported(let message): return message
             }
         }
@@ -177,8 +177,8 @@ final class InferenceService {
     /// One line for the menu bar menu while the bunny sleeps for the model's sake; nil while it is awake.
     var sleepNote: String? {
         switch status {
-        case .idle: return "Asleep to save memory. Wakes when you type."
-        case .loading: return "Waking up…"
+        case .idle: return tr("Asleep to save memory. Wakes when you type.")
+        case .loading: return tr("Waking up…")
         case .ready, .failed: return nil
         }
     }
@@ -234,7 +234,7 @@ final class InferenceService {
     /// (with the user's name, as real requests have it).
     private func warmUp(_ backend: CompletionBackend) async {
         let request = CompletionRequest(
-            prefix: "Thanks for the update, I", suffix: "", context: nil, vocabulary: [], maxWords: 2, appName: "",
+            prefix: tr("Thanks for the update, I"), suffix: "", context: nil, vocabulary: [], maxWords: 2, appName: "",
             writerName: preferences.userName
         )
         do {
@@ -257,7 +257,7 @@ final class InferenceService {
             #if canImport(FoundationModels)
             if #available(macOS 26, *) { return AppleIntelligenceBackend() }
             #endif
-            throw LoadError.unsupported(AppleIntelligence.unavailableReason ?? "Apple Intelligence is not available.")
+            throw LoadError.unsupported(AppleIntelligence.unavailableReason ?? tr("Apple Intelligence is not available."))
         case .ollama, .lmStudio:
             return LocalServerBackend(provider: selection.provider, address: selection.serverAddress, model: selection.modelID,
                                       keepAlive: selection.serverKeepAlive)

@@ -10,14 +10,14 @@ struct SupportPage: View {
         SettingsPageScroll {
             hero
 
-            SettingsSection(title: "Help the Project") {
+            SettingsSection(title: tr("Help the Project")) {
                 SettingsCard {
-                    LinkRow(title: "Star on GitHub",
-                            subtitle: "The easiest way to help: more stars, more people find \(Brand.name).",
+                    LinkRow(title: tr("Star on GitHub"),
+                            subtitle: tr("The easiest way to help: more stars, more people find \(Brand.name)."),
                             url: Brand.repoURL)
                     CardDivider()
-                    LinkRow(title: "Report a bug",
-                            subtitle: "Something off? Open an issue; it helps more than you think.",
+                    LinkRow(title: tr("Report a bug"),
+                            subtitle: tr("Something off? Open an issue; it helps more than you think."),
                             url: Brand.issuesURL)
                     CardDivider()
                     CheckupRow(app: context.frontmostApp)
@@ -30,14 +30,14 @@ struct SupportPage: View {
         VStack(alignment: .leading, spacing: 14) {
             MascotBadge(size: 56)
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(Brand.name) is free")
+                Text(tr("\(Brand.name) is free"))
                     .font(.system(size: 26, weight: .bold))
-                Text("No word limits, no account, no subscription. Suggestions are made by a model on your Mac and your writing never leaves it.")
+                Text(tr("No word limits, no account, no subscription. Suggestions are made by a model on your Mac and your writing never leaves it."))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("\(ActivityStatus.wordsTodayText(stats.wordsAcceptedToday)) · no daily limit")
+            Text(tr("\(ActivityStatus.wordsTodayText(stats.wordsAcceptedToday)) · no daily limit"))
                 .font(.system(size: 13, weight: .semibold))
         }
         .padding(22)
@@ -50,7 +50,7 @@ struct SupportPage: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            StatusPill(text: "Free", tint: .primary)
+            StatusPill(text: tr("Free"), tint: .primary)
                 .padding(16)
         }
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
@@ -66,7 +66,7 @@ struct LinkRow: View {
     var title: String
     var subtitle: String
     var url: URL
-    var buttonTitle = "Open"
+    var buttonTitle = tr("Open")
 
     var body: some View {
         SettingsRow(title: title, subtitle: subtitle) {
@@ -83,8 +83,8 @@ struct CheckupRow: View {
     var app: MenuBarContext.FrontmostApp?
 
     var body: some View {
-        SettingsRow(title: "Not working here?", subtitle: Self.subtitle(appName: app?.name)) {
-            Button("Check…") {
+        SettingsRow(title: tr("Not working here?"), subtitle: Self.subtitle(appName: app?.name)) {
+            Button(tr("Check…")) {
                 if let app { DiagnosticReportWindowController.shared.show(for: app) }
             }
             .buttonStyle(.soft)
@@ -94,9 +94,9 @@ struct CheckupRow: View {
 
     static func subtitle(appName: String?) -> String {
         guard let appName else {
-            return "Make a short report about the app you were just in (no text from it), to copy or send on GitHub."
+            return tr("Make a short report about the app you were just in (no text from it), to copy or send on GitHub.")
         }
-        return "Make a short report about \(appName) (no text from it), to copy or send on GitHub."
+        return tr("Make a short report about \(appName) (no text from it), to copy or send on GitHub.")
     }
 }
 

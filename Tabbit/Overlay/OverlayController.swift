@@ -335,7 +335,7 @@ final class OverlayController: SuggestionPresenting {
     private static func spokenText(for presentation: Presentation) -> String {
         switch presentation.kind {
         case .completion: return displayText(presentation.text)
-        case .typo(let fix): return "Change \(fix.original) to \(fix.corrected)"
+        case .typo(let fix): return tr("Change \(fix.original) to \(fix.corrected)")
         case .shortcut(let expansion): return ShortcutPreview.text(expansion.text)
         }
     }

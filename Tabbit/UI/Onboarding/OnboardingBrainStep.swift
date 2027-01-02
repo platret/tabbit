@@ -35,12 +35,12 @@ struct BrainContent: View {
                     } title: {
                         Text("Apple Intelligence")
                     } detail: {
-                        Text("Built into macOS. Nothing to download.")
+                        Text(tr("Built into macOS. Nothing to download."))
                     } trailing: {
                         if stateOverride == nil && preferences.provider == .apple {
                             readyLabel
                         } else {
-                            Button("Use") { store.selectProvider(.apple) }
+                            Button(tr("Use")) { store.selectProvider(.apple) }
                                 .buttonStyle(.soft)
                         }
                     }
@@ -61,9 +61,9 @@ struct BrainContent: View {
         // Set apart just above the footer: the way out for people who brought their own model.
         StageColumn(top: OnboardingStage.size.height - 66 - 34) {
             HStack(spacing: 6) {
-                Text("Already have a .gguf file?")
+                Text(tr("Already have a .gguf file?"))
                     .foregroundStyle(.secondary)
-                Button("Open the models folder") {
+                Button(tr("Open the models folder")) {
                     store.openFolder()
                     store.refresh()
                 }
@@ -81,7 +81,7 @@ struct BrainContent: View {
     }
 
     private var readyLabel: some View {
-        Label("Ready", systemImage: "checkmark.circle.fill")
+        Label(tr("Ready"), systemImage: "checkmark.circle.fill")
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Theme.positive)
     }
@@ -97,7 +97,7 @@ struct BrainContent: View {
             HStack(spacing: 8) {
                 Text(model.name)
                 if recommended {
-                    Text("Recommended")
+                    Text(tr("Recommended"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(OnboardingPalette.orangeText)
                         .padding(.horizontal, 7)
@@ -116,26 +116,27 @@ struct BrainContent: View {
                     .help(message)
             } else {
                 Text(recommended ? model.detail : "\(ModelCatalog.formattedSize(model.sizeBytes)) · "
-                    + (model.id == ModelAdvice.lighterModelID ? "the smallest, needs the least memory" : "a bit better, a bit slower"))
+                    + (model.id == ModelAdvice.lighterModelID ? tr("the smallest, needs the least memory") : tr("a bit better, a bit slower")))
             }
         } trailing: {
             switch state {
             case .notInstalled, .failed:
-                Button(state == .notInstalled ? "Download" : "Try again") {
+                Button(state == .notInstalled ? tr("Download") : tr("Try again")) {
                     store.downloadPick(model.id, keepingCurrent: isReady)
                 }
                 .modifier(DownloadButtonLook(prominent: recommended && !hasBrain))
             case .downloading(let progress):
                 HStack(spacing: 12) {
                     OnboardingProgressBar(value: progress)
-                    Button("Cancel") { store.cancelDownload(model.id) }
+                    Button(tr("Cancel")) { store.cancelDownload(model.id) }
                         .buttonStyle(.soft)
+                        .fixedSize()
                 }
             case .installed:
                 if selected {
                     readyLabel
                 } else {
-                    Button("Use") { store.select(model.id) }
+                    Button(tr("Use")) { store.select(model.id) }
                         .buttonStyle(.soft)
                 }
             }
@@ -230,10 +231,11 @@ final class DownloadEstimate {
     static func text(progress: Double, totalBytes: Int64, secondsLeft: Double?) -> String {
         let total = Double(totalBytes) / 1_000_000_000
         let done = total * min(max(progress, 0), 1)
-        var text = String(format: "%.1f of %.1f GB", locale: Locale(identifier: "en_US_POSIX"), done, total)
+        let size = { String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), $0) }
+        var text = tr("\(size(done)) of \(size(total)) GB")
         if let secondsLeft {
             let minutes = Int((secondsLeft / 60).rounded())
-            text += minutes < 1 ? " · less than a minute left" : " · about \(minutes) min left"
+            text += minutes < 1 ? tr(" · less than a minute left") : tr(" · about \(minutes) min left")
         }
         return text
     }

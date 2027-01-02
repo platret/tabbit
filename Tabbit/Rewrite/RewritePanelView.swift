@@ -86,10 +86,10 @@ struct RewritePanelView: View {
         HStack(spacing: 7) {
             HStack(spacing: 7) {
                 RewriteMascot(size: 18)
-                Text("Rewrite")
+                Text(tr("Rewrite"))
                     .font(.system(size: 13, weight: .semibold))
                 if let app = session.sourceAppName {
-                    Text("in \(app)")
+                    Text(tr("in \(app)"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -107,8 +107,8 @@ struct RewritePanelView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Close")
-            .accessibilityLabel("Close")
+            .help(tr("Close"))
+            .accessibilityLabel(tr("Close"))
         }
     }
 
@@ -126,7 +126,7 @@ struct RewritePanelView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .allowsHitTesting(false)
-        .accessibilityLabel("Selected text")
+        .accessibilityLabel(tr("Selected text"))
     }
 
     private var instructionField: some View {
@@ -134,7 +134,7 @@ struct RewritePanelView: View {
             Image(systemName: "text.cursor")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
-            TextField("Describe a change…", text: $session.customInstruction)
+            TextField(tr("Describe a change…"), text: $session.customInstruction)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12.5))
                 .focused($isInstructionFocused)
@@ -149,8 +149,8 @@ struct RewritePanelView: View {
                         .contentShape(Rectangle().inset(by: -5))
                 }
                 .buttonStyle(.plain)
-                .help("Save as preset")
-                .accessibilityLabel("Save as preset")
+                .help(tr("Save as preset"))
+                .accessibilityLabel(tr("Save as preset"))
             }
             // While a preset is being named, Return saves it instead.
             if !session.customInstruction.isEmpty, !session.isNamingPreset {
@@ -170,16 +170,16 @@ struct RewritePanelView: View {
                         .foregroundStyle(.secondary)
                         // As wide as the text cursor above it, so the two texts line up.
                         .frame(width: 14)
-                    TextField("Name this preset", text: $session.presetName)
+                    TextField(tr("Name this preset"), text: $session.presetName)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
                         .focused($isPresetNameFocused)
                         .onSubmit { session.saveAsPreset() }
-                        .accessibilityLabel("Preset name")
+                        .accessibilityLabel(tr("Preset name"))
                 }
                 .modifier(RewriteFieldBackground(isFocused: isPresetNameFocused))
-                Button("Cancel") { session.cancelNamingPreset() }
-                Button("Save") { session.saveAsPreset() }
+                Button(tr("Cancel")) { session.cancelNamingPreset() }
+                Button(tr("Save")) { session.saveAsPreset() }
                     .disabled(session.presetProblem != nil)
             }
             .font(.system(size: 12))
@@ -193,10 +193,10 @@ struct RewritePanelView: View {
     }
 
     private var presetSavedNote: some View {
-        Label("Saved. You’ll see it the next time you open this panel.", systemImage: "checkmark")
+        Label(tr("Saved. You’ll see it the next time you open this panel."), systemImage: "checkmark")
             .font(.system(size: 12))
             .foregroundStyle(.secondary)
-            .onAppear { AccessibilityNotification.Announcement("Preset saved").post() }
+            .onAppear { AccessibilityNotification.Announcement(tr("Preset saved")).post() }
     }
 }
 
@@ -253,17 +253,17 @@ private struct RewriteResultSection: View {
     @ViewBuilder
     private var changesSwitch: some View {
         if session.canShowChanges {
-            Picker("Show", selection: $session.showsChanges) {
-                Text("Changes").tag(true)
-                Text("Result").tag(false)
+            Picker(tr("Show"), selection: $session.showsChanges) {
+                Text(tr("Changes")).tag(true)
+                Text(tr("Result")).tag(false)
             }
             .pickerStyle(.segmented)
             .controlSize(.small)
             .labelsHidden()
             .fixedSize()
-            .help("Show what changed, or just the result (⌘D)")
+            .help(tr("Show what changed, or just the result (⌘D)"))
         } else if session.changes != nil {
-            Text("No changes")
+            Text(tr("No changes"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         }
@@ -322,24 +322,24 @@ private struct RewriteResultSection: View {
             Button {
                 session.retry()
             } label: {
-                Label("Try again", systemImage: "arrow.clockwise")
+                Label(tr("Try again"), systemImage: "arrow.clockwise")
             }
             .disabled(session.isStreaming || session.lastInstruction == nil)
-            .help("Try again (⌘R)")
+            .help(tr("Try again (⌘R)"))
 
             Button {
                 actions.copy()
             } label: {
-                Label("Copy", systemImage: "doc.on.doc")
+                Label(tr("Copy"), systemImage: "doc.on.doc")
             }
             .disabled(session.result == nil)
-            .help("Copy (⌘C)")
+            .help(tr("Copy (⌘C)"))
 
             Spacer(minLength: 0)
 
             Button(action: actions.replace) {
                 HStack(spacing: 6) {
-                    Text("Replace")
+                    Text(tr("Replace"))
                     Text("↩")
                         .font(.system(size: 11, weight: .semibold))
                         .opacity(0.75)
@@ -348,7 +348,7 @@ private struct RewriteResultSection: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(session.result == nil)
-            .help("Replace the selection (Return)")
+            .help(tr("Replace the selection (Return)"))
         }
         .controlSize(.regular)
         .labelStyle(.titleAndIcon)

@@ -17,18 +17,18 @@ struct StylePage: View {
         let rows = WritingStyleEditing.rows(overrides: preferences.writingStyleApps, installed: installed,
                                             globalDefault: preferences.writingStyleDefault)
         SettingsPageScroll {
-            SettingsSection(title: "Your instructions",
-                            note: "Say who you are, then add a short message the way you’d write it. An example works better than a rule like “never say dear”. It’s a hint, not an order.") {
+            SettingsSection(title: tr("Your instructions"),
+                            note: tr("Say who you are, then add a short message the way you’d write it. An example works better than a rule like “never say dear”. It’s a hint, not an order.")) {
                 SettingsCard {
-                    InstructionsField(title: "Instructions for all apps",
-                                      prompt: "I’m an apprentice in software development.\n\nHey Tom, the fix is in. Can you have a look?\n\nCheers,\nMaya",
+                    InstructionsField(title: tr("Instructions for all apps"),
+                                      prompt: tr("I’m an apprentice in software development.\n\nHey Tom, the fix is in. Can you have a look?\n\nCheers,\nMaya"),
                                       stored: preferences.writingInstructions) { preferences.writingInstructions = $0 }
                 }
             }
 
-            SettingsSection(title: "Default style", note: "Used in apps and on websites you haven't set below.") {
+            SettingsSection(title: tr("Default style"), note: tr("Used in apps and on websites you haven't set below.")) {
                 SettingsCard {
-                    StylePickerRow(title: "Everywhere else", style: $preferences.writingStyleDefault) {
+                    StylePickerRow(title: tr("Everywhere else"), style: $preferences.writingStyleDefault) {
                         Image(systemName: "square.grid.2x2")
                             .font(.system(size: 17))
                             .foregroundStyle(.secondary)
@@ -41,11 +41,11 @@ struct StylePage: View {
                 }
             }
 
-            SettingsSection(title: "Apps",
-                            note: "Each app can sound its own way. The pencil adds a note for just that app.") {
+            SettingsSection(title: tr("Apps"),
+                            note: tr("Each app can sound its own way. The pencil adds a note for just that app.")) {
                 SettingsCard {
                     if rows.isEmpty {
-                        EmptyStateRow(text: "No apps yet. Add one to give it its own style.")
+                        EmptyStateRow(text: tr("No apps yet. Add one to give it its own style."))
                     } else {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                             if index > 0 { CardDivider() }
@@ -55,7 +55,7 @@ struct StylePage: View {
                 }
                 HStack {
                     Spacer()
-                    AddApplicationMenu(panelTitle: "Choose an App", panelPrompt: "Add",
+                    AddApplicationMenu(panelTitle: tr("Choose an App"), panelPrompt: tr("Add"),
                                        excluding: Set(rows.map(\.bundleID))) { app in
                         // No style is picked yet, so adding an app changes nothing until one is.
                         preferences.addWritingStyleApp(app)
@@ -64,8 +64,8 @@ struct StylePage: View {
                 .padding(.top, 4)
             }
 
-            SettingsSection(title: "Websites",
-                            note: "For sites in your browser, and their subdomains. Gmail and Outlook on the web are Professional; add them to change that.") {
+            SettingsSection(title: tr("Websites"),
+                            note: tr("For sites in your browser, and their subdomains. Gmail and Outlook on the web are Professional; add them to change that.")) {
                 SiteStylesCard(preferences: preferences)
             }
         }
@@ -86,7 +86,7 @@ private struct SiteStylesCard: View {
         VStack(alignment: .leading, spacing: 10) {
             SettingsCard {
                 if preferences.writingStyleSites.isEmpty {
-                    EmptyStateRow(text: "No websites yet. Add one to give it its own style.")
+                    EmptyStateRow(text: tr("No websites yet. Add one to give it its own style."))
                 } else {
                     ForEach(Array(preferences.writingStyleSites.enumerated()), id: \.element.id) { index, site in
                         if index > 0 { CardDivider() }
@@ -100,7 +100,7 @@ private struct SiteStylesCard: View {
                         } accessory: {
                             EmptyView()
                         } action: {
-                            RemoveButton(label: "Remove \(site.host)") { preferences.removeWritingStyleSite(site.host) }
+                            RemoveButton(label: tr("Remove \(site.host)")) { preferences.removeWritingStyleSite(site.host) }
                         }
                     }
                 }
@@ -111,13 +111,13 @@ private struct SiteStylesCard: View {
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(add)
                     .onChange(of: draft) { showsInvalid = false }
-                    .accessibilityLabel("Website to add")
-                Button("Add", action: add)
+                    .accessibilityLabel(tr("Website to add"))
+                Button(tr("Add"), action: add)
                     .buttonStyle(.soft)
                     .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             if showsInvalid {
-                Text("That does not look like a website address.")
+                Text(tr("That does not look like a website address."))
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.destructive)
             }
@@ -146,7 +146,7 @@ private struct AppStyleRow: View {
         VStack(spacing: 0) {
             picker
             if showsNote {
-                InstructionsField(title: "Instructions for \(row.name)", prompt: "Only for \(row.name), on top of the note above.",
+                InstructionsField(title: tr("Instructions for \(row.name)"), prompt: tr("Only for \(row.name), on top of the note above."),
                                   stored: note) { preferences.setAppInstructions($0, bundleID: row.bundleID) }
             }
         }
@@ -167,20 +167,20 @@ private struct AppStyleRow: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(note.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.highlight))
-            .help("Instructions for \(row.name)")
-            .accessibilityLabel("Instructions for \(row.name)")
+            .help(tr("Instructions for \(row.name)"))
+            .accessibilityLabel(tr("Instructions for \(row.name)"))
         } action: {
             switch row.action {
             case .none:
                 Color.clear.frame(width: 0, height: 0)
             case .reset(let style):
-                Button("Reset") { preferences.resetWritingStyle(bundleID: row.bundleID) }
+                Button(tr("Reset")) { preferences.resetWritingStyle(bundleID: row.bundleID) }
                     .buttonStyle(.soft)
                     .fixedSize()
-                    .help("Back to \(style.title)")
-                    .accessibilityLabel("Reset \(row.name) to \(style.title)")
+                    .help(tr("Back to \(style.title)"))
+                    .accessibilityLabel(tr("Reset \(row.name) to \(style.title)"))
             case .remove:
-                RemoveButton(label: "Remove \(row.name)") {
+                RemoveButton(label: tr("Remove \(row.name)")) {
                     preferences.resetWritingStyle(bundleID: row.bundleID)
                     preferences.setAppInstructions("", bundleID: row.bundleID)
                 }
@@ -209,7 +209,7 @@ private struct StylePickerRow<Leading: View, Accessory: View, Action: View>: Vie
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Picker("Style for \(title)", selection: $style) {
+            Picker(tr("Style for \(title)"), selection: $style) {
                 ForEach(WritingStyle.allCases) { style in
                     Text(style.title).tag(style)
                 }

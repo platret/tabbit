@@ -38,7 +38,6 @@ enum ModelCatalog {
             name: "Apple Intelligence",
             vendor: .apple,
             provider: .apple,
-            detail: "Built into macOS 26 · no download",
             sizeBytes: 0,
             fileName: ""
         ),
@@ -55,7 +54,6 @@ enum ModelCatalog {
             name: (fileName as NSString).deletingPathExtension,
             vendor: .custom,
             provider: .llama,
-            detail: "\(formattedSize(sizeBytes)) · your own GGUF file",
             sizeBytes: sizeBytes,
             fileName: fileName
         )
@@ -77,7 +75,6 @@ enum ModelCatalog {
             name: name,
             vendor: vendor,
             provider: .llama,
-            detail: "\(formattedSize(bytes)) · " + (isBase ? "better suggestions, runs on this Mac" : "runs on this Mac with llama.cpp"),
             sizeBytes: bytes,
             fileName: file,
             downloadURL: URL(string: "https://huggingface.co/\(repo)/resolve/\(revision)/\(file)"),

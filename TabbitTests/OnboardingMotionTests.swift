@@ -193,6 +193,7 @@ final class OnboardingMotionRenderTests: XCTestCase {
         guard environment["TABBIT_RENDER_ONBOARDING"] == "1" else {
             throw XCTSkip("set TABBIT_RENDER_ONBOARDING=1 to write onboarding motion review PNGs")
         }
+        AppLanguageRenderTests.useAskedLanguage(in: self)
         let folder = URL(fileURLWithPath: environment["TABBIT_RENDER_ONBOARDING_DIR"]
                          ?? (NSTemporaryDirectory() + "tabbit-onboarding/after"))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -480,7 +480,7 @@ struct LiveSwitch: View {
             }
             .animation(.spring(response: 0.34, dampingFraction: 0.62), value: isOn)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(isOn ? "On" : "Off")
+            .accessibilityLabel(isOn ? tr("On") : tr("Off"))
     }
 }
 
@@ -500,14 +500,14 @@ struct OnboardingProgressBar: View {
             }
             .frame(width: 116, height: 6)
             .animation(.smooth(duration: 0.3), value: value)
-            Text("\(Int((min(max(value, 0), 1) * 100).rounded()))%")
+            Text(tr("\(Int((min(max(value, 0), 1) * 100).rounded()))%"))
                 .font(.system(size: 12, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .contentTransition(.numericText())
                 .frame(width: 36, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Downloading, \(Int(value * 100)) percent")
+        .accessibilityLabel(tr("Downloading, \(Int(value * 100)) percent"))
     }
 }
 

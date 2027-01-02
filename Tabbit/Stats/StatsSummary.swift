@@ -9,9 +9,9 @@ enum StatsRange: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sevenDays: return "7 days"
-        case .thirtyDays: return "30 days"
-        case .allTime: return "All time"
+        case .sevenDays: return tr("7 days")
+        case .thirtyDays: return tr("30 days")
+        case .allTime: return tr("All time")
         }
     }
 
@@ -27,8 +27,8 @@ enum StatsRange: String, CaseIterable, Identifiable {
     /// Trailing phrase for totals, e.g. "in the last 30 days".
     var periodPhrase: String {
         switch self {
-        case .sevenDays, .thirtyDays: return "in the last \(dayCount ?? 0) days"
-        case .allTime: return "all time"
+        case .sevenDays, .thirtyDays: return tr("in the last \(dayCount ?? 0) days")
+        case .allTime: return tr("all time")
         }
     }
 }
