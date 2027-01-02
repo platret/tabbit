@@ -305,6 +305,53 @@ final class InferenceLocalServerRecoveryTests: XCTestCase {
 
     // MARK: - Not installed
 
+    /// Issue 111: the Models page stays open while Ollama starts.
+    func testTheModelsPageNoticesAServerThatStartsWhileItIsOpen() async throws {
+        let preferences = makePreferences()
+        let asked = LockedBox<[String]>([])
+        let up = LockedBox<[String]>([])
+        var reloads = 0
+        let connection = LocalServerConnection(provider: .ollama, preferences: preferences, listModels: { provider, address in
+            asked.withValue { $0.append(address) }
+            guard !up.value.isEmpty else { throw LocalServerError.notRunning(provider) }
+            return [LocalServerModel(name: "llama3.2:3b", detail: "")]
+        }, onSelectionChange: { reloads += 1 }, locate: { _ in .commandLine })
+
+        await connection.tryAgain()
+        XCTAssertEqual(asked.value.count, 0, "nothing failed yet")
+        connection.check()
+        await connection.waitForCheck()
+        let failed = connection.state
+        guard case .failed = failed else { return XCTFail("\(failed)") }
+
+        let page = Task { await connection.keepTrying(every: .milliseconds(10)) }
+        try await waitFor { asked.value.count >= 3 }
+        XCTAssertEqual(connection.state, failed, "still down: the message stays as it is")
+        XCTAssertEqual(reloads, 0)
+
+        up.withValue { $0.append("up") }
+        try await waitFor { connection.models.map(\.name) == ["llama3.2:3b"] }
+        XCTAssertNil(connection.action)
+        XCTAssertEqual(reloads, 1)
+
+        let count = asked.value.count
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(asked.value.count, count, "a server that answers is left alone")
+        page.cancel()
+        await page.value
+    }
+
+    func testAnAnswerFromTheOldAddressIsDropped() async {
+        let preferences = makePreferences()
+        let connection = LocalServerConnection(provider: .ollama, preferences: preferences, state: .failed("down"),
+                                               listModels: { _, _ in
+            await MainActor.run { preferences.setServerAddress("http://127.0.0.1:9", for: .ollama) }
+            return [LocalServerModel(name: "old", detail: "")]
+        }, onSelectionChange: {}, locate: { _ in .commandLine })
+        await connection.tryAgain()
+        XCTAssertEqual(connection.state, .failed("down"))
+    }
+
     func testAMissingAppIsOfferedForDownloadAndAnInstalledOneToOpen() async {
         let preferences = makePreferences()
         let down: LocalServerConnection.ModelLister = { provider, _ in throw LocalServerError.notRunning(provider) }
