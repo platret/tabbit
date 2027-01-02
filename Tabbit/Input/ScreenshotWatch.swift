@@ -46,6 +46,9 @@ struct ScreenshotWatch {
     /// The crosshair or toolbar is still up, as far as we know.
     var isWaiting: Bool { isOn && phase != .finishing }
 
+    /// A screenshot is going on, or the field was not looked at since.
+    var isHolding: Bool { isOn || missedInput }
+
     mutating func role(of key: KeyStroke) -> KeyRole {
         if let phase = Self.phase(startedBy: key) {
             enter(phase)

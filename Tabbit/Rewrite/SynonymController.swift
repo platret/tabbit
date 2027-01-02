@@ -18,8 +18,15 @@ final class SynonymController {
     private let backend: () -> CompletionBackend?
     private let preferences: Preferences
     private let pause: Duration
+    private let watch: FieldWatch
     private let timing: CompletionEngine.Timing
     private let logger = Logger(subsystem: Brand.bundleID, category: "Synonyms")
+
+    /// See `FieldWatch.isHeld`.
+    var isHeld: () -> Bool {
+        get { watch.isHeld }
+        set { watch.isHeld = newValue }
+    }
 
     private var task: Task<Void, Never>?
     private var words: [String] = []
@@ -39,8 +46,10 @@ final class SynonymController {
 
     /// - Parameter pause: how long a selection has to rest, so a word that is selected to be deleted, copied or typed
     ///   over costs nothing.
+    /// - Parameter check: how often the field is looked at while the list shows.
     init(focus: FocusReading, inserter: TextInserting, presenter: SynonymPresenting,
          backend: @escaping () -> CompletionBackend?, preferences: Preferences, pause: Duration = .milliseconds(450),
+         check: Duration = CompletionEngine.Timing().fieldCheck,
          timing: CompletionEngine.Timing = CompletionEngine.Timing()) {
         self.focus = focus
         self.inserter = inserter
@@ -48,6 +57,7 @@ final class SynonymController {
         self.backend = backend
         self.preferences = preferences
         self.pause = pause
+        watch = FieldWatch(pause: check)
         self.timing = timing
     }
 
@@ -87,6 +97,7 @@ final class SynonymController {
     func hide() {
         task?.cancel()
         task = nil
+        watch.stop()
         words = []
         field = nil
         lastSwap = nil
@@ -113,6 +124,7 @@ final class SynonymController {
         self.field = field
         presenter.show(words, for: field)
         shownAt = Date()
+        watch.start(isThere: { [weak self] in self?.isStillSelected(field) ?? false }, onGone: { [weak self] in self?.hide() })
     }
 
     private func replace(_ field: FieldSnapshot, with word: String) {

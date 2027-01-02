@@ -50,6 +50,10 @@ final class FakeFocus: FocusReading {
     private(set) var glanceCount = 0
     /// Text the pretend app has not applied yet, and how many more reads leave it out.
     private var late: (text: String, reads: Int)?
+    private var failingReads = 0
+
+    /// A busy app: the next `count` reads find nothing.
+    func failNextReads(_ count: Int) { failingReads = count }
 
     /// An app slow to apply a key: `text` joins `before` only after `reads` more reads.
     func applyLate(_ text: String, afterReads reads: Int) {
@@ -78,6 +82,10 @@ final class FakeFocus: FocusReading {
                 late?.reads -= 1
             }
         }
+        if failingReads > 0 {
+            failingReads -= 1
+            return nil
+        }
         guard isFocused else { return nil }
         let hasCaret = readsWithoutCaret == 0
         if !hasCaret { readsWithoutCaret -= 1 }
@@ -100,6 +108,10 @@ final class FakeFocus: FocusReading {
 
     func glance() -> FieldGlance? {
         glanceCount += 1
+        if failingReads > 0 {
+            failingReads -= 1
+            return nil
+        }
         guard isFocused else { return nil }
         return FieldGlance(element: element ?? AXUIElementCreateApplication(elementID ?? pid), hints: hints,
                            characterCount: isTextReadable ? (before + after).count : nil, isSecure: isSecure)
@@ -339,7 +351,7 @@ final class EngineHarness {
     init(replies: [[String]], knownWords: Set<String> = ["my", "i", "saw", "the", "name", "is", "alex"],
          guesses: [String: [String]] = [:], context: ContextProviding? = nil, undoLifetime: TimeInterval = 5,
          focusTabGrace: TimeInterval = 0, choiceNumberGrace: TimeInterval = 0, contextPause: TimeInterval = 1,
-         timing customTiming: CompletionEngine.Timing? = nil) {
+         fieldCheck: Duration = .seconds(60), timing customTiming: CompletionEngine.Timing? = nil) {
         spellChecker = FakeSpellChecker(known: knownWords, guesses: guesses)
         backend = FakeBackend(replies: replies)
         inserter = FakeInserter(focus: focus)
@@ -357,6 +369,7 @@ final class EngineHarness {
         timing.choicePause = .milliseconds(10)
         timing.bareChoicePause = .milliseconds(20)
         timing.focusTabGrace = focusTabGrace
+        timing.fieldCheck = fieldCheck
         timing.choiceNumberGrace = choiceNumberGrace
         let backend = backend
         engine = CompletionEngine(

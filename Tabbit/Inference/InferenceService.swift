@@ -246,6 +246,7 @@ final class InferenceService {
             let backend = LlamaBackend(modelURL: url, promptBuilder: .forDownloadedModel(id: selection.modelID))
             if selection.isBase { backend.thresholds = .base }
             backend.readsTextBelowCaret = ModelCatalog.modelsReadingBelowCaret.contains(selection.modelID)
+            if SynonymFit.modelIDs.contains(selection.modelID) { backend.synonymFit = SynonymFit.limit }
             return backend
         case .apple:
             #if canImport(FoundationModels)

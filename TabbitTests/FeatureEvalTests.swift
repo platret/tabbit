@@ -16,6 +16,7 @@ final class FeatureEvalTests: XCTestCase {
         let backend = LlamaBackend(modelURL: url, promptBuilder: .forDownloadedModel(id: entry?.id ?? ""))
         if entry?.isBase == true { backend.thresholds = .base }
         backend.readsTextBelowCaret = entry.map { ModelCatalog.modelsReadingBelowCaret.contains($0.id) } ?? false
+        if let id = entry?.id, SynonymFit.modelIDs.contains(id) { backend.synonymFit = SynonymFit.limit }
         try await backend.prepare()
         return backend
     }

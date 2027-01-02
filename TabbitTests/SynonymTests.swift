@@ -11,8 +11,8 @@ final class SynonymsTests: XCTestCase {
     }
 
     func testAWordComesWithItsSentence() {
-        XCTAssertEqual(request("good", before: "Hi Tom. It was a "), SynonymRequest(word: "good", sentence: "It was a good day."))
-        XCTAssertEqual(request("good ", after: "day\nBye")?.word, "good")
+        XCTAssertEqual(request("good", before: "Hi Tom. It was a "), SynonymRequest(word: "good", sentence: "It was a good day.", before: "It was a", after: " day."))
+        XCTAssertEqual(request("good ", after: "day\nBye"), SynonymRequest(word: "good", sentence: "It was a good day.", before: "It was a", after: " day."))
     }
 
     func testOnlyWholeWordsAndShortPhrases() {
@@ -42,6 +42,27 @@ final class SynonymsTests: XCTestCase {
         XCTAssertEqual(parse("me gusta, me encanta, agrada", for: "gusta", in: "Me gusta este libro."), ["agrada"])
         XCTAssertEqual(parse("", for: "good", swissSpelling: false), [])
     }
+
+    func testAGermanAdjectiveGetsTheEndingOfTheSelectedOne() {
+        func forms(_ synonym: String, _ word: String, after: String = " Versand.") -> [String] {
+            SynonymFit.otherForms(of: synonym, for: SynonymRequest(word: word, sentence: "", after: after))
+        }
+        XCTAssertEqual(forms("rasche", "schnellen"), ["raschen", "rascheen"])
+        XCTAssertEqual(forms("rasch", "schnellen"), ["raschen"])
+        XCTAssertEqual(forms("dunkel", "hellen"), ["dunkelen", "dunklen"])
+        XCTAssertEqual(forms("raschen", "schnellen"), [])
+        XCTAssertEqual(forms("rasch", "schnell"), [])
+        XCTAssertEqual(forms("rasch", "schnelle", after: " und gute Antwort."), [])
+        XCTAssertEqual(forms("Tour", "Reise"), [])
+    }
+
+    func testTheSentenceDecidesWhetherASynonymFits() {
+        let own = SynonymFit.Chances(word: -4, after: -6)
+        XCTAssertEqual(SynonymFit.score(own, own: own, listed: -1), -1)
+        // A rare word is fine when the rest of the sentence still follows; a wrong form is not.
+        XCTAssertGreaterThan(SynonymFit.score(.init(word: -12, after: -6.5), own: own, listed: -1), SynonymFit.limit)
+        XCTAssertLessThan(SynonymFit.score(.init(word: -10, after: -12), own: own, listed: -1), SynonymFit.limit)
+    }
 }
 
 @MainActor
@@ -64,7 +85,7 @@ final class SynonymControllerTests: XCTestCase {
         var timing = CompletionEngine.Timing()
         timing.choiceNumberGrace = numberGrace
         return SynonymController(focus: focus, inserter: inserter, presenter: strip, backend: { [backend] in backend },
-                                 preferences: preferences, pause: .milliseconds(5), timing: timing)
+                                 preferences: preferences, pause: .milliseconds(5), check: .milliseconds(20), timing: timing)
     }()
 
     private static func plain(_ number: Int, isRepeat: Bool = false) -> KeyStroke {
@@ -177,6 +198,42 @@ final class SynonymControllerTests: XCTestCase {
         focus.selected = "day"
         try? await Task.sleep(for: .milliseconds(30))
         XCTAssertEqual(inserter.replacements, [])
+    }
+
+    func testTheListGoesWithItsWindow() async {
+        await select("good")
+        XCTAssertTrue(strip.isVisible, "it stays while the word is selected")
+        focus.isFocused = false
+        try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(strip.isVisible)
+        XCTAssertEqual(controller.handle(Self.control(18)), .passThrough, "nothing is listed any more")
+    }
+
+    func testTheListStaysWhenOneLookFails() async {
+        await select("good")
+        focus.failNextReads(1)
+        try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(strip.isVisible)
+    }
+
+    func testTheListStaysDuringAScreenshot() async {
+        var isHeld = true
+        controller.isHeld = { isHeld }
+        await select("good")
+        focus.isFocused = false
+        try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(strip.isVisible)
+        isHeld = false
+        try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(strip.isVisible)
+    }
+
+    func testNothingIsLookedAtOnceTheListIsGone() async {
+        await select("good")
+        controller.hide()
+        let reads = focus.snapshotCount
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(focus.snapshotCount, reads)
     }
 
     func testNothingIsAskedWhereItMustNotBe() async {
