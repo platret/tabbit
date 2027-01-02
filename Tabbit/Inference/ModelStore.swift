@@ -94,6 +94,13 @@ final class ModelStore {
 
     func state(for id: String) -> ModelInstallState { states[id] ?? .notInstalled }
 
+    /// The name shown for a picked model, also when it is not on this Mac any more.
+    func title(of choice: ModelChoice) -> String {
+        guard !choice.provider.isLocalServer else { return choice.modelID }
+        return (entry(for: choice.modelID) ?? ModelCatalog.entry(for: choice.modelID))?.name
+            ?? choice.modelID.replacing(/^custom:/, with: "")
+    }
+
     // MARK: - Downloads
 
     /// Starts a download, or goes on with one that stopped.
@@ -236,6 +243,7 @@ final class ModelStore {
         } else {
             states[id] = .notInstalled
         }
+        if preferences.rewriteModel == ModelChoice(provider: .llama, modelID: id) { preferences.rewriteModel = nil }
         if id == selectedID { onSelectionChange() }
     }
 

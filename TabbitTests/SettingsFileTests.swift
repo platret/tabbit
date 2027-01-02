@@ -116,10 +116,11 @@ final class SettingsFileTests: XCTestCase {
     func testWhatBelongsToTheMacIsNotInTheFile() throws {
         let prefs = makePreferences()
         prefs.selectedModelID = "some-model"
+        prefs.rewriteModel = ModelChoice(provider: .llama, modelID: "other-model")
         prefs.ollamaAddress = "localhost:9999"
         prefs.pausedUntil = Date()
         let text = String(decoding: try SettingsFile.data(from: prefs, hotkeys: hotkeys), as: UTF8.self)
-        for word in ["some-model", "9999", "paused", "onboarding", "provider"] { XCTAssertFalse(text.contains(word), word) }
+        for word in ["some-model", "other-model", "9999", "paused", "onboarding", "provider"] { XCTAssertFalse(text.contains(word), word) }
     }
 
     func testOtherFilesAreRefused() {

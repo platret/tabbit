@@ -40,6 +40,7 @@ final class Preferences {
         hasDismissedModelUpgrade = defaults.bool(forKey: Keys.hasDismissedModelUpgrade)
         selectedModelID = defaults.string(forKey: Keys.selectedModelID)
             ?? (wasSetUp ? ModelCatalog.rewriteModelID : ModelCatalog.defaultModelID)
+        rewriteModel = Self.decode(ModelChoice.self, defaults.data(forKey: Keys.rewriteModel))
         ollamaAddress = defaults.string(forKey: Keys.ollamaAddress) ?? ""
         lmStudioAddress = defaults.string(forKey: Keys.lmStudioAddress) ?? ""
         ollamaModel = defaults.string(forKey: Keys.ollamaModel) ?? ""
@@ -239,6 +240,13 @@ final class Preferences {
     var provider: ProviderKind { didSet { defaults.set(provider.rawValue, forKey: Keys.provider) } }
     var selectedModelID: String { didSet { defaults.set(selectedModelID, forKey: Keys.selectedModelID) } }
 
+    /// The model the user picked for Rewrite; nil lets `RewriteModel` decide.
+    var rewriteModel: ModelChoice? {
+        didSet {
+            if let rewriteModel { store(rewriteModel, Keys.rewriteModel) } else { defaults.removeObject(forKey: Keys.rewriteModel) }
+        }
+    }
+
     /// The Ollama server as the user typed it; empty means the default (`LocalServerAddress.defaultAddress`).
     var ollamaAddress: String { didSet { defaults.set(ollamaAddress, forKey: Keys.ollamaAddress) } }
     /// The LM Studio server as the user typed it; empty means the default.
@@ -287,6 +295,9 @@ final class Preferences {
     var activeModelID: String {
         provider.isLocalServer ? serverModel(for: provider) : selectedModelID
     }
+
+    /// The model suggestions come from.
+    var suggestionModel: ModelChoice { ModelChoice(provider: provider, modelID: activeModelID) }
 
     // MARK: Writing style
 
@@ -465,6 +476,7 @@ final class Preferences {
         static let aboutMe = "aboutMe"
         static let provider = "provider"
         static let selectedModelID = "selectedModelID"
+        static let rewriteModel = "rewriteModel"
         static let ollamaAddress = "ollamaAddress"
         static let lmStudioAddress = "lmStudioAddress"
         static let ollamaModel = "ollamaModel"

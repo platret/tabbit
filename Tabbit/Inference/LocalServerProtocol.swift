@@ -205,7 +205,8 @@ enum LocalServerAPI {
 
     /// Plain-text continuation of a raw prompt: no chat template, greedy, stops at a newline like the built-in model.
     static func completionRequest(
-        provider: ProviderKind, baseURL: URL, model: String, prompt: String, maxTokens: Int
+        provider: ProviderKind, baseURL: URL, model: String, prompt: String, maxTokens: Int,
+        keepAlive: String = keepAlive
     ) -> URLRequest {
         let body: [String: Any]
         let path: String
@@ -227,7 +228,8 @@ enum LocalServerAPI {
 
     /// A chat turn with the server's own template, for rewriting.
     static func chatRequest(
-        provider: ProviderKind, baseURL: URL, model: String, system: String, user: String, maxTokens: Int
+        provider: ProviderKind, baseURL: URL, model: String, system: String, user: String, maxTokens: Int,
+        keepAlive: String = keepAlive
     ) -> URLRequest {
         let messages = [["role": "system", "content": system], ["role": "user", "content": user]]
         let body: [String: Any]
@@ -251,6 +253,8 @@ enum LocalServerAPI {
     static let stopSequences = ["\n"]
     /// Keeps the model loaded between bursts of typing, so the next suggestion does not wait for a reload.
     static let keepAlive = "30m"
+    /// For a model only Rewrite uses: about as long as `RewriteModel` keeps one of its own.
+    static let rewriteKeepAlive = "3m"
 
     private static func post(_ url: URL, body: [String: Any]) -> URLRequest {
         var request = URLRequest(url: url)

@@ -217,6 +217,13 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// A model picked in Settings › Models.
+struct ModelChoice: Codable, Hashable {
+    var provider: ProviderKind
+    /// The catalog (or "custom:") ID, or the server's name for an Ollama or LM Studio model.
+    var modelID: String
+}
+
 struct CompletionRequest: Equatable {
     /// Text before the caret.
     var prefix: String
