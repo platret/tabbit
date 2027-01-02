@@ -126,6 +126,23 @@ final class LocalServerConnection {
         }
     }
 
+    /// Keeps asking a server that did not answer, for as long as the page is open: it may be started meanwhile.
+    func keepTrying(every interval: Duration = .seconds(3)) async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: interval)
+            await tryAgain()
+        }
+    }
+
+    /// Asks a server that failed once more, without showing it. Only an answer changes what the page says.
+    func tryAgain() async {
+        guard case .failed = state, !Task.isCancelled else { return }
+        let (failure, asked) = (state, address)
+        guard let models = try? await listModels(provider, asked), !Task.isCancelled,
+              state == failure, address == asked else { return }
+        apply(.success(models))
+    }
+
     /// Waits for the check in flight (tests).
     func waitForCheck() async {
         await checkTask?.value

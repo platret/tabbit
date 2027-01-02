@@ -37,6 +37,8 @@ struct ModelsPage: View {
             guard autoCheck else { return }
             for server in servers where server.state == .unchecked { server.check() }
         }
+        .task { if autoCheck { await ollama.keepTrying() } }
+        .task { if autoCheck { await lmStudio.keepTrying() } }
         .task {
             while !Task.isCancelled {
                 appleStatus = AppleIntelligenceStatus.current
