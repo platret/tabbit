@@ -15,6 +15,7 @@ final class FeatureEvalTests: XCTestCase {
         let entry = ModelCatalog.entries.first { $0.fileName == url.lastPathComponent }
         let backend = LlamaBackend(modelURL: url, promptBuilder: .forDownloadedModel(id: entry?.id ?? ""))
         if entry?.isBase == true { backend.thresholds = .base }
+        if let id = entry?.id, SynonymFit.modelIDs.contains(id) { backend.synonymFit = SynonymFit.limit }
         try await backend.prepare()
         return backend
     }

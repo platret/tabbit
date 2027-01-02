@@ -94,6 +94,9 @@ A word or short phrase that stays selected for a moment gets the same kind of li
 the same keys (`SynonymController`, `Preferences.showSynonyms`). `Synonyms` builds a prompt of examples in the
 sentence's language that the suggestion model continues, so no second model is loaded. The field is read again before
 the word is swapped.
+In German, with Gemma 4 E2B Base only, each word is then tried in the sentence (`SynonymFit`). An adjective before a noun
+gets the ending of the selected one if that reads better, and a word that makes the sentence much less likely is left out.
+This removes most wrong endings and genders, but words with a slightly different meaning still get through.
 The undo key brings the original word back as long as nothing else was pressed or clicked since the swap.
 
 ## Mascot

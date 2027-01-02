@@ -4,6 +4,9 @@ import Foundation
 struct SynonymRequest: Equatable {
     var word: String
     var sentence: String
+    /// The sentence up to the word and from behind it on. Empty for the examples in the prompt.
+    var before = ""
+    var after = ""
 }
 
 /// The prompt for synonyms and the reading of the answer.
@@ -79,32 +82,80 @@ enum Synonyms {
         let start = before.suffix(maxSentenceLength / 2).split(omittingEmptySubsequences: false, whereSeparator: endsSentence).last ?? ""
         let end = after.prefix(maxSentenceLength / 2).split(omittingEmptySubsequences: false, whereSeparator: endsSentence).first ?? ""
         let sentence = (start + selection + end).trimmingCharacters(in: .whitespaces) + "."
-        return SynonymRequest(word: word, sentence: sentence)
+        let space = selection.last == " " ? " " : ""
+        return SynonymRequest(word: word, sentence: sentence, before: start.trimmingCharacters(in: .whitespaces), after: space + end + ".")
     }
 
     /// The words of the answer's first line that can take the word's place, in order.
     static func parse(_ answer: String, for request: SynonymRequest, swissSpelling: Bool) -> [String] {
-        let word = request.word
-        let selected = Set(SuggestionGuard.words(word))
-        let neighbours = Set(SuggestionGuard.words(request.sentence)).subtracting(selected)
         let line = answer.split(whereSeparator: \.isNewline).first ?? ""
-        var seen: Set<String> = [word.lowercased()]
+        var seen: Set<String> = []
         var words: [String] = []
-        for part in line.split(whereSeparator: { ",;".contains($0) }) {
+        for part in line.split(whereSeparator: isSeparator) {
             var synonym = part.trimmingCharacters(in: CharacterSet.letters.inverted)
             if swissSpelling { synonym = SwissSpelling.applied(to: synonym) }
-            guard synonym.count >= 2, synonym.count <= maxLength, synonym.split(separator: " ").count <= maxWords,
-                  // "me gusta" for "gusta", or "me encanta" where the sentence already has the "me".
-                  synonym.range(of: word, options: .caseInsensitive) == nil,
-                  !synonym.contains(" ") || neighbours.isDisjoint(with: SuggestionGuard.words(synonym)),
-                  seen.insert(synonym.lowercased()).inserted else { continue }
-            words.append(TypoDetector.matchingCase(of: word, applied: synonym))
+            guard canReplace(synonym, in: request), seen.insert(synonym.lowercased()).inserted else { continue }
+            words.append(TypoDetector.matchingCase(of: request.word, applied: synonym))
             if words.count == maxListed { break }
         }
         return words
     }
 
+    static func isSeparator(_ character: Character) -> Bool { ",;".contains(character) }
+
+    static func canReplace(_ synonym: String, in request: SynonymRequest) -> Bool {
+        let selected = Set(SuggestionGuard.words(request.word))
+        return synonym.count >= 2 && synonym.count <= maxLength && synonym.split(separator: " ").count <= maxWords
+            // "me gusta" for "gusta", or "me encanta" where the sentence already has the "me".
+            && synonym.range(of: request.word, options: .caseInsensitive) == nil
+            && (!synonym.contains(" ")
+                || Set(SuggestionGuard.words(request.sentence)).subtracting(selected).isDisjoint(with: SuggestionGuard.words(synonym)))
+    }
+
     private static func endsSentence(_ character: Character) -> Bool {
         character.isNewline || CaretPosition.sentenceEnders.contains(character)
+    }
+}
+
+/// Whether a synonym reads well in its sentence. The model often lists the right word with the wrong ending ("schnelle" for
+/// "mit dem schnellen Versand") or a noun of another gender ("das Diskussion"); in the sentence itself it finds both unlikely.
+enum SynonymFit {
+    /// Set on 80 German sentences with Gemma 4 E2B Base. On 40 others, wrong forms fell from 13 of 80 words to 2 of 58, and 38
+    /// of 42 right words stayed. The chat model needs other limits and lost too many right words.
+    static let limit: Float = -7.5
+    static let modelIDs: Set<String> = ["gemma-4-e2b-base"]
+    /// German only: in English, where few forms can be wrong, it dropped too many right words (43 of 52 stayed).
+    static let languages: Set<WritingLanguage> = [.german]
+    /// How many tokens behind the word are looked at. More changed nothing.
+    static let tokens = 6
+
+    /// Log chances of a word in the sentence and of what follows it.
+    struct Chances {
+        var word: Float
+        var after: Float
+    }
+
+    /// How much likelier the sentence is than with the writer's own word. The word itself counts half: a rarer word can be right.
+    static func score(_ synonym: Chances, own: Chances, listed: Float) -> Float {
+        0.5 * (synonym.word - own.word) + (synonym.after - own.after) + listed
+    }
+
+    private static let endings = ["en", "em", "er", "es", "e"]
+
+    /// The same adjective with the ending of the selected one, where that stands before a German noun: "schnelle" and "schnell"
+    /// for "schnellen" give "schnellen". Not every form is a word; the model decides.
+    static func otherForms(of synonym: String, for request: SynonymRequest) -> [String] {
+        guard request.word.first?.isLowercase == true, request.after.first(where: { !$0.isWhitespace })?.isUppercase == true,
+              let ending = endings.first(where: request.word.hasSuffix) else { return [] }
+        let own = endings.first(where: synonym.hasSuffix)
+        guard own != ending else { return [] }
+        var forms: [String] = []
+        if let own, synonym.count - own.count >= 3 { forms.append(synonym.dropLast(own.count) + ending) }
+        forms.append(synonym + ending)
+        // "dunkel" → "dunklen", "teuer" → "teuren".
+        if synonym.count > 3, let last = synonym.last, "lr".contains(last), synonym.dropLast().last == "e" {
+            forms.append(synonym.dropLast(2) + String(last) + ending)
+        }
+        return forms
     }
 }

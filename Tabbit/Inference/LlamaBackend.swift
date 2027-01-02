@@ -30,6 +30,8 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
     var thresholds: SuggestionPolicy.Thresholds = .default
     /// How likely a number may be before no words are listed; tests measure other limits.
     var maxNumberChance = WordChoiceSearch.numberChance
+    /// How well a synonym has to fit its sentence to be listed; nil lists them all. Set it before requesting, as for `thresholds`.
+    var synonymFit: Float?
     /// Test-only: receives every finished completion's tokens and scores. Nil in the app, and never logged.
     var traceSink: ((CompletionTrace) -> Void)?
 
@@ -263,15 +265,79 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
             limit: session.contextLength - Synonyms.maxTokens - 1, keepingFirst: 1
         )
         try session.evaluate(tokens, for: .rewrite, reserving: Synonyms.maxTokens, isCancelled: { job.isCancelled })
+        let language = LanguageDetection.bestGuess(request.sentence) ?? .english
+        let limit = SynonymFit.languages.contains(language) ? synonymFit : nil
         var decoder = UTF8StreamDecoder()
+        var answer = ""
+        /// The log chance of each word of the answer, in order.
+        var chances: [Float] = [0]
         for _ in 0..<Synonyms.maxTokens {
             if job.isCancelled { throw CancellationError() }
-            guard let (token, _) = session.nextToken(constraint: nil), !session.isEndOfGeneration(token) else { return }
+            guard let (token, score) = session.nextToken(constraint: nil), !session.isEndOfGeneration(token) else { break }
             let text = decoder.decode(session.piece(token))
-            if !text.isEmpty { yield(text) }
-            if text.contains(where: \.isNewline) { return }
+            if limit == nil, !text.isEmpty { yield(text) }
+            if text.contains(where: \.isNewline) { break }
+            answer += text
+            if text.contains(where: Synonyms.isSeparator) {
+                chances += Array(repeating: 0, count: text.filter(Synonyms.isSeparator).count)
+            } else {
+                chances[chances.count - 1] += log(max(score.p, 1e-6))
+            }
             try session.append(token)
         }
+        guard let limit else { return }
+        let words = try fittingSynonyms(answer, chances: chances, limit: limit, request: request, session: session, job: job)
+        yield(words.joined(separator: ", "))
+    }
+
+    /// The words of the answer that read well in the sentence, German adjectives with the ending that reads best.
+    private func fittingSynonyms(
+        _ answer: String, chances: [Float], limit: Float, request: SynonymRequest, session: LlamaSession, job: Job
+    ) throws -> [String] {
+        // The start is the prompt's, so the examples are still cached.
+        let head = String(Synonyms.prompt(request).dropLast(Synonyms.question(request).count)) + "Sentence:"
+            + (request.before.isEmpty ? "" : " " + request.before)
+        let start = try session.tokenize(head, addSpecial: true, parseSpecial: false)
+        let after = try session.tokenize(request.after, addSpecial: false, parseSpecial: false).prefix(SynonymFit.tokens)
+        /// Nil as soon as `isWorthIt` says no: chances only fall, so a form that is behind never catches up.
+        func measure(_ word: String, while isWorthIt: (SynonymFit.Chances) -> Bool = { _ in true }) throws -> SynonymFit.Chances? {
+            let own = try session.tokenize(" " + word, addSpecial: false, parseSpecial: false)
+            try session.evaluate(start, for: .rewrite, reserving: own.count + after.count, isCancelled: { job.isCancelled })
+            var result = SynonymFit.Chances(word: 0, after: 0)
+            for token in own {
+                result.word += session.logChance(of: token)
+                guard isWorthIt(result) else { return nil }
+                try session.append(token)
+            }
+            for (index, token) in after.enumerated() {
+                result.after += session.logChance(of: token)
+                guard isWorthIt(result) else { return nil }
+                if index < after.count - 1 { try session.append(token) }
+            }
+            return result
+        }
+        guard start.count + Synonyms.maxTokens + after.count < session.contextLength else { return [] }
+        guard let own = try measure(request.word) else { return [] }
+        var seen: Set<String> = []
+        var words: [String] = []
+        for (part, listed) in zip(answer.split(omittingEmptySubsequences: false, whereSeparator: Synonyms.isSeparator), chances) {
+            guard let word = Synonyms.parse(String(part), for: request, swissSpelling: false).first, seen.insert(word.lowercased()).inserted
+            else { continue }
+            func score(_ chances: SynonymFit.Chances) -> Float { SynonymFit.score(chances, own: own, listed: listed) }
+            var best: String?
+            var bestScore = limit
+            // The word as listed comes last: where there are other forms, it has the wrong ending and is ruled out soonest.
+            for form in SynonymFit.otherForms(of: word, for: request) + [word] {
+                guard let chances = try measure(form, while: { score($0) > bestScore }) else { continue }
+                best = form
+                bestScore = score(chances)
+            }
+            guard let best, best == word || Synonyms.canReplace(best, in: request) && seen.insert(best.lowercased()).inserted
+            else { continue }
+            words.append(best)
+            if words.count == Synonyms.maxListed { break }
+        }
+        return words
     }
 
     // MARK: - Chat
