@@ -34,6 +34,8 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
     var synonymFit: Float?
     /// Test-only: receives every finished completion's tokens and scores. Nil in the app, and never logged.
     var traceSink: ((CompletionTrace) -> Void)?
+    /// The text under the caret's line goes into the prompt. Set it like `thresholds`.
+    var readsTextBelowCaret = false
 
     private struct SharedState {
         var isLoaded = false

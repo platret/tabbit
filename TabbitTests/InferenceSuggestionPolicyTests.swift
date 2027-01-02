@@ -152,6 +152,32 @@ final class InferenceSuggestionGuardTests: XCTestCase {
         XCTAssertNil(stop(["the", "quarterly", "numbers"], prefix: "I think ", context: context), "three words are fine")
     }
 
+    func testAPhraseFromTheExampleInTheNoteIsNotCopied() {
+        func shown(_ pieces: [String], note: String, prefix: String = "I wanted to ask about ") -> String {
+            var request = CompletionRequest(prefix: prefix, suffix: "", context: nil, vocabulary: [], maxWords: 6, appName: "Mail", writerName: "")
+            request.instructions = note
+            // Only the guards: without the model's scores the app's own limits stop after three words.
+            var limits = SuggestionPolicy.Thresholds.permissive
+            limits.guards = .standard
+            var filter = ContinuationFilter(request: request, thresholds: limits, scored: true)
+            var text = ""
+            for piece in pieces {
+                let output = filter.feed(piece, score: TokenScore(p: 0.9, margin: 0.8))
+                text += output.text
+                if output.isFinished { return text }
+            }
+            return text + filter.finish().text
+        }
+        let note = "I work at a garden centre near Bristol.\n\nHi Tom, the new roses are in, come by when you like.\n\nAll the best,\nSam"
+        XCTAssertEqual(shown(["maybe", " new", " roses", " are", " in", " stock"], note: note), "maybe", "nothing of the phrase stays behind")
+        XCTAssertEqual(shown(["garden", " centre", " near", " Bristol"], note: note), "")
+        XCTAssertEqual(shown(["the", " new", " house", " rules"], note: note), "the new house rules")
+        XCTAssertEqual(shown(["roses", " and", " tulips"], note: note), "roses and tulips", "single words may come")
+        XCTAssertEqual(shown(["Hi", " Tom", ",", " the", " new", " roses", " are", " in"], note: note, prefix: "x\n\n"), "Hi Tom,", "the greeting stays")
+        // A note of one line is as before.
+        XCTAssertEqual(shown(["garden", " centre", " near", " Bristol"], note: "I work at a garden centre near Bristol."), "garden centre near Bristol")
+    }
+
     func testAnEchoCandidateIsHeldBack() {
         let request = CompletionRequest(prefix: "running a bit late, ", suffix: "", context: nil, vocabulary: [], maxWords: 4,
                                         appName: "Messages", writerName: "")

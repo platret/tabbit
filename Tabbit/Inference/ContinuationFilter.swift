@@ -309,6 +309,9 @@ struct ContinuationFilter {
            suggestionGuard.mightStartEcho(String(received[kept[0].start..<kept[0].end]), continuesTypedWord: continuesTypedWord) {
             count = 0
         }
+        if count > 0, let suggestionGuard {
+            count -= suggestionGuard.possibleNoteCopy(kept[..<count].map { String(received[$0.start..<$0.end]) })
+        }
         guard count > 0 else { return 0 }
         let end = kept[count - 1].end
         return Self.hasLetterOrDigit(received[..<end]) ? end : 0

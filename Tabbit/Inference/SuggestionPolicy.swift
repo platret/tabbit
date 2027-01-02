@@ -410,6 +410,12 @@ struct SuggestionGuard {
     private let evidenceLetters: Set<Character>
     private let copiedWords: Int
     private let contextGrams: Set<String>
+    /// Runs of `copiedNoteWords` words in a note that holds an example (`WritingInstructions`): the model should write
+    /// like the example, not what it says. A note of one line is about the writer, so its words may come.
+    private let noteGrams: Set<String>
+    private static let copiedNoteWords = 4
+    /// The first one, two and three words of each of them.
+    private let noteStarts: Set<String>
     /// Runs of `copiedWords` words, like `contextGrams`.
     private let prefixGrams: Set<String>
     private let prefixGrams3: Set<String>
@@ -471,6 +477,15 @@ struct SuggestionGuard {
         typedFactKeys = longestFact == 0 ? []
             : Array(Self.factKeys(String(tail.dropLast(typedToken.count).suffix(200))).suffix(longestFact))
         contextGrams = Self.grams(Self.words(context), length: copiedWords)
+        // Phrase by phrase, so a greeting and a sign-off ("Hey Tom,", "All the best,⏎Sam") stay free to come.
+        noteGrams = request.instructions.contains("\n")
+            ? Set(request.instructions.split { $0.isNewline || ",.;:!?".contains($0) }
+                .flatMap { Self.grams(Self.words(String($0)), length: Self.copiedNoteWords) })
+            : []
+        noteStarts = Set(noteGrams.flatMap { gram -> [String] in
+            let words = gram.split(separator: " ")
+            return (1..<Self.copiedNoteWords).map { words.prefix($0).joined(separator: " ") }
+        })
         prefixGrams = Self.grams(typedWords, length: copiedWords)
         prefixGrams3 = Self.grams(Array(typedWords.suffix(40)), length: 3)
         checksNames = request.language == nil || request.language == .english || request.language == .french
@@ -534,6 +549,12 @@ struct SuggestionGuard {
         if rules.contains(.contextCopy), !norm.isEmpty, copiesContext(words, index: index, continuesTypedWord: continuesTypedWord) {
             return Stop(rule: .contextCopy, beforeWord: index)
         }
+        // Only the suggestion's own words count, and the whole phrase goes: its first words alone would be as wrong.
+        let first = index + 1 - Self.copiedNoteWords
+        if rules.contains(.contextCopy), !noteGrams.isEmpty, first >= 0,
+           noteGrams.contains(words[first...index].map(Self.normalized).joined(separator: " ")) {
+            return Stop(rule: .contextCopy, beforeWord: first)
+        }
         return nil
     }
 
@@ -583,6 +604,14 @@ struct SuggestionGuard {
 
     static func factKeys(_ text: String) -> [String] {
         text.split(whereSeparator: \.isWhitespace).map { factKey(String($0)) }.filter { !$0.isEmpty }
+    }
+
+    /// How many of the last words could be the start of a phrase copied from the user's note. They are held back until the
+    /// next word tells, or they would stay on screen when the phrase is cut.
+    func possibleNoteCopy(_ words: [String]) -> Int {
+        guard rules.contains(.contextCopy), !noteStarts.isEmpty else { return 0 }
+        let norms = words.suffix(Self.copiedNoteWords - 1).map(Self.normalized)
+        return (1...max(1, norms.count)).reversed().first { noteStarts.contains(norms.suffix($0).joined(separator: " ")) } ?? 0
     }
 
     /// Word 0 is one of the last words typed: the next word may show the suggestion is an echo, so it is held back

@@ -18,10 +18,10 @@ struct StylePage: View {
                                             globalDefault: preferences.writingStyleDefault)
         SettingsPageScroll {
             SettingsSection(title: "Your instructions",
-                            note: "A short note about you and how you write. The model reads it before every suggestion, as a hint, not an order. Two or three sentences work best.") {
+                            note: "Say who you are, then add a short message the way you’d write it. An example works better than a rule like “never say dear”. It’s a hint, not an order.") {
                 SettingsCard {
                     InstructionsField(title: "Instructions for all apps",
-                                      prompt: "I’m an apprentice in software development. I write short and direct.",
+                                      prompt: "I’m an apprentice in software development.\n\nHey Tom, the fix is in. Can you have a look?\n\nCheers,\nMaya",
                                       stored: preferences.writingInstructions) { preferences.writingInstructions = $0 }
                 }
             }
@@ -236,11 +236,28 @@ private struct InstructionsField: View {
     @State private var draft = ""
 
     var body: some View {
-        TextField(title, text: $draft, prompt: Text(prompt), axis: .vertical)
-            .textFieldStyle(.roundedBorder)
-            .lineLimit(2...5)
-            .labelsHidden()
+        // Not a TextField: Return has to start a new line, for an example with a greeting and a sign-off.
+        TextEditor(text: $draft)
+            .font(.body)
+            .scrollContentBackground(.hidden)
+            .scrollIndicators(.automatic)
+            .padding(.horizontal, 3)
+            .padding(.vertical, 6)
+            .frame(height: 112)
+            .overlay(alignment: .topLeading) {
+                if draft.isEmpty {
+                    Text(prompt)
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
             .accessibilityLabel(title)
+            .accessibilityHint(draft.isEmpty ? prompt : "")
             .padding(.horizontal, Theme.rowHorizontalPadding)
             .padding(.vertical, 12)
             .onAppear { draft = stored }

@@ -202,6 +202,7 @@ final class FakeBackend: CompletionBackend, @unchecked Sendable {
     /// `.apple` stands for a chat backend whose reply is fitted onto the typed text (`ReplyJoiner`).
     var kind = ProviderKind.llama
     var isReady = true
+    var readsTextBelowCaret = false
     var replies: [[String]]
     var delayBeforeEachPiece: Duration = .zero
     private(set) var requests: [CompletionRequest] = []
@@ -629,6 +630,40 @@ final class EngineCompletionTests: XCTestCase {
         h.focus.before += "a"
         await h.waitUntil("shown") { h.presenter.isVisible }
         XCTAssertEqual(h.backend.requests.map(\.prefix), ["My na"])
+    }
+
+    func testTextUnderTheCaretsLineIsOnlyPassedToModelsMeasuredWithIt() async {
+        for (reads, context) in [(true, "Window: Re: Lunch\nVisible text:\nJonas wrote:\nLunch on Friday?"), (false, "Window: Re: Lunch")] {
+            let h = EngineHarness(replies: [["me"]], context: FakeContextProvider(reply: "Window: Re: Lunch"))
+            h.backend.readsTextBelowCaret = reads
+            h.focus.after = "\n\nJonas wrote:\n> Lunch on Friday?"
+            h.type("My na")
+            await h.waitUntil("requested") { h.backend.requests.count == 1 }
+            XCTAssertEqual(h.backend.requests[0].context, context)
+        }
+    }
+
+    func testTextUnderTheCaretsLineStaysOutWhereTabbitIsOff() async {
+        let off: [(String, (EngineHarness) -> Void)] = [
+            ("a password, code or card field", { $0.focus.isSecure = true }),
+            ("a blocked site", { $0.focus.browserHost = "bank.example.com"; $0.preferences.blockedSites = ["bank.example.com"] }),
+            ("a blocked app", { $0.preferences.blockedApps.append(BlockedApp(bundleID: $0.focus.bundleID, name: $0.focus.appName)) }),
+            ("control: nothing is off", { _ in }),
+        ]
+        for (name, turnOff) in off {
+            let h = EngineHarness(replies: [["me"]])
+            h.backend.readsTextBelowCaret = true
+            h.focus.after = "\n\nJonas wrote:\n> Lunch on Friday?"
+            turnOff(h)
+            h.type("My na")
+            try? await Task.sleep(for: .milliseconds(150))
+            XCTAssertEqual(h.backend.requests.isEmpty, !name.hasPrefix("control"), name)
+        }
+    }
+
+    func testTheModelsThatReadBelowTheCaretAreInTheCatalog() {
+        XCTAssertTrue(ModelCatalog.modelsReadingBelowCaret.allSatisfy { ModelCatalog.entry(for: $0) != nil })
+        XCTAssertTrue(ModelCatalog.modelsReadingBelowCaret.contains(ModelCatalog.defaultModelID))
     }
 
     func testContextIsPassedToTheModel() async {

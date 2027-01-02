@@ -1,0 +1,352 @@
+{
+ "version": 1,
+ "cases": [],
+ "replays": [
+  {
+   "id": "q-s-teams-de",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Lukas Graf | Microsoft Teams",
+   "lang": "de",
+   "above": [],
+   "text": "merci für die infos! weiss noch nicht genau ob ichs heute schaffe, aber ich schaus mir spätestens morgen früh an. ist der termin mit herrn brunner noch um 14 uhr?",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Lukas Graf\n> Hoi Alex, hast du die Folien für das Meeting mit Herrn Brunner schon angeschaut?",
+   "below": []
+  },
+  {
+   "id": "q-s-reply-en",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Slides for Thursday",
+   "lang": "en",
+   "above": [],
+   "text": "Hi Priya,\n\nsure, I'll send you the slides later today. I still need to fix two charts, but the rest is ready.\n\nBest,\nAlex",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> From: Priya Nair\n> Subject: Slides for Thursday\n> Hi Alex, could you send me the slides from Tuesday's workshop before our call on Thursday? Thanks! Priya",
+   "below": []
+  },
+  {
+   "id": "q-s-ai-followup",
+   "app": "Claude",
+   "bundleID": "com.anthropic.claudefordesktop",
+   "window": "Email to Reto",
+   "lang": "en",
+   "above": [],
+   "text": "thanks, thats better but way too formal. reto and i know each other, so make it sound more like a quick note between colleagues. and drop the kind regards, just sign with my name",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Here's a draft:\n> Dear Reto, Thank you very much for your prompt response. I will review the offer carefully and get back to you by Friday at the latest. Kind regards, Alex",
+   "below": []
+  },
+  {
+   "id": "q-ctx-mail-handouts",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Workshop in Zug",
+   "lang": "en",
+   "above": [],
+   "text": "Hi Nora,\n\nyes, I can bring the printed handouts to the workshop. Should I also bring the projector, or is there one in the room?",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> From: Nora Frei\n> Subject: Workshop in Zug\n> Hi Alex, could you bring the printed handouts to the workshop? The room has a whiteboard, but I am not sure about the projector. Nora",
+   "below": []
+  },
+  {
+   "id": "q-ctx-webmail-footer",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "host": "mail.example.com",
+   "window": "Invoice for the website",
+   "lang": "en",
+   "above": [],
+   "below": [],
+   "text": "Hi Daniel,\n\nyour invoice arrived this morning. The hosting fee looks higher than last year, could you check it again before I approve the payment?",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Invoice for the website\n> Daniel Roth\n> Hello Alex, attached is the invoice for the website. The hosting fee went up a little compared to last year. Please approve the payment when you have time. Daniel"
+  },
+  {
+   "id": "q-ctx-teams-de-login",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Marco Bühler | Microsoft Teams",
+   "lang": "de",
+   "above": [],
+   "text": "hoi marco, der login-fehler kommt vom abgelaufenen zertifikat. ich erneuere das zertifikat jetzt und melde mich, wenn der login wieder geht",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Activity\n> Chat\n> Calendar\n> Marco Bühler\n> Hoi Alex, auf der Testumgebung kommt beim Login ein Fehler. Ist vielleicht das Zertifikat abgelaufen?",
+   "below": []
+  },
+  {
+   "id": "q-ctx-slack-search",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "#support",
+   "lang": "en",
+   "above": [],
+   "below": [],
+   "text": "i can reproduce it on staging too. looks like the search index was not rebuilt after the migration, i'll start the rebuild now",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Threads\n> Drafts & sent\n> # general\n> # support\n> Ines: customers say the search returns no results since the migration\n> Tom: is the search index ok on staging?"
+  },
+  {
+   "id": "q-ctx-mail-de-offerte",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Offerte Bürostühle",
+   "lang": "de",
+   "above": [],
+   "text": "Guten Tag Frau Steiner\n\nIhre Offerte für die neuen Bürostühle ist angekommen, besten Dank. Können Sie uns auch einen Preis für die Montage nennen?",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Von: Claudia Steiner\n> Betreff: Offerte Bürostühle\n> Guten Tag, im Anhang finden Sie die Offerte für die neuen Bürostühle. Die Montage ist im Preis nicht enthalten. Freundliche Grüsse, Claudia Steiner",
+   "below": []
+  },
+  {
+   "id": "q-ctx-forum-battery",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "host": "forum.example.com",
+   "window": "Battery drains fast after the update",
+   "lang": "en",
+   "above": [],
+   "below": [],
+   "text": "I had the same problem with the battery after the update. Resetting the power settings fixed it for me, the battery lasts a whole day again.",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Home\n> Popular\n> Battery drains fast after the update\n> Since the update the battery of my laptop only lasts three hours. I already changed the power settings. Does anyone have the same problem?"
+  },
+  {
+   "id": "q-ctx-notes-clutter",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "window": "Garden party",
+   "lang": "en",
+   "above": [],
+   "text": "Ideas for the garden party: ask the neighbours for extra chairs, borrow the grill from Peter and make a playlist for the evening.",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> All iCloud\n> Recently Deleted\n> Shopping list\n> Milk, bread, coffee\n> Passport renewal\n> Book the photo appointment",
+   "below": []
+  },
+  {
+   "id": "q-ctx-slack-de-release",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "#release",
+   "lang": "de",
+   "above": [],
+   "text": "ich habe die Release Notes ergänzt und den Screenshot ausgetauscht. von mir aus können wir den Release heute noch veröffentlichen",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Lea: kannst du in den Release Notes noch den neuen Export ergänzen und den alten Screenshot austauschen?\n> Lea: danach können wir den Release veröffentlichen",
+   "below": []
+  },
+  {
+   "id": "q-ctx-chat-dinner",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "window": "Mia",
+   "lang": "en",
+   "above": [],
+   "text": "sounds good, i'll book a table for four at the italian place. can you ask Julia if she is still vegetarian?",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Dinner on Saturday? Julia and Ben want to come too\n> The italian place near the station would be nice, but we need to book a table",
+   "below": []
+  },
+  {
+   "id": "q-scr-mail-thread",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Autumn hike",
+   "lang": "en",
+   "above": [],
+   "below": [],
+   "text": "Hi Helen,\n\nyes, I'm joining you and I would take a seat in Peter's car. I have a rain jacket he can borrow, and I will bring cash for the mountain hut.",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Inbox\n> Starred\n> Sent\n> Drafts 3\n> Archive\n> Search\n> Compose\n> New message\n> Mark as unread\n> More options\n> From: Helen Moser\n> Subject: Autumn hike\n> Hi everyone, the autumn hike is planned for the last weekend of the month. We start at the lake in Brunnen, walk up to the mountain hut and stay there for lunch. The hut serves soup and sandwiches, but they only take cash. The way back goes through the forest and takes about two hours.\n> From: Peter Lang\n> Subject: Re: Autumn hike\n> Great plan! I can drive and still have three free seats in my car. My dog would come along if nobody minds. Does anyone have a good rain jacket I could borrow? Mine is broken since the last trip.\n> From: Helen Moser\n> Subject: Re: Autumn hike\n> The dog is very welcome. I will reserve a big table at the mountain hut this week, so please tell me if you eat vegetarian. Also remember good shoes, the last part before the hut is steep and can be slippery after the rain.\n> From: Helen Moser\n> Subject: Re: Autumn hike\n> Hi Alex, we are still missing your answer. Are you joining us, and do you need a seat in a car? Best, Helen"
+  },
+  {
+   "id": "q-scr-teams-server",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "window": "Chat | Backend | Microsoft Teams",
+   "lang": "en",
+   "above": [],
+   "below": [],
+   "text": "sure, i'll turn off debug logging for the payment service now and check the disk on the database server before the customer demo",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Activity\n> Chat\n> Teams\n> Calendar\n> Calls\n> Files\n> Backend\n> Posts\n> Notes\n> Jonas: the nightly backup failed again, the disk on the database server is almost full\n> Mira: again? we deleted the old log files only two weeks ago\n> Jonas: yes, the logs grow much faster since we turned on debug logging for the payment service\n> Mira: that was only meant for the test week. who can turn it off?\n> Jonas: not me, i have no access to the config of the payment service. i think only Alex and Sven do\n> Sven: i'm on the train until noon and the connection is terrible, sorry\n> Mira: ok. the customer demo starts after lunch, so it would be good to have the server stable before that\n> Jonas: i can clean up the old backups in the meantime, that gives us a bit of space\n> Mira: thanks Jonas! please keep the last one from the weekend, just in case\n> Mira: Alex, could you have a look at the payment service?"
+  },
+  {
+   "id": "q-scr-de-umzug",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "window": "Re: Umzug ins neue Büro",
+   "lang": "de",
+   "above": [],
+   "below": [],
+   "text": "Hoi Sandra\n\nja, ich kann die Pflanzen transportieren, mein Auto ist gross genug. Meine Kartons sind beschriftet und die Kabel habe ich schon ausgesteckt.",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Posteingang\n> Gesendet\n> Entwürfe\n> Archiv\n> Papierkorb\n> Suchen\n> Von: Sandra Keller\n> Betreff: Umzug ins neue Büro\n> Liebes Team, der Umzug ins neue Büro findet Ende Monat statt. Die Umzugsfirma bringt die Kartons am Montag. Bitte beschriftet eure Kartons mit Namen und Stockwerk, damit am neuen Ort alles am richtigen Platz landet. Die Pflanzen und die Kaffeemaschine transportieren wir selbst.\n> Von: Beat Huber\n> Betreff: Re: Umzug ins neue Büro\n> Hallo zusammen, ich kümmere mich um die Kaffeemaschine und nehme sie im Auto mit. Für die Pflanzen brauchen wir noch jemanden mit einem grösseren Auto. Die Schlüssel für das alte Büro sammle ich am letzten Tag ein.\n> Von: Sandra Keller\n> Betreff: Re: Umzug ins neue Büro\n> Danke Beat! Die Bildschirme packt die Umzugsfirma ein, die Kabel bitte vorher ausstecken und in einen Beutel legen. Im neuen Büro gibt es keine festen Plätze mehr, jeder bekommt ein Schliessfach.\n> Von: Sandra Keller\n> Betreff: Re: Umzug ins neue Büro\n> Hoi Alex, könntest du die Pflanzen transportieren? Und hast du deine Kartons schon beschriftet? Liebe Grüsse, Sandra"
+  },
+  {
+   "id": "q-scr-forum-recipe",
+   "app": "Safari",
+   "bundleID": "com.apple.Safari",
+   "window": "My bread does not rise",
+   "lang": "en",
+   "above": [],
+   "below": [],
+   "text": "If the yeast foams, the cold kitchen is the problem. Let the dough rest longer than one hour, or put it in the oven with only the light on.",
+   "host": "forum.example.com",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Home\n> Categories\n> Latest\n> Members\n> Log out\n> My bread does not rise\n> Posted by breadfan in Baking\n> I bake bread every weekend and it used to work very well. Since we moved into the new flat the dough hardly rises. I use the same flour, the same dry yeast and the same oven temperature as before. The kitchen is quite cold in the morning. I let the dough rest for one hour, exactly like the recipe says. What am I doing wrong?\n> Reply by oldbaker\n> Check the date on the yeast first. Dry yeast loses its strength when the packet has been open for a while. You can test it in warm water with a bit of sugar, it should foam after a few minutes.\n> Reply by breadfan\n> The yeast is new and it foams nicely, so it cannot be that. The crust is fine too, only the inside stays heavy.\n> Reply by crusty\n> Do you use tap water? Very cold water also slows everything down."
+  },
+  {
+   "id": "q-scr-slack-website",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "window": "#website",
+   "lang": "en",
+   "above": [],
+   "below": [],
+   "text": "yes, i can take the contact form. i'll add the check in the submit handler so the mail is only sent once, then we can publish the landing page",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Home\n> DMs\n> Activity\n> Later\n> More\n> Channels\n> # general\n> # random\n> # website\n> # design\n> Direct messages\n> Lena: the new landing page is live on staging, please have a look before we publish it\n> Tim: looks great! the photo in the header is very big though, it takes ages to load on my phone\n> Lena: good point, i can compress it. anything else?\n> Tim: the contact form sends the mail twice when i click the button quickly\n> Lena: oh no. that is probably the missing check in the submit handler\n> Tim: and the opening hours in the footer are still the old ones\n> Lena: i'll fix the footer and the photo today\n> Tim: perfect. then only the contact form is left\n> Lena: i have never touched the code of the form, that was written before my time\n> Tim: we could also publish without the form and add it next week\n> Lena: i would rather wait, customers use it every day\n> Lena: @Alex could you take the form?"
+  },
+  {
+   "id": "q-scr-de-schule",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "window": "Elternabend",
+   "lang": "de",
+   "above": [],
+   "below": [],
+   "text": "Liebe Frau Baumann\n\nleider kann ich nicht an den Elternabend kommen. Können Sie mir die Unterlagen per Mail schicken? Im Klassenlager helfe ich gerne in der Küche.",
+   "host": "schule.example.com",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Startseite\n> Nachrichten\n> Kalender\n> Dateien\n> Abmelden\n> Elternabend der Klasse 4b\n> Liebe Eltern, am Elternabend sprechen wir über das Klassenlager im Juni. Wir fahren mit dem Zug nach Davos und wohnen dort in einem Lagerhaus. Die Kinder kochen in Gruppen, deshalb suchen wir noch zwei Erwachsene, die in der Küche helfen.\n> Bitte teilen Sie uns mit, ob Ihr Kind Allergien hat oder Medikamente nehmen muss. Die Liste mit dem Gepäck erhalten Sie am Elternabend. Handys und elektronische Spiele bleiben zu Hause.\n> Das Schulhaus ist ab halb sieben offen, Parkplätze gibt es hinter der Turnhalle. Wer nicht kommen kann, meldet sich bitte vorher ab und erhält die Unterlagen per Mail.\n> Freundliche Grüsse, Monika Baumann"
+  },
+  {
+   "id": "q-n-en-bike",
+   "app": "Messages",
+   "bundleID": "com.apple.MobileSMS",
+   "lang": "en",
+   "text": "yeah no worries, take the bike for the weekend. just make sure you lock it, the last one got stolen right outside the house",
+   "above": [],
+   "window": "Chris",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Can I borrow your bike on Saturday?",
+   "below": []
+  },
+  {
+   "id": "q-n-en-pr",
+   "app": "Slack",
+   "bundleID": "com.tinyspeck.slackmacgap",
+   "lang": "en",
+   "text": "i left a few comments on your pull request, mostly small things. the only real problem is the date picker, it crashes when you clear the field",
+   "above": [],
+   "window": "#frontend",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Nils: could someone review my pull request today? it's the new booking form",
+   "below": []
+  },
+  {
+   "id": "q-n-en-apprentice",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "lang": "en",
+   "text": "Hi Laura,\n\nthanks a lot for your help with the presentation. The practice round last week made a big difference and I was much less nervous. They asked a lot of questions about the budget, so I was glad we had prepared that part.",
+   "above": [],
+   "window": "Re: How did it go?",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> From: Laura Bianchi\n> Subject: How did it go?\n> Hi Alex, how did your presentation go? I hope the practice round helped. Did they ask about the budget? Laura",
+   "below": []
+  },
+  {
+   "id": "q-n-en-review",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "lang": "en",
+   "text": "We stayed here for three nights and really liked it. The room was small but very clean, and the staff were friendly. Breakfast could be better, there was only one kind of bread and the coffee was cold.",
+   "above": [],
+   "window": "Write a review",
+   "host": "reviews.example.com",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Harbour View Hotel\n> Write a review\n> Rate your stay",
+   "below": []
+  },
+  {
+   "id": "q-n-en-teams-delay",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "lang": "en",
+   "text": "I don't think we can finish the migration this week. The export takes much longer than expected and two of the tables have broken data. Can we move the release to next Wednesday?",
+   "above": [],
+   "window": "Chat | Olivia Grant | Microsoft Teams",
+   "after": "\n\nOn 30 Dec 2026, at 09:14, Nora Keller <nora@example.com> wrote:\n> Chat\n> Calendar\n> Olivia: Are we still on track for the release on Friday?\n> Olivia: The customer asked me again this morning about the migration.",
+   "below": []
+  },
+  {
+   "id": "q-n-de-teams-test",
+   "app": "Microsoft Teams",
+   "bundleID": "com.microsoft.teams2",
+   "lang": "de",
+   "text": "ich habe den fehler gefunden. die liste wird zweimal geladen, wenn man schnell auf den knopf klickt. ich baue noch einen test dafür und mache dann einen pull request",
+   "above": [],
+   "window": "Chat | Fabian Roos | Microsoft Teams",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Chat\n> Kalender\n> Fabian: In der Übersicht sind manche Einträge doppelt, hast du eine Idee warum?\n> Fabian: Passiert vor allem, wenn man schnell klickt.",
+   "below": []
+  },
+  {
+   "id": "q-n-de-verein",
+   "app": "Mail",
+   "bundleID": "com.apple.mail",
+   "lang": "de",
+   "text": "Hallo zusammen\n\nDas Training am Mittwoch findet wegen des Wetters in der Halle statt. Bitte nehmt Schuhe mit heller Sohle mit. Wer nicht kommen kann, meldet sich bitte bis am Dienstagabend bei mir.",
+   "above": [],
+   "window": "Re: Training am Mittwoch",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Von: Karin Vogt\n> Betreff: Training am Mittwoch\n> Hallo Alex, laut Wetterbericht regnet es am Mittwoch den ganzen Tag. Können wir in die Halle? Gruss, Karin",
+   "below": []
+  },
+  {
+   "id": "q-n-de-marktplatz",
+   "app": "Google Chrome",
+   "bundleID": "com.google.Chrome",
+   "lang": "de",
+   "text": "Guten Tag, ist der Schreibtisch noch zu haben? Ich könnte ihn am Samstag abholen und bar bezahlen. Können Sie mir noch sagen, wie breit er genau ist?",
+   "above": [],
+   "window": "Schreibtisch aus Holz",
+   "host": "markt.example.ch",
+   "after": "\n\nAm 30.12.2026 um 09:14 schrieb Nora Keller <nora@example.com>:\n> Schreibtisch aus Holz, guter Zustand\n> Nur Abholung in Uster\n> Nachricht an den Verkäufer",
+   "below": []
+  },
+  {
+   "id": "d-en-guide",
+   "lang": "en",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "text": "Moving into the new studio\nBefore you come, please park behind the building and use the side door. The code for the door is on your invitation.",
+   "after": "\n\nOnce you are inside, take the lift to the third floor. The studio is the second door on the left.\n\nPlease take off your shoes and leave bags in the lockers. We start with a short tour and then set up the lights together.",
+   "start": 27
+  },
+  {
+   "id": "d-en-report",
+   "lang": "en",
+   "app": "Pages",
+   "bundleID": "com.apple.Notes",
+   "text": "Summary of the customer survey\nMost customers are happy with the delivery, but many of them found the return form confusing.",
+   "after": "\n\nThe delivery got 4.6 out of 5 points. People liked that the parcels arrived on time and were well packed.\n\nThe return form got only 2.9 points. Many people did not know which reason to choose and some gave up halfway.",
+   "start": 31
+  },
+  {
+   "id": "d-en-recipe",
+   "lang": "en",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "text": "Lentil soup\nWash the lentils, chop the onion and the carrots and fry them in olive oil for a few minutes.",
+   "after": "\n\nAdd the lentils and the stock and let everything simmer for 25 minutes.\n\nSeason with salt, pepper and a little lemon juice. Serve the soup with bread.",
+   "start": 12
+  },
+  {
+   "id": "d-de-anleitung",
+   "lang": "de",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "text": "Kaffeemaschine entkalken\nZuerst den Wassertank leeren und den Filter herausnehmen. Dann den Entkalker mit Wasser mischen.",
+   "after": "\n\nDen Tank mit der Mischung wieder einsetzen und das Programm starten. Das dauert etwa 20 Minuten.\n\nDanach den Tank gut spülen, den Filter wieder einsetzen und zwei Tassen Wasser durchlaufen lassen.",
+   "start": 25
+  },
+  {
+   "id": "d-de-bericht",
+   "lang": "de",
+   "app": "Pages",
+   "bundleID": "com.apple.Notes",
+   "text": "Wochenbericht\nDiese Woche habe ich vor allem an der Suche gearbeitet und zwei Fehler in der Anmeldung behoben.",
+   "after": "\n\nDie Suche findet jetzt auch Wörter mit Tippfehlern. Sie ist noch etwas langsam, wenn die Liste lang ist.\n\nBei der Anmeldung wurde das Passwort nicht gespeichert, und die Fehlermeldung war auf Englisch. Nächste Woche schreibe ich die Tests.",
+   "start": 14
+  },
+  {
+   "id": "d-de-ausflug",
+   "lang": "de",
+   "app": "Notes",
+   "bundleID": "com.apple.Notes",
+   "text": "Ausflug auf die Rigi\nWir treffen uns am Samstag um acht Uhr am Bahnhof und fahren mit dem Zug nach Arth-Goldau.",
+   "after": "\n\nVon Arth-Goldau nehmen wir die Zahnradbahn bis ganz nach oben. Dort machen wir zuerst eine Pause.\n\nDer Weg hinunter dauert etwa drei Stunden. Bitte nehmt gute Schuhe, genug Wasser und eine Jacke mit.",
+   "start": 21
+  }
+ ]
+}

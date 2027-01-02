@@ -975,7 +975,7 @@ final class CompletionEngine {
             let context = await self.contextIfEnabled(for: field)
             // Asked again, as in `streamCompletion`: a Shortcuts rewrite may have taken the model, and this would stop it.
             guard self.isCurrent(generation), self.readyBackend() === backend else { return }
-            let request = self.completionRequest(for: field, context: context)
+            let request = self.completionRequest(for: field, context: context, backend: backend)
             self.headStart = HeadStart(request: request, backend: backend, stream: backend.complete(request))
         }
         return true
@@ -1168,7 +1168,7 @@ final class CompletionEngine {
         stopwatch?.noteContext(since: contextStart)
         note(.waitingForModel)
 
-        let request = completionRequest(for: field, context: context)
+        let request = completionRequest(for: field, context: context, backend: backend)
         var raw = ""
         var suggestionID: UUID?
         /// The start of a suggestion the user turned down here ("the" of "the cat"), waiting for the rest of the stream
@@ -1258,9 +1258,10 @@ final class CompletionEngine {
         note(.modelNotReady)
     }
 
-    private func completionRequest(for field: FieldSnapshot, context: String?) -> CompletionRequest {
+    private func completionRequest(for field: FieldSnapshot, context: String?, backend: CompletionBackend) -> CompletionRequest {
         var request = CompletionRequest(
-            prefix: field.textBeforeCaret, suffix: field.textAfterCaret, context: context,
+            prefix: field.textBeforeCaret, suffix: field.textAfterCaret,
+            context: backend.readsTextBelowCaret ? ContextAssembler.adding(textBelowCaret: field.textAfterCaret, to: context) : context,
             vocabulary: vocabulary.words, phrases: phrases.phrases, maxWords: maxSuggestionWords, appName: field.appName,
             writerName: preferences.userName, writingStyle: preferences.writingStyle(forBundleID: field.appBundleID, host: field.browserHost)
         )

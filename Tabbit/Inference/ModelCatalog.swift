@@ -10,6 +10,10 @@ enum ModelCatalog {
     /// recommended model up to 0.6.0.
     static let rewriteModelID = "gemma-4-e2b"
 
+    /// The models measured with the text under the caret's line in the prompt (`LlamaBackend.readsTextBelowCaret`). On 12
+    /// texts both showed more right first words (E2B Base 835 instead of 601, E2B 740 instead of 503) and fewer wrong ones.
+    static let modelsReadingBelowCaret: Set<String> = ["gemma-4-e2b-base", "gemma-4-e2b"]
+
     static let entries: [ModelEntry] = [
         gguf("gemma-4-e4b-base", "Gemma 4 E4B Base", .google, repo: "mradermacher/gemma-4-E4B-i1-GGUF", revision: "8d1efb45cd65f46a70ac918584e2f0244117465f",
              file: "gemma-4-E4B.i1-Q4_K_M.gguf", bytes: 5_335_274_240, isBase: true),

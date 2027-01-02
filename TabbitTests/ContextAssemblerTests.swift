@@ -90,4 +90,42 @@ final class ContextAssemblerTests: XCTestCase {
         XCTAssertNil(TextCleanup.normalized(" · "))
         XCTAssertNil(TextCleanup.normalized("\n"))
     }
+
+    // MARK: Text under the caret's line in the same field
+
+    func testAQuotedMailUnderTheReplyGoesLast() {
+        let suffix = "\n\nOn Friday, Jonas wrote:\n> Is the printer fixed?\n>\n> Jonas"
+        XCTAssertEqual(ContextAssembler.adding(textBelowCaret: suffix, to: "App: Mail\nWindow: Re: Printer"), """
+            App: Mail
+            Window: Re: Printer
+            Visible text:
+            On Friday, Jonas wrote:
+            Is the printer fixed?
+            Jonas
+            """)
+        XCTAssertEqual(ContextAssembler.adding(textBelowCaret: suffix, to: "App: Mail\nVisible text:\nInbox\nIs the printer fixed?"), """
+            App: Mail
+            Visible text:
+            Inbox
+            Is the printer fixed?
+            On Friday, Jonas wrote:
+            Jonas
+            """, "a line that was read from the screen as well is not said twice")
+    }
+
+    func testTheRestOfTheCaretsLineIsNotAdded() {
+        XCTAssertNil(ContextAssembler.adding(textBelowCaret: "", to: nil))
+        XCTAssertNil(ContextAssembler.adding(textBelowCaret: " and the rest of this line", to: nil))
+        XCTAssertNil(ContextAssembler.adding(textBelowCaret: "\n\n  \n---\n", to: nil), "nothing to read there")
+        XCTAssertEqual(ContextAssembler.adding(textBelowCaret: " today.\nSee you there.", to: nil), "Visible text:\nSee you there.")
+        XCTAssertEqual(ContextAssembler.adding(textBelowCaret: " today.", to: "App: Notes"), "App: Notes")
+    }
+
+    func testOnlyTheStartOfALongTextBelowIsAdded() throws {
+        let suffix = "\n" + (1...300).map { "Paragraph \($0) of the document" }.joined(separator: "\n")
+        let context = try XCTUnwrap(ContextAssembler.adding(textBelowCaret: suffix, to: nil))
+        XCTAssertLessThanOrEqual(context.count, ContextAssembler.belowCaretLimit + ContextAssembler.visibleTextLabel.count + 1)
+        XCTAssertTrue(context.contains("Paragraph 1 of"))
+        XCTAssertFalse(context.contains("Paragraph 200 of"))
+    }
 }

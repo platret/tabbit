@@ -104,7 +104,7 @@ Tabbit is a free, open-source AI autocomplete for Mac. Press <kbd>Tab</kbd> to t
 - **A writing style per app.** Casual in Messages and WhatsApp, Professional in Mail and Outlook, Short in Slack and Teams. Change any app in Settings → Style, and give a website like `linkedin.com` its own style there too.
 - **Save battery.** Turn it on in Settings → General, and in Low Power Mode Tabbit waits for a short pause, suggests up to 3 words and does not read the screen.
 - **Settings file.** Save all your settings to a file and load them on another Mac, either adding what is missing there or replacing everything, at the bottom of Settings → General. Nothing is synced: you keep the file and decide where it goes.
-- **Your instructions.** Write a short note about you and how you write, for all apps or just one, in Settings → Style. The model on your Mac reads it before every suggestion, as a hint.
+- **Your instructions.** Say who you are and add a short message the way you’d write it, for all apps or just one, in Settings → Style. The model on your Mac reads it before every suggestion, as a hint. An example works better than a rule.
 - **Synonyms.** Select a word and up to five others that fit show under it. Press the number of one to swap it, <kbd>Esc</kbd> right after brings it back. Works best in English.
 - **Emoji.** Tabbit offers a fitting emoji after a sentence like “Happy birthday!”, never in apps with the Professional style. The emoji come from a fixed list, so no model is needed. Turn it off in Settings → General.
 - **Quick maths.** Type `15% of 80 =` or `(12 + 3) * 4 =` and the answer shows in grey. Units too: `5 km in miles =`. No model needed. Turn it off in Settings → General.

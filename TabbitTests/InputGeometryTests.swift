@@ -15,11 +15,28 @@ final class InputGeometryTests: XCTestCase {
 
     func testBigFieldIsTruncatedAroundTheCaret() {
         let window = TextWindow(length: 50_000, selection: 20_000..<20_010)
-        XCTAssertEqual(window.before, 16_000..<20_000)
+        XCTAssertEqual(window.before, 15_872..<20_000)
         XCTAssertEqual(window.selection, 20_000..<20_010)
         XCTAssertEqual(window.after, 20_010..<21_010)
         XCTAssertTrue(window.isTruncatedBefore)
         XCTAssertTrue(window.isTruncatedAfter)
+    }
+
+    /// Typing in a long text must not move the start of what the model reads on every word: it would have to read all
+    /// of it again. Counted over 1,200 keys, across the point where the field gets too long to be read whole.
+    func testTypingInALongTextKeepsTheStartOfTheModelsTextStill() {
+        let text = String(repeating: "The meeting about the new office moved to Thursday afternoon. ", count: 120) as NSString
+        for builder in [PromptBuilder(), .forDownloadedModel(id: "gemma-4-e2b-base")] {
+            var starts: [Int] = []
+            for caret in 3_600..<4_800 {
+                let before = TextWindow.slice(text, TextWindow(length: text.length, selection: caret..<caret).before)
+                XCTAssertGreaterThanOrEqual(before.count, min(caret, TextWindow.defaultMaxBefore))
+                let seen = PromptBuilder.visibleWindow(of: before, maxCharacters: builder.maxPrefixCharacters, stride: builder.windowStride)
+                starts.append(caret - seen.utf16.count)
+            }
+            let moves = zip(starts, starts.dropFirst()).filter { $0 != $1 }.count
+            XCTAssertLessThanOrEqual(moves, 1_200 / builder.windowStride + 1, "\(builder.maxPrefixCharacters) characters")
+        }
     }
 
     func testSelectionIsClampedToTheField() {
