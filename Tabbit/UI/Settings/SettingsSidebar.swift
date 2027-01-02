@@ -93,6 +93,7 @@ private struct SidebarHeader: View {
                         StatusDot(color: dotColor(for: status.state))
                         Text(status.summary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)

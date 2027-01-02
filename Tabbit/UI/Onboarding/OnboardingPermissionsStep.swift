@@ -165,6 +165,8 @@ private struct PermissionTile: View {
             }
             Text(kind.title)
                 .font(.system(size: 17, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(.primary)
                 .padding(.top, 16)
             Text(why)

@@ -30,7 +30,7 @@ final class RewriteProgressIndicator: RewriteProgressPresenting {
         panel.orderFrontRegardless()
         self.panel = panel
         self.state = state
-        announce(tr("Rewriting"))
+        announce(tr("Rewriting…"))
     }
 
     func succeed() {

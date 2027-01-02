@@ -130,6 +130,7 @@ struct BrainContent: View {
                     OnboardingProgressBar(value: progress)
                     Button(tr("Cancel")) { store.cancelDownload(model.id) }
                         .buttonStyle(.soft)
+                        .fixedSize()
                 }
             case .installed:
                 if selected {

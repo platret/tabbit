@@ -173,7 +173,7 @@ private struct MiniMenuBar: View {
                         withAnimation(.easeOut(duration: 0.9)) { ping = 1 }
                     }
                 }
-            Text("Mon 9:41")
+            Text(tr("Mon 9:41"))
                 .font(.system(size: 13, weight: .medium))
         }
         .font(.system(size: 13, weight: .medium))

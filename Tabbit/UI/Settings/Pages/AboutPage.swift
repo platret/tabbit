@@ -15,6 +15,7 @@ struct AboutPage: View {
                                 .textSelection(.enabled)
                             Button(tr("Check for Updates")) { updater.checkForUpdates() }
                                 .buttonStyle(.soft)
+                                .fixedSize()
                                 .disabled(!updater.canCheckForUpdates)
                                 .help(updater.isConfigured ? "" : tr("Updates are not set up in this build."))
                         }

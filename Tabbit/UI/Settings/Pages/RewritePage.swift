@@ -228,6 +228,7 @@ private struct PresetRow<Handle: View, MenuItems: View>: View {
                 Text(summary)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
+                    .lineLimit(preset.id == .translate ? 2 : 1)
                     .help(summary)
             }
             .lineLimit(1)
