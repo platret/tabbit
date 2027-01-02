@@ -64,7 +64,7 @@ final class SynonymControllerTests: XCTestCase {
         var timing = CompletionEngine.Timing()
         timing.choiceNumberGrace = numberGrace
         return SynonymController(focus: focus, inserter: inserter, presenter: strip, backend: { [backend] in backend },
-                                 preferences: preferences, pause: .milliseconds(5), timing: timing)
+                                 preferences: preferences, pause: .milliseconds(5), check: .milliseconds(20), timing: timing)
     }()
 
     private static func plain(_ number: Int, isRepeat: Bool = false) -> KeyStroke {
@@ -177,6 +177,42 @@ final class SynonymControllerTests: XCTestCase {
         focus.selected = "day"
         try? await Task.sleep(for: .milliseconds(30))
         XCTAssertEqual(inserter.replacements, [])
+    }
+
+    func testTheListGoesWithItsWindow() async {
+        await select("good")
+        XCTAssertTrue(strip.isVisible, "it stays while the word is selected")
+        focus.isFocused = false
+        try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(strip.isVisible)
+        XCTAssertEqual(controller.handle(Self.control(18)), .passThrough, "nothing is listed any more")
+    }
+
+    func testTheListStaysWhenOneLookFails() async {
+        await select("good")
+        focus.failNextReads(1)
+        try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(strip.isVisible)
+    }
+
+    func testTheListStaysDuringAScreenshot() async {
+        var isHeld = true
+        controller.isHeld = { isHeld }
+        await select("good")
+        focus.isFocused = false
+        try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(strip.isVisible)
+        isHeld = false
+        try? await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(strip.isVisible)
+    }
+
+    func testNothingIsLookedAtOnceTheListIsGone() async {
+        await select("good")
+        controller.hide()
+        let reads = focus.snapshotCount
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(focus.snapshotCount, reads)
     }
 
     func testNothingIsAskedWhereItMustNotBe() async {

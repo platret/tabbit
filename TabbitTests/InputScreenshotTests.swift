@@ -54,6 +54,17 @@ final class InputScreenshotTests: XCTestCase {
         XCTAssertFalse(mouseDown(), "the next click is an ordinary one")
     }
 
+    func testItHoldsUntilTheFieldWasLookedAt() {
+        XCTAssertFalse(watch.isHolding)
+        _ = watch.role(of: area)
+        XCTAssertTrue(watch.isHolding)
+        XCTAssertTrue(mouseDown())
+        time += ScreenshotWatch.patience + 1
+        XCTAssertTrue(watch.isHolding, "a click was held back")
+        watch.settle()
+        XCTAssertFalse(watch.isHolding)
+    }
+
     func testItWaitsOnlyWhileTheCrosshairIsUp() {
         XCTAssertFalse(watch.isWaiting)
         _ = watch.role(of: area)
