@@ -9,6 +9,8 @@ struct BrainContent: View {
     /// Review renders only: draw the recommended model as if it were in this state.
     var stateOverride: ModelInstallState?
     var advice = ModelAdvice.current
+    /// The selected model works already, so a new download must not take its place before it is done.
+    var isReady = false
 
     private let store = ModelStore.shared
     @Bindable private var preferences = Preferences.shared
@@ -120,8 +122,7 @@ struct BrainContent: View {
             switch state {
             case .notInstalled, .failed:
                 Button(state == .notInstalled ? "Download" : "Try again") {
-                    store.download(model.id)
-                    store.select(model.id)
+                    store.downloadPick(model.id, keepingCurrent: isReady)
                 }
                 .modifier(DownloadButtonLook(prominent: recommended && !hasBrain))
             case .downloading(let progress):

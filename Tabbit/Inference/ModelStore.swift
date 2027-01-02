@@ -151,6 +151,14 @@ final class ModelStore {
         download(id)
     }
 
+    /// A model picked in the tour. The one that works now keeps suggesting until the download is done, also when that is
+    /// cancelled; with none yet, the new one is selected at once.
+    func downloadPick(_ id: String, keepingCurrent: Bool) {
+        if keepingCurrent { return upgrade(to: id) }
+        download(id)
+        select(id)
+    }
+
     /// Stops a download. Starting it again later continues where it stopped.
     func cancelDownload(_ id: String) {
         guard let download = downloads.removeValue(forKey: id) else { return }
