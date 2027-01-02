@@ -3,7 +3,7 @@
  * A calm list on paper: one sentence per language, typed text in ink and the suggestion in ghost grey, as in the hero.
  * The sentences and the rules they follow are in languageExamples.ts.
  * Sources: Tabbit/Engine/WritingLanguage.swift, Tabbit/Engine/SwissSpelling.swift, Settings → General → Languages
- * (GeneralPage.swift), README "Keyboard" (the ISO key) and "Privacy" (never saved).
+ * (GeneralPage.swift), Tabbit/Core/AppTexts.swift (the app's own language), README "Keyboard" (the ISO key) and "Privacy" (never saved).
  */
 import type { CSSProperties } from "react";
 import { SectionHead } from "../components/SectionHead";
@@ -39,7 +39,7 @@ export function Languages() {
         <p className="lang__note" data-reveal>
           Swiss spelling (ss instead of ß) is on by default on Macs set to Switzerland, and you can switch it in Settings → General. On Swiss German and
           other ISO keyboards, the key that takes the whole suggestion is &lt; next to the left Shift key. The language is worked out on your Mac and
-          never saved.
+          never saved. Tabbit’s own menus and settings come in the same five languages: English is the default, and you pick another in Settings → General.
         </p>
       </div>
     </section>
