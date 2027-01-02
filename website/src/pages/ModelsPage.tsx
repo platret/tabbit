@@ -42,6 +42,7 @@ export function ModelsPage() {
       <p>
         The two Base models only continue text. That makes their suggestions better, but they can&rsquo;t follow an instruction, so Rewrite uses a second
         model: one of the others if you downloaded one, or Apple Intelligence. It loads when you open the rewrite panel and is freed a few minutes later.
+        To pick that model yourself, use the Rewrite menu in Settings → Models.
       </p>
 
       <h2>Which one to start with</h2>
@@ -64,8 +65,8 @@ export function ModelsPage() {
 
       <h2>Ollama and LM Studio</h2>
       <p>
-        Already run a model in Ollama or LM Studio? Pick the app as the provider in Settings → Models, press Check Connection and choose one of your
-        models. Suggestions and the Option-backtick rewrite both work with it.
+        Already run a model in Ollama or LM Studio? Its models show up in the Suggestions and Rewrite menus in Settings → Models. If they don&rsquo;t,
+        press Check Connection further down.
       </p>
       <ul>
         <li>

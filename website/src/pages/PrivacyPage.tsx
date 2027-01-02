@@ -9,6 +9,8 @@
  *                         WritingStyleResolver sites, ContextAssembler "Page:");
  *                         Settings → General "Use recent clipboard text" (off by default in Preferences.swift;
  *                         Tabbit/Context/ClipboardContext.swift: five minutes, 300 characters, what is skipped)
+ *                         text below the cursor: ContextAssembler.adding(textBelowCaret:), ModelCatalog.modelsReadingBelowCaret,
+ *                         TextWindow.defaultMaxAfter (1,000 characters)
  *   Inserting             Tabbit/Input/AXTextInserter.swift and InsertionPolicy.swift (Accessibility edit, typed key
  *                         events, or ⌘V with the clipboard saved, marked transient and restored after 0.5 s);
  *                         Tabbit/Rewrite/RewriteSelectionCopier.swift (⌘C when an app doesn't expose the selection)
@@ -45,7 +47,10 @@ export function PrivacyPage() {
 
       <h2>What it reads while you type</h2>
       <ul>
-        <li>The text field you are in, and where your cursor is. Tabbit reads them through the macOS Accessibility API.</li>
+        <li>
+          The text field you are in, and where your cursor is. Tabbit reads them through the macOS Accessibility API. With Gemma 4 E2B Base and Gemma 4
+          E2B, the text below your cursor in the same field, such as the mail you are answering, goes to the model too: up to about 1,000 characters.
+        </li>
         <li>Your keystrokes, so it knows when you type and when you press Tab. That is what Input Monitoring is for.</li>
         <li>The name of the app and the title of its window.</li>
         <li>
