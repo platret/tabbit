@@ -66,6 +66,19 @@ body {
   border-radius: 6px;
 }
 
+/* ---------- the visitor's pause (components/PauseMotion.tsx) ----------
+   Every CSS loop is listed here; a new one has to join. Only loops: a one-off entrance held at its first frame would stay
+   invisible. Blinking carets stand still and lit, the rest stops where it is. */
+html.is-paused :is(.hero__bg i, .hero__sheen, .rw__run),
+html.is-paused .hero__badge::after,
+html.is-paused .gd-shadow::before,
+html.is-paused .privacy__shot .pv-bar i {
+  animation-play-state: paused;
+}
+html.is-paused :is(.hero__caret, .apps__caret, .gd-caret) {
+  animation: none;
+}
+
 /* ---------- layout helpers ---------- */
 .wrap {
   width: 100%;

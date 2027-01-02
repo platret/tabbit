@@ -20,7 +20,7 @@ final class RewriteSession {
     /// The Translate row's languages in chip order (number keys 1…). Fixed for the session, so the number keys never
     /// point at another language while the panel is open.
     let offeredLanguages: [WritingLanguage]
-    /// Settings › Swiss spelling: a translation into German is written with ss, never ß.
+    /// Settings › Swiss spelling: translations into German and rewrites get ss (`RewriteInstruction.respelled`).
     let swissSpelling: Bool
     /// Settings › British spelling: a translation into English is spelled the British way.
     let britishSpelling: Bool
@@ -272,7 +272,7 @@ final class RewriteSession {
         let translation = instruction.translation
         // Safe on partial output too: the whole text is drawn again each time.
         let respell: (String) -> String = { [swissSpelling, britishSpelling] in
-            instruction.respelled($0, swiss: swissSpelling, british: britishSpelling)
+            instruction.respelled($0, original: original, swiss: swissSpelling, british: britishSpelling)
         }
         generation = Task { [weak self, loadBackend] in
             var raw = ""

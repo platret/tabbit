@@ -40,7 +40,8 @@ final class FieldBackgroundSampler {
 
     /// Starts sampling the field's background unless an answer is cached or on its way.
     /// `onSampled` runs on the main actor with the field's key once a new answer is cached.
-    func sampleIfNeeded(for field: FieldSnapshot, systemIsDark: Bool, onSampled: @escaping (FieldKey) -> Void) {
+    func sampleIfNeeded(for field: FieldSnapshot, systemIsDark: Bool,
+                        onSampled: @escaping @MainActor @Sendable (FieldKey) -> Void) {
         guard #available(macOS 15.2, *),
               let key = FieldKey(field),
               !inFlight.contains(key),

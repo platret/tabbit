@@ -254,7 +254,7 @@
   padding: 1px 7px;
   border-radius: var(--r-pill);
   background: color-mix(in oklab, var(--orange) 20%, transparent);
-  color: var(--orange-hi);
+  color: color-mix(in oklab, var(--orange-hi) 65%, var(--ink-on-night)); /* lighter than --orange-hi, for 4.5:1 on the selected row */
   font-style: normal;
   font-size: 12px;
   font-weight: 600;

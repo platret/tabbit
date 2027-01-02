@@ -11,6 +11,7 @@ const PAGE_NOTES: Partial<Record<PageId, [string, string]>> = {
   home: ["Home", "what Tabbit does, at a glance, and a FAQ"],
   start: ["Getting started", "setting up Tabbit step by step: the disk image, the two permissions, getting the model, the first Tab, and what to check when no suggestions show"],
   privacy: ["Privacy", "what Tabbit reads, keeps and sends"],
+  apps: ["Apps", "how suggestions behave in Mac apps, apps built on web technology, browsers and terminals, and what to do when none show"],
   models: ["Models", "every model, its download size, and setting up Ollama or LM Studio"],
   shortcuts: ["Keys and shortcuts", "keys, rewriting and translating, About me, text shortcuts, Shortcuts and Siri actions"],
   changelog: ["What's new", "release notes"],

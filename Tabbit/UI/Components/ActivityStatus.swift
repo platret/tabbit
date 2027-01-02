@@ -1,8 +1,9 @@
 import Foundation
 
-/// The one-line state shown in the sidebar header and the menu bar menu: "On · 12 words today", "Paused until 3:15 PM", "Off".
+/// The one-line state shown in the sidebar header and the menu bar menu: "On · 12 words today", "Paused until 3:15 PM", "Off",
+/// or what is still missing ("Accessibility is off").
 struct ActivityStatus: Equatable {
-    enum State: Equatable { case on, paused, off }
+    enum State: Equatable { case on, paused, off, notReady }
 
     var state: State
     /// Short line for the sidebar ("On · 12 words today").
@@ -14,6 +15,7 @@ struct ActivityStatus: Equatable {
         suggestionsEnabled: Bool,
         pausedUntil: Date?,
         wordsToday: Int,
+        gap: SetupGap? = nil,
         now: Date = Date(),
         formatTime: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
     ) -> ActivityStatus {
@@ -24,6 +26,10 @@ struct ActivityStatus: Equatable {
             return ActivityStatus(state: .paused,
                                   summary: "Paused until \(formatTime(until))",
                                   headline: "\(Brand.name) is paused")
+        }
+        if let gap {
+            return ActivityStatus(state: .notReady, summary: gap.title,
+                                  headline: gap.needsAction ? "\(Brand.name) isn’t ready yet" : "\(Brand.name) is getting ready")
         }
         return ActivityStatus(state: .on,
                               summary: "On · \(wordsTodayText(wordsToday))",

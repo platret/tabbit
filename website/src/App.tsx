@@ -9,6 +9,7 @@ import { useRevealOnScroll } from "./lib/motion";
 import { Home } from "./pages/Home";
 import { StartPage } from "./pages/StartPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
+import { AppsPage } from "./pages/AppsPage";
 import { ModelsPage } from "./pages/ModelsPage";
 import { ShortcutsPage } from "./pages/ShortcutsPage";
 import { ChangelogPage } from "./pages/ChangelogPage";
@@ -19,6 +20,7 @@ const BODIES: Record<PageId, ComponentType> = {
   home: Home,
   start: StartPage,
   privacy: PrivacyPage,
+  apps: AppsPage,
   models: ModelsPage,
   shortcuts: ShortcutsPage,
   changelog: ChangelogPage,

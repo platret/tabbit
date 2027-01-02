@@ -21,8 +21,10 @@ protocol KeyMonitoring: AnyObject {
 /// Reads the focused text field through the Accessibility API.
 @MainActor
 protocol FocusReading: AnyObject {
-    /// nil when no editable text element is focused.
+    /// nil when no editable text element is focused. On a site Tabbit is turned off for it comes back without text or caret.
     func snapshot() -> FieldSnapshot?
+    /// The same with the text, on a blocked site too: only for what the user asks for there, a rewrite of the selection.
+    func requestedSnapshot() -> FieldSnapshot?
     /// The same read right after a key, when the app may not have applied it yet: what it does not find then says nothing
     /// about later reads.
     func earlySnapshot() -> FieldSnapshot?
@@ -42,6 +44,7 @@ protocol FocusReading: AnyObject {
 
 extension FocusReading {
     func earlySnapshot() -> FieldSnapshot? { snapshot() }
+    func requestedSnapshot() -> FieldSnapshot? { snapshot() }
     var isCaretComing: Bool { false }
     func forgetCaretEstimate() {}
     func fieldLabel(of element: AXUIElement) -> String? { nil }

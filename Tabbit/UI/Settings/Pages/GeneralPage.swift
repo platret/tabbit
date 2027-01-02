@@ -6,9 +6,11 @@ struct GeneralPage: View {
 
     var body: some View {
         SettingsPageScroll {
+            let gaps = SetupGap.current()
+            SetupGapCard(gaps: gaps)
             ModelUpgradeCard()
             SettingsCard {
-                SuggestionsActiveRow(isOn: $preferences.suggestionsEnabled)
+                SuggestionsActiveRow(isOn: $preferences.suggestionsEnabled, isReady: gaps.isEmpty)
                 CardDivider()
                 LaunchAtLoginRow()
                 CardDivider()
@@ -105,7 +107,7 @@ struct LanguagesSection: View {
             SettingsCard {
                 SettingsToggleRow(
                     title: "Swiss spelling (ss instead of ß)",
-                    subtitle: "German suggestions, typo fixes and translations use ss, never ß.",
+                    subtitle: "German suggestions, typo fixes, rewrites and translations use ss. Rewriting a text that has ß keeps it.",
                     isOn: $preferences.swissSpelling)
                 CardDivider()
                 SettingsToggleRow(
@@ -119,13 +121,15 @@ struct LanguagesSection: View {
 
 private struct SuggestionsActiveRow: View {
     @Binding var isOn: Bool
+    /// False while something is still missing: the switch is on, but nothing is active yet.
+    var isReady: Bool
 
     var body: some View {
-        SettingsRow(title: isOn ? "Suggestions active" : "Suggestions off",
+        SettingsRow(title: !isOn ? "Suggestions off" : isReady ? "Suggestions active" : "Suggestions switched on",
                     subtitle: "Grey suggestions appear as you type, in any app. Tab takes one word.",
-                    leading: { MascotBadge(size: 38, showsCheck: isOn).animation(.snappy, value: isOn) },
+                    leading: { MascotBadge(size: 38, showsCheck: isOn && isReady).animation(.snappy, value: isOn && isReady) },
                     trailing: {
-                        Toggle("Suggestions active", isOn: $isOn)
+                        Toggle("Suggestions", isOn: $isOn)
                             .labelsHidden()
                             .toggleStyle(.switch)
                     })

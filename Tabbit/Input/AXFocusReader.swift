@@ -14,15 +14,15 @@ final class AXFocusReader: FocusReading {
     /// The same in web editors, where range reads leave out the breaks between paragraphs (`WebTextPosition`). Chromium
     /// takes about 4 ms for 25,000 characters.
     static let wholeWebValueReadLimit = 20_000
-    /// Most parents walked from the focused element up to its web area. Time runs out first in a slow app.
+    /// Most parents walked in one read from the focused element up to its web area. Time runs out first in a slow app.
     static let maxWebAreaDepth = 200
     /// Most elements visited when searching a browser window for its web area.
     static let maxWebAreaSearch = 400
     /// Font sizes outside this range are treated as unknown.
     nonisolated static let fontSizeRange: ClosedRange<CGFloat> = 4...300
-    static let fontSizePerLineHeight: CGFloat = 0.8
+    nonisolated static let fontSizePerLineHeight: CGFloat = 0.8
     /// Assumed font size for measuring when the field reports none.
-    static let defaultFontSize: CGFloat = 13
+    nonisolated static let defaultFontSize: CGFloat = 13
     /// Most elements tried, from the focused one up, for a text-marker caret in web content.
     static let maxTextMarkerDepth = 6
     /// Most time spent on the slow caret fallbacks in one read; the main thread also runs the event tap.
@@ -48,6 +48,7 @@ final class AXFocusReader: FocusReading {
     private let systemWide = AXElement.systemWide()
     private let apps: RunningAppRegistry
     private let isSecureInputEnabled: () -> Bool
+    private let isBlockedHost: @MainActor (String) -> Bool
     /// The last focused element and the web area that contains it, so typing in one page
     /// does not walk the tree on every keystroke.
     private var webAreaCache: (element: AXUIElement, webArea: AXElement)?
@@ -71,10 +72,12 @@ final class AXFocusReader: FocusReading {
     init(
         apps: RunningAppRegistry? = nil,
         messagingTimeout: Float = 0.05,
-        isSecureInputEnabled: @escaping () -> Bool = { IsSecureEventInputEnabled() }
+        isSecureInputEnabled: @escaping () -> Bool = { IsSecureEventInputEnabled() },
+        isBlockedHost: @escaping @MainActor (String) -> Bool = { _ in false }
     ) {
         self.apps = apps ?? .shared
         self.isSecureInputEnabled = isSecureInputEnabled
+        self.isBlockedHost = isBlockedHost
         // A timeout set on the system-wide element applies to every element: a hung app
         // must not freeze typing for the default six seconds.
         AXUIElementSetMessagingTimeout(systemWide.raw, messagingTimeout)
@@ -88,6 +91,14 @@ final class AXFocusReader: FocusReading {
     }
 
     func snapshot() -> FieldSnapshot? {
+        readFocusedField { [isBlockedHost] host in !(host.map(isBlockedHost) ?? false) }
+    }
+
+    func requestedSnapshot() -> FieldSnapshot? {
+        readFocusedField { _ in true }
+    }
+
+    private func readFocusedField(readsText: (_ host: String?) -> Bool) -> FieldSnapshot? {
         guard let frontmost = NSWorkspace.shared.frontmostApplication else { return nil }
         webAppPID = frontmost.processIdentifier
         apps.enableWebAccessibilityIfNeeded(pid: frontmost.processIdentifier)
@@ -98,7 +109,7 @@ final class AXFocusReader: FocusReading {
         }
         guard let pid = element.pid, let app = apps.info(for: pid) else { return nil }
         var noProbe: FocusProbe?
-        return readField(element, pid: pid, app: app, probe: &noProbe, readsText: { _ in true })
+        return readField(element, pid: pid, app: app, probe: &noProbe, readsText: readsText)
     }
 
     /// An editor that has not laid out the typed text yet may give no caret: that must not pause the caret lookups.

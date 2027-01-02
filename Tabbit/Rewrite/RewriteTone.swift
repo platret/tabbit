@@ -107,14 +107,17 @@ struct RewriteInstruction: Equatable {
         }
     }
 
-    /// German output written with ss: only a translation into German, and only with the setting on.
+    /// The model is asked for ss: only for a translation into German, and only with the setting on.
     func usesSwissSpelling(_ swissSpelling: Bool) -> Bool {
         swissSpelling && translation == .german
     }
 
-    /// A translation in the spelling the user picked in Settings. A rewrite keeps the spelling of its text.
-    func respelled(_ text: String, swiss: Bool, british: Bool) -> String {
-        if usesSwissSpelling(swiss) { return SwissSpelling.applied(to: text) }
+    /// The model's answer in the spelling the user picked in Settings. A rewrite keeps the spelling of its `original`:
+    /// with Swiss spelling on, an ß only stays when the text had one before (a mail that goes to Germany).
+    func respelled(_ text: String, original: String, swiss: Bool, british: Bool) -> String {
+        if usesSwissSpelling(swiss) || (swiss && translation == nil && SwissSpelling.applied(to: original) == original) {
+            return SwissSpelling.applied(to: text)
+        }
         return british && translation == .english ? BritishSpelling.applied(to: text) : text
     }
 

@@ -184,3 +184,48 @@ test('every page has its own share picture, 1200 by 630, at a full address', asy
   }
   expect(pictures.size).toBe(PATHS.length)
 })
+
+for (const width of [1280, 375]) {
+  test(`nothing invisible lies over the links around the download button at ${width} px`, async ({ page, baseURL }) => {
+    await watch(page, baseURL!)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const links = page.locator('#download a:visible')
+    expect(await links.count()).toBeGreaterThan(3)
+    // a trial click does everything but press: it fails when another element would get the click
+    for (const link of await links.all()) await link.click({ trial: true, timeout: 3000 })
+  })
+}
+
+test('the pause button stops everything that plays by itself, and starts it again', async ({ page, baseURL }) => {
+  test.slow() // it waits at four demos to see that nothing moves
+  await watch(page, baseURL!)
+  await page.goto('/')
+  const loops = () =>
+    page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect!.getComputedTiming().iterations === Infinity).length)
+  const typed = page.locator('.hero .gd-field').first()
+  const pause = page.getByRole('button', { name: 'Pause animations' })
+  await pause.scrollIntoViewIfNeeded()
+  const before = await typed.innerHTML()
+  await expect.poll(() => typed.innerHTML()).not.toBe(before)
+  expect(await loops()).toBeGreaterThan(0)
+
+  await pause.click()
+  const play = page.getByRole('button', { name: 'Play animations' })
+  await expect(play).toBeFocused()
+  const moving = ['.hero .gd-field', '#features', '#rewrite', '#privacy']
+  for (const part of moving) {
+    const here = page.locator(part).first()
+    await here.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(900) // entrances end
+    const still = await here.innerText()
+    await page.waitForTimeout(2800) // longer than any step of the demos
+    expect(await here.innerText(), part).toBe(still)
+    expect(await loops(), part).toBe(0)
+  }
+
+  await play.click()
+  const held = await typed.innerHTML()
+  await expect.poll(() => typed.innerHTML()).not.toBe(held)
+})

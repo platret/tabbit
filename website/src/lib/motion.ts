@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** True when the visitor asked for less motion. SSR-safe: false on the server and on the first client render. */
 export function useReducedMotion(): boolean {
@@ -11,6 +11,30 @@ export function useReducedMotion(): boolean {
     return () => mq.removeEventListener("change", on);
   }, []);
   return reduced;
+}
+
+/* The visitor's pause button (components/PauseMotion.tsx) stops everything that plays by itself. React loops read it here;
+   CSS loops stop through html.is-paused (styles/base.css). It lasts until the page is left. */
+let paused = false;
+const listeners = new Set<() => void>();
+const listen = (on: () => void) => {
+  listeners.add(on);
+  return () => void listeners.delete(on);
+};
+
+export function setMotionPaused(next: boolean) {
+  paused = next;
+  document.documentElement.classList.toggle("is-paused", next);
+  listeners.forEach((on) => on());
+}
+
+/** True while the visitor has paused the page. SSR-safe: false on the server. */
+export function useMotionPaused(): boolean {
+  return useSyncExternalStore(
+    listen,
+    () => paused,
+    () => false,
+  );
 }
 
 /**
