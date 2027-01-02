@@ -250,12 +250,17 @@ limits, as nothing says what kind they are.
 
 It can't follow an instruction. `RewriteModel` decides what rewrites (the ⌥` panel and the Shortcuts actions):
 
-- The suggestion model, when it is not a base model. There is never a second copy.
+- The model picked under Settings › Models › Used for › Rewrite (`Preferences.rewriteModel`, nil by default), loaded next to
+  the suggestion model. When both are the same there is only one copy. Deleting it in Settings goes back to nil; when the
+  file is gone some other way, the panel says so and does not switch to another model by itself.
+- Without a pick, the suggestion model when it is not a base model.
 - Otherwise a second `InferenceService`: a downloaded chat model of the catalog (`gemma-4-e2b` first), else Apple
   Intelligence. It loads when the panel opens and is freed after 3 idle minutes.
 - With less than 12 GB of memory the suggestion model sleeps while the second one loads and wakes with the next key; the
   second one is freed after 1 minute.
 - With neither, the panel does not open and says which model to download.
+- `RewriteModel.memoryWarning` shows in Settings when the picked model (with the suggestion model, unless that sleeps
+  meanwhile) needs more than 60 % of the Mac's memory. An Ollama model that only Rewrite uses is kept for 3 minutes.
 
 `Preferences.selectedModelID` starts with the base model for new users. Whoever finished the tour before and never picked a
 model keeps `gemma-4-e2b`.

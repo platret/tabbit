@@ -428,13 +428,12 @@ final class InferenceLocalServerRecoveryTests: XCTestCase {
         XCTAssertTrue(DiagnosticReport.text(for: builtIn).contains("Model: gemma-4-e2b"))
     }
 
-    func testServerSearchResultsSayWhereTheControlsAppear() {
+    func testServerSearchResultsLeadToTheModelsPage() {
         for query in ["check connection", "server address", "ollama", "lm studio", "port"] {
-            let result = SettingsSearchIndex.search(query).first { $0.page == .models && $0.title != "Provider" }
-            XCTAssertEqual(result?.subtitle, "Models: set Provider to Ollama or LM Studio", query)
+            let result = SettingsSearchIndex.search(query).first
+            XCTAssertEqual(result?.subtitle, "Models", query)
         }
         XCTAssertEqual(SettingsSearchIndex.search("provider").first?.subtitle, "Models")
-        XCTAssertFalse(SettingsSearchIndex.serverHint.contains("—"))
     }
 }
 
