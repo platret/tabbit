@@ -91,7 +91,7 @@ struct BrainContent: View {
         let state = override ?? store.state(for: model.id)
         let selected = override == .installed
             || (override == nil && preferences.provider == .llama && store.selectedID == model.id)
-        return option(selected: selected || isDownloading(state)) {
+        return option(selected: selected || (isDownloading(state) && !isReady)) {
             VendorBadge(vendor: model.vendor, size: 34, monochrome: true)
         } title: {
             HStack(spacing: 8) {

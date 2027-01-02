@@ -146,6 +146,9 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.mood(downloading: false, modelReady: false, permissionsGranted: false), .curious(.left))
         model.go(to: .model)
         XCTAssertEqual(model.mood(downloading: true, modelReady: false, permissionsGranted: true), .munching)
+        XCTAssertNotEqual(model.line(permissionsGranted: true, downloading: true, modelReady: true),
+                          model.line(permissionsGranted: true, downloading: true, modelReady: false),
+                          "a second brain on its way doesn't sound as if there were none yet")
         XCTAssertEqual(model.mood(downloading: false, modelReady: true, permissionsGranted: true), .happy())
         model.go(to: .permissions)
         XCTAssertEqual(model.mood(downloading: false, modelReady: false, permissionsGranted: true), .happy())

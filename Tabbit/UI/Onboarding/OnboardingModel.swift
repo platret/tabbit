@@ -741,6 +741,9 @@ final class OnboardingModel {
             return BubbleLine(title: nil,
                               text: "First, two switches in System Settings, so I can see where you type. What you write stays on your\u{00A0}Mac.")
         case .model:
+            if downloading && modelReady {
+                return BubbleLine(text: "Munching on a new brain… The old one keeps working until it’s done.")
+            }
             if downloading {
                 return BubbleLine(text: "Munching on my brain… Keep going, it finishes in the background.")
             }
