@@ -35,9 +35,13 @@ The tools in step 3 appear after Xcode resolves packages (the release script doe
    line only work once the release and the cask are out (before the first release there is no "latest" release
    at all, so GitHub answers 404).
 4. `make release`. It checks the tag is new, builds, signs, notarises, makes the DMG, signs the update, and
-   writes `build/release/Tabbit.dmg` and `build/release/appcast.xml`. At the end it prints the size, sha256 and
-   the next commands, in this order:
-5. Push only the tag, then publish the release with both files (not as a draft or prerelease, or
+   writes `build/release/Tabbit.dmg` and `build/release/appcast.xml`. At the end it prints the size and sha256.
+5. `make publish`. It checks what was built, asks once, then does the steps below in order. If one fails, fix the
+   cause and run it again: it skips what is already out.
+
+### The same by hand
+
+1. Push only the tag, then publish the release with both files (not as a draft or prerelease, or
    `releases/latest` will not find it):
 
    ```sh
@@ -50,7 +54,7 @@ The tools in step 3 appear after Xcode resolves packages (the release script doe
    `scripts/release/github-release-footer.html` (a short paragraph on what Tabbit is, with the download and Homebrew
    lines). The update window inside the app shows the notes alone.
 
-6. Update the cask in your clone of [platret/homebrew-tap](https://github.com/platret/homebrew-tap) with the
+2. Update the cask in your clone of [platret/homebrew-tap](https://github.com/platret/homebrew-tap) with the
    script, which checks the values, then commit and push the tap:
 
    ```sh
@@ -60,7 +64,7 @@ The tools in step 3 appear after Xcode resolves packages (the release script doe
    The tap's cask must never go out with the placeholder sha256 (all zeros); `brew install` would fail for
    everyone. To set up the tap the first time, copy `packaging/homebrew-tap` into the new repo and run the
    script on its `Casks/tabbit.rb` before the first push.
-7. Push `main`. The website goes live now, with the release and cask already in place. The website reads the
+3. Push `main`. The website goes live now, with the release and cask already in place. The website reads the
    version from `packaging/homebrew-tap/Casks/tabbit.rb` (the in-repo copy of the cask, bumped the same way), so
    commit that cask bump before pushing `main`.
 

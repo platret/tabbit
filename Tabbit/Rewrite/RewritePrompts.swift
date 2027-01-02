@@ -37,11 +37,23 @@ enum RewritePrompts {
         return lines.joined(separator: "\n")
     }
 
-    /// A translation names its language here too: llama.cpp drops the start of a prompt that does not fit (the system
-    /// prompt first), and a small model follows the target better when the request says it.
+    /// Names the language here too, because a small model follows it better when the request says it. Without it, Gemma
+    /// answered German and Japanese texts in English, whatever the system prompt says about the original's language.
     static func user(text: String, instruction: RewriteInstruction? = nil) -> String {
-        guard let target = instruction?.translation else { return "Rewrite this text:\n<text>\n\(text)\n</text>" }
-        return "Translate this text into \(target.name):\n<text>\n\(text)\n</text>"
+        let isOwn = instruction?.custom != nil || instruction?.preset?.ownPrompt != nil
+        let request: String
+        if let target = instruction?.translation {
+            request = "Translate this text into \(target.name)"
+        } else if instruction?.tone == .fixGrammar, !isOwn {
+            // It stays in the language by itself, and "in German" turned Swiss German into standard German.
+            request = "Rewrite this text"
+        } else if let language = LanguageDetection.name(of: text), language != "English" {
+            // The user's own words may ask for another language, so there it only says what the text is.
+            request = isOwn ? "Rewrite this \(language) text" : "Rewrite this text in \(language)"
+        } else {
+            request = "Rewrite this text"
+        }
+        return "\(request):\n<text>\n\(text)\n</text>"
     }
 
     private static func translationSystem(for instruction: RewriteInstruction, into target: WritingLanguage,
@@ -70,9 +82,9 @@ enum RewritePrompts {
 
     /// A token budget that fits the requested change without letting the model ramble on.
     static func maxTokens(forOriginal text: String, instruction: RewriteInstruction) -> Int {
-        // Roughly 3.5 characters per token for Latin scripts; CJK text uses more tokens per character,
-        // so we round generously and rely on the cap.
-        let originalTokens = Int((Double(text.count) / 3.5).rounded(.up))
+        // Roughly 3.5 characters per token for Latin scripts. Bytes rather than characters, because one Chinese or
+        // Japanese character (three bytes) is often a token of its own, and an answer stopped at the budget is an error.
+        let originalTokens = Int((Double(text.utf8.count) / 3.5).rounded(.up))
         var factor: Double
         switch instruction.tone {
         case _ where instruction.translation != nil:
@@ -85,7 +97,9 @@ enum RewritePrompts {
         // A prompt the user wrote can ask for anything, like a typed instruction.
         if instruction.preset?.ownPrompt != nil { factor = max(factor, 2.0) }
         let budget = Int(Double(originalTokens) * factor) + 64
-        return min(max(budget, 96), 2_048)
+        // "Write an email about this" turns three words into a page.
+        let least = instruction.custom != nil || instruction.preset?.ownPrompt != nil ? 512 : 96
+        return min(max(budget, least), 2_048)
     }
 
     static func task(for instruction: RewriteInstruction) -> String {

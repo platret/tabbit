@@ -171,10 +171,57 @@ final class InferenceServiceTests: XCTestCase {
         XCTAssertNil(service.sleepNote)
     }
 
-    func testDefaultFactoryRejectsMLX() async {
-        preferences.provider = .mlx
-        let service = InferenceService(preferences: preferences, models: models, idleUnloadInterval: nil)
+    // MARK: Low memory
+
+    private func makeService(now: @escaping () -> ContinuousClock.Instant) -> InferenceService {
+        InferenceService(preferences: preferences, models: models, now: now) { [unowned self] selection in
+            let backend = FakeBackend(kind: selection.provider)
+            created.append((selection, backend))
+            return backend
+        }
+    }
+
+    func testTheModelIsFreedSoonerWhenTheMacRunsLowOnMemory() async throws {
+        try installSelectedModel()
+        var time = ContinuousClock.now
+        let service = makeService(now: { time })
         await service.reload()
-        XCTAssertEqual(service.status, .failed("MLX models are not supported yet. Pick a GGUF model instead."))
+
+        time += .seconds(4 * 60)
+        service.memoryPressure = .warning
+        XCTAssertEqual(service.status, .ready, "used a moment ago")
+        service.memoryPressure = .critical
+        XCTAssertEqual(service.status, .idle)
+        XCTAssertTrue(created[0].1.unloaded)
+        XCTAssertNotNil(service.sleepNote)
+
+        XCTAssertNil(service.backend, "typing loads it again")
+        await waitUntil { service.status == .ready }
+        XCTAssertEqual(service.status, .ready)
+
+        time += .seconds(30)
+        service.memoryPressure = .warning
+        service.memoryPressure = .critical
+        XCTAssertEqual(service.status, .ready, "the user is typing")
+        time += .seconds(6 * 60)
+        service.memoryPressure = .normal
+        XCTAssertEqual(service.status, .ready, "enough memory again")
+        service.memoryPressure = .warning
+        XCTAssertEqual(service.status, .idle)
+    }
+
+    /// Those models live in another process, so letting go of them frees nothing.
+    func testLowMemoryLeavesModelsOfOtherProcessesAlone() async {
+        preferences.provider = .apple
+        var time = ContinuousClock.now
+        let service = makeService(now: { time })
+        await service.reload()
+        time += .seconds(10 * 60)
+        service.memoryPressure = .critical
+        XCTAssertEqual(service.status, .ready)
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<200 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
     }
 }

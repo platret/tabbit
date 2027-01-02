@@ -188,7 +188,7 @@ struct KeyCombo: Codable, Hashable {
 // MARK: - Inference
 
 enum ProviderKind: String, Codable, CaseIterable, Identifiable {
-    case llama, mlx, apple
+    case llama, apple
     /// A model the user already runs in Ollama, reached over HTTP on this Mac only (`LocalServerBackend`).
     case ollama
     /// A model loaded in LM Studio's local server, reached over HTTP on this Mac only.
@@ -197,7 +197,6 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .llama: return "Local (Llama / GGUF)"
-        case .mlx: return "Local (MLX)"
         case .apple: return "Apple Intelligence"
         case .ollama: return "Ollama"
         case .lmStudio: return "LM Studio"

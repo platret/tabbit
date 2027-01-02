@@ -131,6 +131,8 @@ ok "Notary credentials work"
 step "Preparing the project"
 rm -rf "$OUT"
 mkdir -p "$OUT"
+# publish.sh tags exactly this commit. A build with uncommitted changes gets no commit, so it can't be published that way.
+[ -n "$(git -C "$ROOT" status --porcelain)" ] || git -C "$ROOT" rev-parse HEAD >"$OUT/commit"
 (cd "$ROOT" && xcodegen generate --quiet)
 xcodebuild -resolvePackageDependencies -project "$ROOT/Tabbit.xcodeproj" -scheme Tabbit \
   -derivedDataPath "$DERIVED" -quiet
@@ -281,14 +283,8 @@ echo "    Feed     $APPCAST"
 # The update window inside the app keeps the notes alone (appcast above).
 { [ -f "$NOTES" ] && cat "$NOTES"; cat "$ROOT/scripts/release/github-release-footer.html"; } > "$OUT/github-notes.html"
 echo
-echo "Next, in this order (the website links to the latest release, so it goes live last):"
-echo "  1. Commit, then push only the tag (pushing main would deploy the website now):"
-echo "       git tag $TAG && git push origin $TAG"
-echo "  2. Publish the release with both files (not as a draft or prerelease):"
-echo "       gh release create $TAG \"$DMG\" \"$APPCAST\" --verify-tag --title \"Tabbit $VERSION\" \\"
-echo "         --notes-file build/release/github-notes.html"
-echo "  3. Point the cask in your platret/homebrew-tap clone at this release, then commit and push the tap:"
-echo "       scripts/release/update-cask.sh $VERSION $SHA <homebrew-tap-clone>/Casks/tabbit.rb"
-echo "  4. Push main: git push origin main"
+echo "Next: make publish"
+echo "  It tags this commit, publishes the release, updates the Homebrew cask and pushes main, in that order."
+echo "  docs/RELEASING.md has the same steps by hand."
 echo "  Installed copies find the update the next time they start."
 echo "  For the next release, raise MARKETING_VERSION and CURRENT_PROJECT_VERSION in project.yml."

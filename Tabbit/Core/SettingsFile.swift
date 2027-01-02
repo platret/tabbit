@@ -49,9 +49,9 @@ struct SettingsFile {
     }
 
     /// The file for the settings as they are now.
-    static func data(from preferences: Preferences, hotkeys: Hotkeys = .live) throws -> Data {
+    static func data(from preferences: Preferences, hotkeys: Hotkeys? = nil) throws -> Data {
         var settings: [String: Any] = [:]
-        for field in fields(hotkeys) { settings[field.key] = try field.read(preferences) }
+        for field in fields(hotkeys ?? .live) { settings[field.key] = try field.read(preferences) }
         let root: [String: Any] = ["app": appMark, "format": format, "settings": settings]
         return try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
     }
@@ -66,8 +66,8 @@ struct SettingsFile {
 
     /// Takes the file's settings over. A setting the file does not have (from an older Tabbit), or that makes no sense,
     /// stays as it is.
-    func apply(to preferences: Preferences, mode: Mode = .replace, hotkeys: Hotkeys = .live) {
-        for field in Self.fields(hotkeys) {
+    func apply(to preferences: Preferences, mode: Mode = .replace, hotkeys: Hotkeys? = nil) {
+        for field in Self.fields(hotkeys ?? .live) {
             guard let value = settings[field.key],
                   let data = try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed) else { continue }
             switch mode {

@@ -18,7 +18,7 @@ enum LocalServerAddress {
         switch provider {
         case .ollama: return "http://localhost:11434"
         case .lmStudio: return "http://localhost:1234"
-        case .llama, .mlx, .apple: return ""
+        case .llama, .apple: return ""
         }
     }
 

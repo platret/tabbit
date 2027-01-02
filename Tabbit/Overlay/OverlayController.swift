@@ -15,6 +15,7 @@ final class OverlayController: SuggestionPresenting {
     /// True while the user can see a suggestion. The accept keys act on this, so it also asks whether the panel is on
     /// the current desktop: a panel left on another one counts as shown for AppKit, but Tab must not insert its text.
     var isVisible: Bool { isShown && isOnCurrentDesktop(contentPanel) }
+    var areChoicesVisible: Bool { choicesPanel.isVisible && isOnCurrentDesktop(choicesPanel) }
 
     /// Replaced only when macOS leaves one on another desktop (see `present(_:_:frame:)`).
     private(set) var badgePanel = OverlayPanel(rootView: OverlayMascotBadge(size: 0, isLive: false))
@@ -37,6 +38,7 @@ final class OverlayController: SuggestionPresenting {
     private static let mostClippedWords = 4
 
     private let sampler = FieldBackgroundSampler()
+    private let announcer: SuggestionAnnouncer
     private let suggestionStyle: @MainActor () -> SuggestionStyle
     private let animatesAppearance: Bool
     private let isOnCurrentDesktop: @MainActor (NSWindow) -> Bool
@@ -49,14 +51,17 @@ final class OverlayController: SuggestionPresenting {
     ///   - animatesAppearance: Fade the pill in when it appears (never on keystroke updates, never with
     ///     Reduce Motion).
     ///   - isOnCurrentDesktop: Whether a panel is on the desktop (Space) the user is looking at.
+    ///   - announcer: Reads suggestions out while VoiceOver is on.
     init(
         suggestionStyle: (@MainActor () -> SuggestionStyle)? = nil,
         animatesAppearance: Bool = true,
-        isOnCurrentDesktop: @escaping @MainActor (NSWindow) -> Bool = { $0.isOnActiveSpace }
+        isOnCurrentDesktop: @escaping @MainActor (NSWindow) -> Bool = { $0.isOnActiveSpace },
+        announcer: SuggestionAnnouncer? = nil
     ) {
         self.suggestionStyle = suggestionStyle ?? { Preferences.shared.suggestionStyle }
         self.animatesAppearance = animatesAppearance
         self.isOnCurrentDesktop = isOnCurrentDesktop
+        self.announcer = announcer ?? SuggestionAnnouncer()
     }
 
     func show(_ suggestion: Suggestion, for field: FieldSnapshot) {
@@ -108,6 +113,7 @@ final class OverlayController: SuggestionPresenting {
 
     func hide() {
         showChoices([])
+        announcer.cancel()
         presentation = nil
         placement = nil
         guard isShown else { return }
@@ -202,6 +208,7 @@ final class OverlayController: SuggestionPresenting {
             badgePanel.orderOut(nil)
         }
         isShown = true
+        announcer.suggestionShown(Self.spokenText(for: next), from: contentPanel)
     }
 
     /// Presents `panel`, or a new one in its place when it did not come up on the current desktop. Returns the panel used.
@@ -321,6 +328,15 @@ final class OverlayController: SuggestionPresenting {
         case .shortcut(let e):
             let t = ShortcutPreview.text(e.text)
             return t.isEmpty ? nil : .ghost(t)
+        }
+    }
+
+    /// What VoiceOver says for a suggestion: a fix names what it changes, everything else is read as it shows.
+    private static func spokenText(for presentation: Presentation) -> String {
+        switch presentation.kind {
+        case .completion: return displayText(presentation.text)
+        case .typo(let fix): return "Change \(fix.original) to \(fix.corrected)"
+        case .shortcut(let expansion): return ShortcutPreview.text(expansion.text)
         }
     }
 

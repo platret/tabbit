@@ -72,6 +72,11 @@ final class RewriteModel {
 
     func unload() { second.unload() }
 
+    var memoryPressure: InferenceService.MemoryPressure {
+        get { second.memoryPressure }
+        set { second.memoryPressure = newValue }
+    }
+
     private static func selection(in models: ModelStore, appleIsAvailable: Bool) -> InferenceService.Selection {
         if let chat = models.installedChatModel {
             return .init(provider: .llama, modelID: chat.id, modelName: chat.name, fileURL: models.fileURL(for: chat.id))

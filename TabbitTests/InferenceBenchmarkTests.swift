@@ -71,6 +71,8 @@ final class InferenceBenchmarkTests: XCTestCase {
     func testWordChoicesLatency() async throws {
         let backend = try await makeBackend()
         defer { backend.unload() }
+        // The whole search, also where a number is likely ("une table pour") and the app lists nothing.
+        backend.maxNumberChance = 2
         for prefix in Self.prefixes {
             _ = try await measure(backend.complete(request(prefix)))
             var words: [String] = []
@@ -251,8 +253,11 @@ final class InferenceBenchmarkTests: XCTestCase {
         var afterRewrite: [Sample] = []
         for index in 0..<20 {
             _ = try await ask(mail.request(typed: 700 + index))
-            for try await _ in backend.generate(system: "Rewrite the user's text in a more formal tone. Reply with the rewritten text only.",
-                                                user: chat.text(300), maxTokens: 40) {}
+            // 40 tokens are enough to leave a rewrite in the cache, and too few to finish it.
+            do {
+                for try await _ in backend.generate(system: "Rewrite the user's text in a more formal tone. Reply with the rewritten text only.",
+                                                    user: chat.text(300), maxTokens: 40) {}
+            } catch RewriteLimitError.cutOff {}
             afterRewrite.append(try await ask(mail.request(typed: 701 + index)))
         }
         try report("first key after a Rewrite", afterRewrite)
@@ -304,15 +309,21 @@ final class InferenceBenchmarkTests: XCTestCase {
         XCTAssertFalse(text.contains("<"), "Chat control tokens leaked into the output")
     }
 
-    func testPromptLongerThanTheContextKeepsTheMostRecentText() async throws {
+    func testATextLongerThanTheContextIsRefusedAndCompletionsGoOn() async throws {
         let backend = try await makeBackend()
         defer { backend.unload() }
-        let longText = String(repeating: "The weather report said it would rain all week. ", count: 600)
-        var text = ""
-        for try await piece in backend.generate(system: "Summarise in one sentence.", user: longText, maxTokens: 24) {
-            text += piece
+        func summarise(repeats: Int) async throws -> String {
+            let text = String(repeating: "The weather report said it would rain all week. ", count: repeats)
+            var answer = ""
+            for try await piece in backend.generate(system: "Summarise in one sentence.", user: text, maxTokens: 200) { answer += piece }
+            return answer
         }
-        XCTAssertFalse(text.isEmpty)
+        do {
+            _ = try await summarise(repeats: 600)
+            XCTFail("The model can't see the whole text, so it must not answer")
+        } catch RewriteLimitError.tooLong {}
+        let summary = try await summarise(repeats: 120)
+        XCTAssertFalse(summary.isEmpty)
 
         // The cache now holds an unrelated long prompt; a completion must still work.
         let timing = try await measure(backend.complete(request("Thanks for your email, I will")))

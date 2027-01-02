@@ -18,10 +18,13 @@
  *                         AboutMePage.swift (the name and the About me details); RewritePreset.swift (rewrite presets);
  *                         Preferences.swift (blockedApps, blockedSites, other settings); SettingsNavigation.swift
  *                         (pages); ModelsPage.swift
+ *   Settings file         Tabbit/Core/SettingsFile.swift (every field in it, and what stays on the Mac);
+ *                         SettingsFileSection.swift (Save…, Load…, Add or Replace)
  *   Online                README "Privacy" and "Install"; ModelCatalog.swift (Hugging Face); Info.plist (Sparkle feed);
  *                         Updater.swift (a check at launch and Sparkle's own every four hours while it runs)
  *   Ollama and LM Studio  README "Ollama and LM Studio"; LocalServerAddress.swift; LocalServerTransport.swift
- *   Reports               README "Privacy"; MenuBarMenu.swift ("Not working here?")
+ *   Reports               README "Privacy"; MenuBarMenu.swift ("Not working here?"); Tabbit/Checkup/CrashReport.swift (macOS's
+ *                         own crash log, read when the report opens: the day, versions, kind and place, 14 days back)
  */
 import { GITHUB_URL, LICENSE_URL, NEW_TAB } from "../lib/links";
 import { DocPage, DocTable } from "./DocPage";
@@ -47,7 +50,7 @@ export function PrivacyPage() {
         <li>The name of the app and the title of its window.</li>
         <li>
           In browsers, the address of the page you are on. Tabbit uses only the site&rsquo;s name, such as <code>example.com</code>: for your website
-          blocklist, for the writing style in web mail, and as a hint for the model.
+          blocklist, for the writing style, and as a hint for the model.
         </li>
         <li>
           In browsers and web apps, the text around the field, such as the post you are replying to. This is on by default. Turn it off in Settings →
@@ -100,13 +103,16 @@ export function PrivacyPage() {
             "Your rewrite presets: their names and prompts. A prompt goes to the model on your Mac when you pick the preset. Presets are never learned from, and the text you select is never saved.",
             "Settings → Rewrite",
           ],
-          ["The writing style you picked for an app. Only the app and the style are stored.", "Settings → Style"],
+          [
+            "The writing style you picked for an app or a website. Only the app, or the website address you typed, and the style are stored. Tabbit keeps no list of the sites you visit.",
+            "Settings → Style",
+          ],
           [
             "The instructions you wrote about yourself and how you write, for all apps or for one. They go to the model on your Mac with each suggestion, and are never learned from or put in a report.",
             "Settings → Style",
           ],
           ["Statistics: counts and app names, never your text", "Settings → Statistics"],
-          ["The apps and websites you switched Tabbit off for", "Settings → Blocklist"],
+          ["The apps and websites you switched Tabbit off for, and the apps you picked if it should suggest only there", "Settings → Blocklist"],
           ["The models you downloaded", "Settings → Models"],
           [
             "The process number and start time of open apps like VS Code that Tabbit already asked for access to their text. App names are not stored.",
@@ -116,6 +122,22 @@ export function PrivacyPage() {
         ]}
       />
       <p>The language you write in is worked out on your Mac and never saved.</p>
+
+      <h2>The settings file</h2>
+      <p>
+        To move to another Mac or keep a copy, you can save your settings to a file in Settings → General → Settings file. Tabbit writes this file only when
+        you choose Save, puts it where you say, and never sends it anywhere.
+      </p>
+      <ul>
+        <li>
+          <strong>In the file:</strong> your name and About me details, learned and added words and phrases, text shortcuts, rewrite presets, writing styles and
+          instructions, your lists of apps and websites, your keys, and your switches.
+        </li>
+        <li>
+          <strong>Not in the file:</strong> your statistics, the models and which one you picked, the Ollama or LM Studio address, and the macOS permissions.
+        </li>
+      </ul>
+      <p>The file is plain text, so anyone who opens it can read your details. Keep it to yourself, and delete it when you no longer need it.</p>
 
       <h2>When it goes online</h2>
       <p>For two things only, and neither request contains anything you typed:</p>
@@ -153,6 +175,11 @@ export function PrivacyPage() {
         the text cursor went (box sizes and error codes), how the last suggestion ended and how fast the last ones were, never
         your text. Tabbit sends nothing itself: you copy the report, or open it as a GitHub issue in your browser and edit it
         before you submit.
+      </p>
+      <p>
+        If Tabbit crashed in the last 14 days, the report also says on which day, in which version, what kind of crash it was and where in the code it
+        happened. Tabbit takes this from the crash log macOS keeps on your Mac, and looks there only when you open the report. It leaves out the
+        messages in that log, because they can quote text.
       </p>
 
       <h2>This website</h2>

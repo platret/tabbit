@@ -4,9 +4,7 @@
  * a click swaps in the <video> (public/video/tabbit-35s.mp4, H.264 + AAC, ~3.7 MB, faststart). It starts muted with
  * the native controls showing, so sound is always the visitor's choice. The film has no spoken words: every line
  * it says is on screen, so it needs no captions; those lines are also under "What the film says", as text.
- * The film is from before 0.3.1, when a suggestion could be longer: it starts with five grey words, and the default is
- * now four for what the model suggests (Preferences.swift); a phrase the app has learned can run to six
- * (CompletionEngine.swift). The still is the film's own frame at 16.7 s, after the first Tab, with four words left.
+ * The film starts with five grey words, which the default length allows (6, Preferences.swift). The still is the film's own frame at 16.7 s, after the first Tab, with four words left.
  * It has a name of its own, as /video/ is cached for a day: a new still under an old name would show up late.
  */
 import { useState } from "react";
@@ -57,7 +55,6 @@ export function Film() {
         </div>
         <p className="film__note" data-reveal style={{ "--d": 3 } as CSSProperties}>
           0:35 · Starts with the sound off.
-          <span>Made for the launch, with a suggestion of five words. Today the model suggests up to four, unless you allow more in Settings.</span>
         </p>
         {/* Every line the film puts on screen, as text (checked against marketing/launch-video/video.json, scenes 0-8,
             and frames of public/video/tabbit-35s.mp4). A native disclosure: in the server HTML, opens without JS. */}

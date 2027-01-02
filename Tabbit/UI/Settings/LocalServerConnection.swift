@@ -191,7 +191,7 @@ final class LocalServerConnection {
         switch provider {
         case .ollama: return URL(string: "https://ollama.com/download")
         case .lmStudio: return URL(string: "https://lmstudio.ai")
-        case .llama, .mlx, .apple: return nil
+        case .llama, .apple: return nil
         }
     }
 
@@ -199,7 +199,7 @@ final class LocalServerConnection {
         switch provider {
         case .ollama: return ["com.electron.ollama", "com.ollama.ollama"]
         case .lmStudio: return ["ai.elementlabs.lmstudio"]
-        case .llama, .mlx, .apple: return []
+        case .llama, .apple: return []
         }
     }
 

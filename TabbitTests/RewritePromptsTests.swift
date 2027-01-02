@@ -95,8 +95,37 @@ final class RewritePromptsTests: XCTestCase {
         XCTAssertGreaterThan(try budget(nil, "make it a haiku"), professional)
 
         XCTAssertEqual(RewritePrompts.maxTokens(forOriginal: "Hi", instruction: try XCTUnwrap(RewriteInstruction(tone: .longer, custom: nil))), 96)
+        XCTAssertEqual(RewritePrompts.maxTokens(forOriginal: "Hi", instruction: try XCTUnwrap(RewriteInstruction(tone: nil, custom: "an email"))), 512,
+                       "an instruction can turn two letters into a page")
         let huge = String(repeating: "a", count: RewritePrompts.maxSelectionLength)
         XCTAssertEqual(RewritePrompts.maxTokens(forOriginal: huge, instruction: try XCTUnwrap(RewriteInstruction(tone: .longer, custom: nil))), 2_048)
+    }
+
+    func testTheRequestNamesTheLanguageOfTheText() throws {
+        let german = "Hoi Peter, ich kann morgen leider nicht an die Sitzung kommen, weil mein Zug ausfällt."
+        let japanese = "明日の会議には電車の都合で参加できません。午後に変更してもらえますか。"
+        let english = "Hey Peter, I can't make it to the meeting tomorrow because my train got cancelled."
+        let professional = try XCTUnwrap(RewriteInstruction(tone: .professional, custom: nil))
+        XCTAssertEqual(RewritePrompts.user(text: german, instruction: professional), "Rewrite this text in German:\n<text>\n\(german)\n</text>")
+        XCTAssertTrue(RewritePrompts.user(text: japanese, instruction: professional).hasPrefix("Rewrite this text in Japanese:"))
+        XCTAssertTrue(RewritePrompts.user(text: english, instruction: professional).hasPrefix("Rewrite this text:"))
+        XCTAssertTrue(RewritePrompts.user(text: "Merci!", instruction: professional).hasPrefix("Rewrite this text:"), "too short to tell")
+        let fixGrammar = try XCTUnwrap(RewriteInstruction(tone: .fixGrammar, custom: nil))
+        XCTAssertTrue(RewritePrompts.user(text: german, instruction: fixGrammar).hasPrefix("Rewrite this text:"), "a dialect stays a dialect")
+
+        let typed = try XCTUnwrap(RewriteInstruction(tone: nil, custom: "translate to English"))
+        XCTAssertTrue(RewritePrompts.user(text: german, instruction: typed).hasPrefix("Rewrite this German text:"),
+                      "an instruction may ask for another language")
+        XCTAssertTrue(RewritePrompts.user(text: german, instruction: RewriteInstruction(translation: .french, custom: nil))
+            .hasPrefix("Translate this text into French:"))
+    }
+
+    func testAJapaneseTextHasRoomForATokenPerCharacter() throws {
+        let text = String(repeating: "明日の会議", count: 100) // 500 characters
+        for tone in [RewriteTone.professional, .friendly, .longer] {
+            let budget = RewritePrompts.maxTokens(forOriginal: text, instruction: try XCTUnwrap(RewriteInstruction(tone: tone, custom: nil)))
+            XCTAssertGreaterThanOrEqual(budget, text.count, "\(tone)")
+        }
     }
 
     // MARK: Translate

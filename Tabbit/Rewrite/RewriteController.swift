@@ -1,17 +1,19 @@
 import AppKit
-import Carbon.HIToolbox
 import KeyboardShortcuts
 import os
 
 /// Rewrites the selected text in another tone. Opens with the rewrite hotkey (⌥` by default)
-/// or the mascot button that appears above a mouse selection.
+/// or the mascot button that appears above a mouse selection. A preset's own shortcut skips the panel.
 @MainActor
 final class RewriteController {
     private let focus: FocusReading
     private let inserter: TextInserting
     private let model: RewriteModel
     private let preferences: Preferences
-    private let copier: RewriteSelectionCopier
+    private let reader: RewriteTargetReader
+    private let shortcuts: RewritePresetShortcuts
+    /// Rewrites for the preset shortcuts, without the panel.
+    let headless: HeadlessRewriter
     private let pasteboard: NSPasteboard
 
     private let panel = RewritePanelController()
@@ -35,7 +37,19 @@ final class RewriteController {
         self.model = model
         self.preferences = preferences
         self.pasteboard = pasteboard
-        self.copier = RewriteSelectionCopier(pasteboard: pasteboard)
+        let reader = RewriteTargetReader(focus: focus, copier: RewriteSelectionCopier(pasteboard: pasteboard),
+                                         problem: { model.problem })
+        self.reader = reader
+        shortcuts = RewritePresetShortcuts(preferences: preferences)
+        headless = HeadlessRewriter(
+            focus: focus,
+            reader: reader,
+            inserter: inserter,
+            progress: RewriteProgressIndicator(),
+            // The same path as the Shortcuts actions: suggestions leave the model alone while it runs.
+            rewrite: { try await IntentServices.shared.rewrite($0, instruction: $1) },
+            copy: { Self.write($0, to: pasteboard) }
+        )
     }
 
     /// Asked first when the rewrite key is pressed; returning true means someone else used it
@@ -51,12 +65,15 @@ final class RewriteController {
             if interceptTrigger?() == true { return }
             trigger()
         }
+        shortcuts.start { [weak self] in self?.runWithoutPanel($0) }
         affordance.onClick = { [weak self] in self?.trigger() }
         panel.onResignKey = { [weak self] in self?.closePanel() }
     }
 
     func stop() {
         KeyboardShortcuts.removeHandler(for: .rewriteSelection)
+        shortcuts.stop()
+        headless.cancel()
         closePanel()
         hideAffordance()
         hud.hide()
@@ -64,6 +81,23 @@ final class RewriteController {
 
     /// Opens the panel for the current selection, or closes it when it is already open.
     func trigger() {
+        openPanel()
+    }
+
+    /// A preset's own shortcut: rewrites at once. Translate needs a language, so it opens the panel with those.
+    private func runWithoutPanel(_ preset: RewritePreset) {
+        guard !panel.isVisible, !isPreparing else { return }
+        guard let instruction = RewriteInstruction(preset: preset, custom: nil) else {
+            openPanel(pickingLanguage: true)
+            return
+        }
+        hideAffordance()
+        hud.hide()
+        headless.run(instruction)
+    }
+
+    private func openPanel(pickingLanguage: Bool = false) {
+        headless.cancel()
         hideAffordance()
         if panel.isVisible {
             closePanel()
@@ -72,7 +106,7 @@ final class RewriteController {
         guard !isPreparing else { return }
         isPreparing = true
         Task {
-            await openPanelForSelection()
+            await openPanelForSelection(pickingLanguage: pickingLanguage)
             isPreparing = false
         }
     }
@@ -99,52 +133,28 @@ final class RewriteController {
 
     // MARK: - Opening
 
-    private func openPanelForSelection() async {
-        let field = focus.snapshot()
-        let hudAnchor = field.flatMap(caretAnchor(in:)) ?? RewriteSelectionGeometry.mouseRect
-
-        if field?.isSecure == true || (field == nil && IsSecureEventInputEnabled()) {
-            logger.debug("Rewrite refused: secure field")
-            hud.show("Rewriting is off in password fields", near: hudAnchor)
+    private func openPanelForSelection(pickingLanguage: Bool) async {
+        let target: RewriteTarget
+        switch await reader.read() {
+        case .refused(let message, let anchor):
+            hud.show(message, near: anchor)
             return
-        }
-        if let problem = model.problem {
-            hud.show(problem, near: hudAnchor)
-            return
-        }
-
-        var text = field?.selectedText ?? ""
-        let readFromAccessibility = !text.isBlank
-        if !readFromAccessibility {
-            text = await copier.copySelection() ?? ""
-        }
-        guard !text.isBlank else {
-            hud.show("Select some text first", near: hudAnchor)
-            return
-        }
-        guard text.count <= RewritePrompts.maxSelectionLength else {
-            hud.show("That’s a lot of text — select a shorter part", near: hudAnchor)
-            return
+        case .target(let read):
+            target = read
         }
 
         // The panel opens right away; the model loads while the user picks a tone.
         Task { [model] in _ = try? await model.load() }
 
-        let frontmost = NSWorkspace.shared.frontmostApplication
-        target = RewriteTarget(
-            field: field,
-            pid: field?.pid ?? frontmost?.processIdentifier,
-            originalText: text,
-            readFromAccessibility: readFromAccessibility
-        )
+        self.target = target
         let session = RewriteSession(
-            originalText: text,
-            sourceAppName: field?.appName ?? frontmost?.localizedName,
+            originalText: target.originalText,
+            sourceAppName: target.appName,
             backend: { [model] in model.backend },
             loadBackend: { [model] in try await model.load() },
             writerName: preferences.userName,
             // Read here, on this Mac: the selection's own language is left out of the Translate row.
-            sourceLanguage: LanguageDetection.detect(selection: text),
+            sourceLanguage: LanguageDetection.detect(selection: target.originalText),
             lastLanguage: preferences.translateLanguage,
             swissSpelling: preferences.swissSpelling,
             britishSpelling: preferences.britishSpelling,
@@ -154,8 +164,9 @@ final class RewriteController {
             savedPresets: { [preferences] in preferences.rewritePresets },
             savePresets: { [preferences] in preferences.rewritePresets = $0 }
         )
+        if pickingLanguage { session.toggleLanguages() }
         self.session = session
-        let anchor = field.flatMap(RewriteSelectionGeometry.selectionRect(in:)) ?? RewriteSelectionGeometry.mouseRect
+        let anchor = target.field.flatMap(RewriteSelectionGeometry.selectionRect(in:)) ?? RewriteSelectionGeometry.mouseRect
         panel.show(
             session: session,
             actions: RewritePanelActions(
@@ -193,7 +204,7 @@ final class RewriteController {
         closePanel()
         Task {
             await activate(pid: target.pid)
-            guard let field = target.field, selectionIsUnchanged(for: target),
+            guard let field = target.field, reader.isUnchanged(target),
                   inserter.replaceSelection(with: replacement, in: field) else {
                 writeToPasteboard(replacement)
                 hud.show("Copied — paste it where you want it", near: anchor)
@@ -216,43 +227,17 @@ final class RewriteController {
         }
     }
 
-    /// The field must still be focused with the same selection, or replacing would hit the wrong text.
-    private func selectionIsUnchanged(for target: RewriteTarget) -> Bool {
-        guard let original = target.field, let current = focus.snapshot(),
-              current.pid == original.pid, CFEqual(current.element, original.element), !current.isSecure
-        else { return false }
-        if target.readFromAccessibility {
-            return current.selectedText == target.originalText
-        }
-        // The app does not expose its selection through Accessibility; the field is the best check we have.
-        return current.selectedText.isEmpty || current.selectedText == target.originalText
+    private func writeToPasteboard(_ text: String) {
+        Self.write(text, to: pasteboard)
     }
 
-    private func writeToPasteboard(_ text: String) {
+    private static func write(_ text: String, to pasteboard: NSPasteboard) {
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
         ClipboardContext.didReplace(pasteboard)
     }
 
-    private func caretAnchor(in field: FieldSnapshot) -> CGRect? {
-        (field.caretRect ?? field.fieldFrame).map(CGRect.appKitRect(fromQuartz:))
-    }
-
     private func panelAnchor() -> CGRect {
-        target?.field.flatMap(caretAnchor(in:)) ?? RewriteSelectionGeometry.mouseRect
+        target?.field.flatMap(RewriteTargetReader.caretAnchor(in:)) ?? RewriteSelectionGeometry.mouseRect
     }
-}
-
-/// Where the rewrite goes back to.
-private struct RewriteTarget {
-    /// nil when no editable field was focused (e.g. text selected on a web page); the result is copied then.
-    var field: FieldSnapshot?
-    var pid: pid_t?
-    var originalText: String
-    /// True when the selection came from Accessibility rather than a synthetic ⌘C.
-    var readFromAccessibility: Bool
-}
-
-private extension String {
-    var isBlank: Bool { trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }

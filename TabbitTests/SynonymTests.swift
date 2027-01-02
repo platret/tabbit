@@ -37,7 +37,7 @@ final class SynonymsTests: XCTestCase {
     func testTheAnswerIsCleaned() {
         XCTAssertEqual(parse(" great, Good, nice., great, a much longer phrase here, fine\n\nSentence: x", for: "good", swissSpelling: false),
                        ["great", "nice", "fine"])
-        XCTAssertEqual(parse("a, bb, cc, dd, ee, ff, gg", for: "x", swissSpelling: false).count, 5)
+        XCTAssertEqual(parse("a, bb, cc, dd, ee, ff, gg", for: "x", swissSpelling: false).count, Synonyms.maxListed)
         XCTAssertEqual(parse("riesig, groß", for: "Mächtig", swissSpelling: true), ["Riesig", "Gross"])
         XCTAssertEqual(parse("me gusta, me encanta, agrada", for: "gusta", in: "Me gusta este libro."), ["agrada"])
         XCTAssertEqual(parse("", for: "good", swissSpelling: false), [])
@@ -59,8 +59,17 @@ final class SynonymControllerTests: XCTestCase {
     private let strip = FakeSynonymStrip()
     private let backend = FakeBackend(replies: [])
     private lazy var inserter = FakeInserter(focus: focus)
-    private lazy var controller = SynonymController(focus: focus, inserter: inserter, presenter: strip, backend: { [backend] in backend },
-                                                    preferences: preferences, pause: .milliseconds(5))
+    private var numberGrace: TimeInterval = 0
+    private lazy var controller: SynonymController = {
+        var timing = CompletionEngine.Timing()
+        timing.choiceNumberGrace = numberGrace
+        return SynonymController(focus: focus, inserter: inserter, presenter: strip, backend: { [backend] in backend },
+                                 preferences: preferences, pause: .milliseconds(5), timing: timing)
+    }()
+
+    private static func plain(_ number: Int, isRepeat: Bool = false) -> KeyStroke {
+        KeyStroke(keyCode: KeyClassifier.choiceKeyCodes[number - 1], characters: String(number), modifiers: [], isRepeat: isRepeat)
+    }
 
     private static func control(_ keyCode: UInt16) -> KeyStroke {
         KeyStroke(keyCode: keyCode, characters: nil, modifiers: [.control], isRepeat: false)
@@ -82,6 +91,35 @@ final class SynonymControllerTests: XCTestCase {
         XCTAssertFalse(strip.isVisible)
         try? await Task.sleep(for: .milliseconds(30))
         XCTAssertEqual(inserter.replacements, ["nice"])
+    }
+
+    func testAPlainNumberSwapsTheWordOnceWhileHeld() async {
+        await select("good")
+        XCTAssertEqual(controller.handle(Self.plain(2)), .swallow)
+        XCTAssertEqual(controller.handle(Self.plain(2, isRepeat: true)), .swallow)
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(inserter.replacements, ["nice"])
+        XCTAssertEqual(controller.handle(Self.plain(2, isRepeat: true)), .swallow)
+        XCTAssertEqual(controller.handle(Self.escape), .swallow, "it can still be taken back")
+        XCTAssertEqual(controller.handle(Self.plain(2)), .passThrough, "nothing is listed any more")
+    }
+
+    func testAPlainNumberTypesWhenNotListedHeldOrTooSoon() async {
+        await select("good")
+        XCTAssertEqual(controller.handle(Self.plain(4)), .passThrough)
+        XCTAssertFalse(strip.isVisible)
+        await select("good")
+        XCTAssertEqual(controller.handle(Self.plain(1, isRepeat: true)), .passThrough)
+        XCTAssertEqual(inserter.replacements, [])
+    }
+
+    func testAPlainNumberRightAfterTheListAppearedTypes() async {
+        numberGrace = 60
+        await select("good")
+        XCTAssertEqual(controller.handle(Self.plain(1)), .passThrough)
+        XCTAssertFalse(strip.isVisible)
+        await select("good")
+        XCTAssertEqual(controller.handle(Self.control(18)), .swallow)
     }
 
     func testAnyOtherKeyHidesTheListAndStillTypes() async {

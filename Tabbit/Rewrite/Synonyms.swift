@@ -9,6 +9,9 @@ struct SynonymRequest: Equatable {
 /// The prompt for synonyms and the reading of the answer.
 enum Synonyms {
     static let maxTokens = 48
+    /// How many are listed. Of the words a longer list added, about a third were wrong with both Gemma 4 E2B models. Keeping
+    /// only words the model was sure of did not help enough: strict limits left hardly any, looser ones a fifth or more wrong.
+    static let maxListed = 5
     private static let maxWords = 3
     private static let maxLength = 40
     private static let maxSentenceLength = 300
@@ -96,7 +99,7 @@ enum Synonyms {
                   !synonym.contains(" ") || neighbours.isDisjoint(with: SuggestionGuard.words(synonym)),
                   seen.insert(synonym.lowercased()).inserted else { continue }
             words.append(TypoDetector.matchingCase(of: word, applied: synonym))
-            if words.count == WordChoiceSearch.maxWords { break }
+            if words.count == maxListed { break }
         }
         return words
     }

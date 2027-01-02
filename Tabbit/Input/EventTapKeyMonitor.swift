@@ -94,6 +94,8 @@ final class EventTapKeyMonitor: KeyMonitoring {
             // macOS turns slow taps off; turn ours straight back on.
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             logger.notice("Event tap was disabled by the system and has been re-enabled")
+            // Keys went by unseen, so what is shown may no longer fit the caret.
+            scheduleCaretNotification()
             return true
         case .key:
             guard let onKey else { return true }

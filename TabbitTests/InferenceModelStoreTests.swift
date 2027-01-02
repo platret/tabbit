@@ -1,3 +1,4 @@
+import os
 import XCTest
 @testable import Tabbit
 
@@ -18,8 +19,8 @@ final class InferenceModelStoreTests: XCTestCase {
         try? FileManager.default.removeItem(at: folder)
     }
 
-    private func makeStore() -> ModelStore {
-        ModelStore(preferences: preferences, modelsFolder: folder) { [weak self] in self?.selectionChanges += 1 }
+    private func makeStore(configuration: URLSessionConfiguration = .default) -> ModelStore {
+        ModelStore(preferences: preferences, modelsFolder: folder, downloadConfiguration: configuration) { [weak self] in self?.selectionChanges += 1 }
     }
 
     private func touch(_ name: String, bytes: Int = 16) throws {
@@ -186,59 +187,185 @@ final class InferenceModelStoreTests: XCTestCase {
 
     // MARK: Downloads
 
-    func testFinishedDownloadIsMovedIntoPlace() throws {
-        let downloaded = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try Data(repeating: 1, count: 32).write(to: downloaded)
-        let destination = folder.appendingPathComponent("sub/model.gguf")
-        let request = ModelDownloader.Request(modelID: "x", source: URL(string: "https://example.com/m.gguf")!, destination: destination, expectedBytes: 32)
-        let response = HTTPURLResponse(url: request.source, statusCode: 200, httpVersion: nil, headerFields: nil)
-
-        XCTAssertNil(ModelDownloader.validateAndMove(downloaded, response: response, to: request))
-        XCTAssertEqual(try Data(contentsOf: destination).count, 32)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: downloaded.path))
-        let leftovers = try FileManager.default.contentsOfDirectory(atPath: destination.deletingLastPathComponent().path)
-        XCTAssertEqual(leftovers, ["model.gguf"])
-    }
-
-    func testDownloadWithWrongSizeOrStatusIsRejected() throws {
-        let downloaded = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try Data(repeating: 1, count: 10).write(to: downloaded)
-        defer { try? FileManager.default.removeItem(at: downloaded) }
-        let destination = folder.appendingPathComponent("model.gguf")
-        let request = ModelDownloader.Request(modelID: "x", source: URL(string: "https://example.com/m.gguf")!, destination: destination, expectedBytes: 32)
-
-        XCTAssertNotNil(ModelDownloader.validateAndMove(downloaded, response: nil, to: request))
-        let notFound = HTTPURLResponse(url: request.source, statusCode: 404, httpVersion: nil, headerFields: nil)
-        XCTAssertEqual(ModelDownloader.validateAndMove(downloaded, response: notFound, to: request), "The download failed (HTTP 404).")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
-    }
-
     func testDiskSpaceCheckKeepsAMargin() {
         XCTAssertTrue(ModelStore.hasRoom(forDownloadOf: 1_000_000_000, available: 3_000_000_000))
         XCTAssertFalse(ModelStore.hasRoom(forDownloadOf: 1_000_000_000, available: 1_500_000_000))
         XCTAssertTrue(ModelStore.hasRoom(forDownloadOf: 1_000_000_000, available: nil), "Unknown free space must not block")
     }
 
-    func testDownloaderDeliversProgressAndMovesTheFile() async throws {
-        let source = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).gguf")
-        try Data(repeating: 7, count: 256 * 1024).write(to: source)
-        defer { try? FileManager.default.removeItem(at: source) }
-        let destination = folder.appendingPathComponent("downloaded.gguf")
+    private let model = Data((0..<256 * 1024).map { UInt8(truncatingIfNeeded: $0 / 7) })
 
-        let finished = expectation(description: "finished")
+    private func request(_ source: URL = URL(string: "https://models.test/v1/m.gguf")!) -> ModelDownloader.Request {
+        .init(modelID: "x", source: source, destination: folder.appendingPathComponent("m.gguf"), expectedBytes: Int64(model.count))
+    }
+
+    /// Runs one download to its end against `ModelServer`.
+    private func run(_ request: ModelDownloader.Request) async -> [ModelDownloader.Event] {
+        let ended = expectation(description: "ended")
         var events: [ModelDownloader.Event] = []
-        let downloader = ModelDownloader { _, event in
+        let downloader = ModelDownloader(configuration: ModelServer.configuration) { _, event in
             events.append(event)
-            if event == .finished { finished.fulfill() }
+            if case .progress = event { return }
+            ended.fulfill()
         }
-        _ = downloader.start(
-            ModelDownloader.Request(modelID: "local", source: source, destination: destination, expectedBytes: 256 * 1024),
-            resumeData: nil
-        )
-        await fulfillment(of: [finished], timeout: 10)
+        _ = downloader.start(request)
+        await fulfillment(of: [ended], timeout: 10)
+        return events
+    }
 
+    private var files: [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted()
+    }
+
+    func testADownloadReportsProgressAndEndsUpInPlace() async throws {
+        ModelServer.start(with: model)
+        try touch("m.gguf")
+        let events = await run(request())
         XCTAssertEqual(events.last, .finished)
         XCTAssertTrue(events.dropLast().allSatisfy { if case .progress = $0 { return true } else { return false } })
-        XCTAssertEqual(try Data(contentsOf: destination).count, 256 * 1024)
+        XCTAssertEqual(try Data(contentsOf: request().destination), model)
+        XCTAssertEqual(files, ["m.gguf"])
+        XCTAssertEqual(ModelServer.ranges, [nil])
+    }
+
+    func testAFileOnDiskDownloadsToo() async throws {
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).gguf")
+        try model.write(to: source)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let events = await run(request(source))
+        XCTAssertEqual(events.last, .finished)
+        XCTAssertEqual(try Data(contentsOf: request().destination), model)
+    }
+
+    func testALostConnectionGoesOnWhereItStopped() async throws {
+        ModelServer.start(with: model, stopsAfter: 100_000)
+        let first = await run(request())
+        guard case .failed = first.last else { return XCTFail("\(first)") }
+        XCTAssertEqual(request().partialBytes, 100_000)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: request().destination.path))
+
+        // A new downloader, as after a restart.
+        ModelServer.start(with: model)
+        let second = await run(request())
+        XCTAssertEqual(second.last, .finished)
+        XCTAssertEqual(ModelServer.ranges, ["bytes=100000-"])
+        XCTAssertEqual(try Data(contentsOf: request().destination), model)
+        XCTAssertEqual(files, ["m.gguf"])
+        if case .progress(let progress) = second[0] { XCTAssertGreaterThan(progress, 0.38) }
+    }
+
+    func testAServerThatStartsOverIsFollowed() async throws {
+        try model.prefix(5000).write(to: request().partialFile)
+        ModelServer.start(with: model, ignoresRanges: true)
+        let events = await run(request())
+        XCTAssertEqual(events.last, .finished)
+        XCTAssertEqual(try Data(contentsOf: request().destination), model)
+    }
+
+    func testAPartOfAnotherVersionIsNotUsed() async throws {
+        let other = request(URL(string: "https://models.test/v0/m.gguf")!)
+        XCTAssertNotEqual(other.partialFile, request().partialFile)
+        try model.prefix(5000).write(to: other.partialFile)
+        ModelServer.start(with: model)
+        _ = await run(request())
+        XCTAssertEqual(ModelServer.ranges, [nil])
+        XCTAssertEqual(files, ["m.gguf"])
+    }
+
+    func testACompletePartNeedsNoDownload() async throws {
+        ModelServer.start(with: model)
+        try model.write(to: request().partialFile)
+        let events = await run(request())
+        XCTAssertEqual(events, [.finished])
+        XCTAssertEqual(ModelServer.ranges, [])
+    }
+
+    func testWrongAnswersAreRejected() async throws {
+        ModelServer.start(with: model, status: 404)
+        let notFound = await run(request())
+        XCTAssertEqual(notFound.last, .failed("The download failed (HTTP 404)."))
+        ModelServer.start(with: model.prefix(1000))
+        let tooShort = await run(request())
+        XCTAssertEqual(tooShort.last, .failed(ModelDownloader.incompleteMessage))
+        ModelServer.start(with: model + model)
+        let tooLong = await run(request())
+        XCTAssertEqual(tooLong.last, .failed(ModelDownloader.incompleteMessage))
+        XCTAssertEqual(files, [])
+    }
+
+    func testDownloadsGoOnAfterARestart() async throws {
+        let id = ModelCatalog.defaultModelID
+        ModelServer.start(with: model, hangs: true)
+        let store = makeStore(configuration: ModelServer.configuration)
+        store.upgrade(to: id)
+        XCTAssertEqual(preferences.runningModelDownloads, [id])
+
+        let restarted = makeStore(configuration: ModelServer.configuration)
+        restarted.refresh()
+        restarted.continueDownloads()
+        XCTAssertEqual(restarted.state(for: id), .downloading(progress: 0))
+        XCTAssertEqual(restarted.selectsWhenDownloaded, id)
+
+        restarted.cancelDownload(id)
+        XCTAssertEqual(preferences.runningModelDownloads, [])
+        XCTAssertNil(preferences.modelSelectedWhenDownloaded)
+        let again = makeStore(configuration: ModelServer.configuration)
+        again.continueDownloads()
+        XCTAssertEqual(again.state(for: id), .notInstalled, "the user stopped it")
+        store.cancelDownload(id)
+    }
+}
+
+/// Stands in for Hugging Face.
+private final class ModelServer: URLProtocol, @unchecked Sendable {
+    private struct Script {
+        var file = Data()
+        var stopsAfter: Int?
+        var ignoresRanges = false
+        var status: Int?
+        var hangs = false
+        var ranges: [String?] = []
+    }
+    private static let script = OSAllocatedUnfairLock(initialState: Script())
+
+    static var configuration: URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ModelServer.self]
+        return configuration
+    }
+
+    static func start(with file: Data, stopsAfter: Int? = nil, ignoresRanges: Bool = false, status: Int? = nil, hangs: Bool = false) {
+        script.withLock { $0 = Script(file: Data(file), stopsAfter: stopsAfter, ignoresRanges: ignoresRanges, status: status, hangs: hangs) }
+    }
+
+    /// The `Range` header of every request since `start`.
+    static var ranges: [String?] { script.withLock { $0.ranges } }
+
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.scheme == "https" }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let range = request.value(forHTTPHeaderField: "Range")
+        let script = Self.script.withLock { script in
+            script.ranges.append(range)
+            return script
+        }
+        guard !script.hangs, let url = request.url else { return }
+        var offset = 0
+        if !script.ignoresRanges, let range { offset = Int(range.dropFirst("bytes=".count).dropLast()) ?? 0 }
+        let headers = offset > 0 ? ["Content-Range": "bytes \(offset)-\(script.file.count - 1)/\(script.file.count)"] : [:]
+        let response = HTTPURLResponse(
+            url: url, statusCode: script.status ?? (offset > 0 ? 206 : 200), httpVersion: nil, headerFields: headers)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: script.file[offset..<min(script.file.count, script.stopsAfter ?? .max)])
+        if script.stopsAfter == nil {
+            client?.urlProtocolDidFinishLoading(self)
+        } else {
+            // Not at once: URLSession throws away data it has not handed over yet when the error is there already.
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { [self] in
+                client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+            }
+        }
     }
 }

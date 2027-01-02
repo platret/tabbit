@@ -234,6 +234,35 @@ final class EngineCompletionCleanerTests: XCTestCase {
 }
 
 final class EngineKeyPolicyTests: XCTestCase {
+    func testAPlainNumberTakesAListedRowUnlessTheSuggestionGoesOnWithIt() {
+        func plan(_ number: Int, _ remaining: Substring, listed: Int) -> KeyPlan {
+            KeyPolicy.plan(for: .text(String(number)), showing: ShownSuggestion(remaining: remaining, isTypo: false, choiceCount: listed),
+                           plainChoice: number - 1)
+        }
+        XCTAssertEqual(plan(1, "me is", listed: 3), .acceptChoice(0))
+        XCTAssertEqual(plan(3, "me is", listed: 3), .acceptChoice(2))
+        XCTAssertEqual(plan(4, "me is", listed: 3), .restart)
+        XCTAssertEqual(plan(1, "me is", listed: 0), .restart)
+        XCTAssertEqual(plan(1, "10 people", listed: 3), .advance("1"))
+        XCTAssertEqual(KeyPolicy.plan(for: .text("1"), showing: nil, plainChoice: 0), .restart)
+    }
+
+    func testWhichKeysStandForARow() {
+        func stroke(_ characters: String?, code: UInt16 = 0, _ modifiers: NSEvent.ModifierFlags = []) -> KeyStroke {
+            KeyStroke(keyCode: code, characters: characters, modifiers: modifiers, isRepeat: false)
+        }
+        XCTAssertEqual((1...9).map { KeyClassifier.plainChoiceIndex(of: stroke(String($0))) }, Array(0...8))
+        XCTAssertNil(KeyClassifier.plainChoiceIndex(of: stroke("2"), isVoiceOverOn: true))
+        for other in ["0", "10", "a", "é", ""] { XCTAssertNil(KeyClassifier.plainChoiceIndex(of: stroke(other))) }
+        for held: NSEvent.ModifierFlags in [.command, .control, .option] {
+            XCTAssertNil(KeyClassifier.plainChoiceIndex(of: stroke("1", code: 18, held)))
+        }
+        // ⌃ goes by position, whatever the key types.
+        let row: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
+        XCTAssertEqual(row.map { KeyClassifier.choiceIndex(of: stroke("&", code: $0, .control)) }, Array(0...8))
+        XCTAssertNil(KeyClassifier.choiceIndex(of: stroke("1", code: 18)))
+    }
+
     private func key(_ characters: String?, code: UInt16 = 0, _ modifiers: NSEvent.ModifierFlags = []) -> KeyStroke {
         KeyStroke(keyCode: code, characters: characters, modifiers: modifiers, isRepeat: false)
     }

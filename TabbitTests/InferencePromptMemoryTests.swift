@@ -334,10 +334,18 @@ final class InferencePromptMemoryTests: XCTestCase {
         let model = try await makeModel()
         defer { model.backend.unload() }
         let before = try await model.suggest(request(Self.mail, 800, app: "Mail"))
-        // Far more than the context holds, with the largest reply reserved.
-        let long = String(repeating: Self.notes + " ", count: 40)
-        let rewritten = try await model.rewrite(long, RewriteInstruction(tone: .longer, custom: nil)!, stopAfter: 20)
+        let longer = RewriteInstruction(tone: .longer, custom: nil)!
+        let endless = String(repeating: Self.notes + " ", count: 40)
+        // The longest text Rewrite takes, with the largest reply reserved.
+        let longest = String(endless.prefix(RewritePrompts.maxSelectionLength))
+        XCTAssertEqual(RewritePrompts.maxTokens(forOriginal: longest, instruction: longer), 2_048)
+        let rewritten = try await model.rewrite(longest, longer, stopAfter: 20)
         XCTAssertFalse(rewritten.isEmpty)
+        // More than the context holds is refused, not cut.
+        do {
+            _ = try await model.rewrite(endless, longer, stopAfter: 20)
+            XCTFail("Should have been refused")
+        } catch RewriteLimitError.tooLong {}
         let after = try await model.suggest(request(Self.mail, 800, app: "Mail"))
         XCTAssertEqual(after.text, before.text)
     }

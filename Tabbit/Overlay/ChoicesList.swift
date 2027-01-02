@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Numbered words under the caret or a selected word, one per row; ⌃ with the number takes one.
+/// Numbered words under the caret or a selected word, one per row; the number takes one.
 struct ChoicesList: Equatable {
     var words: [String]
     /// The pill's metrics, so the list looks like the pill.
@@ -9,10 +9,11 @@ struct ChoicesList: Equatable {
 
     static let empty = ChoicesList(words: [], metrics: OverlayMetrics(fontSize: 13, caretHeight: 17).pill, scheme: .dark)
 
-    static func key(_ index: Int) -> String { "⌃\(index + 1)" }
+    static func key(_ index: Int) -> String { "\(index + 1)" }
 
-    var keyFont: NSFont { .systemFont(ofSize: metrics.fontSize * 0.75, weight: .semibold) }
-    var keyWidth: CGFloat { TextMeasurer.width(of: Self.key(4), font: keyFont) + 8 }
+    /// Digits of one width, so every key is as wide as the next.
+    var keyFont: NSFont { .monospacedDigitSystemFont(ofSize: metrics.fontSize * 0.75, weight: .semibold) }
+    var keyWidth: CGFloat { TextMeasurer.width(of: Self.key(0), font: keyFont) + 8 }
     var keyGap: CGFloat { 8 }
     var rowGap: CGFloat { 4 }
     var horizontalPadding: CGFloat { 8 }

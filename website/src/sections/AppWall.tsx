@@ -93,7 +93,8 @@ export function AppWall() {
         </div>
 
         <p className="apps__note" data-reveal style={{ "--d": 4 } as CSSProperties}>
-          Password fields are always skipped, and so are the one-time-code and card fields Tabbit recognises.
+          Password fields are always skipped, and so are the one-time-code and card fields Tabbit recognises.{" "}
+          <a href="/apps/">What to expect in each app</a>
         </p>
         <p className="apps__legal">App names and icons belong to their owners and are shown only to say where Tabbit runs.</p>
       </div>

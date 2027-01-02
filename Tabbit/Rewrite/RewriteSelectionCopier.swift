@@ -55,7 +55,7 @@ final class RewriteSelectionCopier {
     /// (the ⌥ of the rewrite hotkey) do not turn it into ⌥⌘C.
     static func postCommandC() {
         let source = CGEventSource(stateID: .privateState)
-        let keyCode = CGKeyCode(kVK_ANSI_C)
+        let keyCode = KeyboardLayout.currentKeyCode(typing: "c") ?? CGKeyCode(kVK_ANSI_C)
         for isDown in [true, false] {
             guard let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: isDown) else { continue }
             event.flags = .maskCommand

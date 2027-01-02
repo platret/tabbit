@@ -614,7 +614,7 @@ final class InferenceLocalServerTests: XCTestCase {
     }
 
     func testOldAndUnknownSavedProvidersStillLoad() throws {
-        for (stored, expected) in [("llama", ProviderKind.llama), ("apple", .apple), ("mlx", .mlx), ("ollama", .ollama),
+        for (stored, expected) in [("llama", ProviderKind.llama), ("apple", .apple), ("mlx", .llama), ("ollama", .ollama),
                                    ("lmStudio", .lmStudio), ("cloud-v9", .llama), ("", .llama)] {
             let defaults = UserDefaults(suiteName: "LocalServerOldPrefs-\(UUID().uuidString)")!
             defaults.set(stored, forKey: "provider")

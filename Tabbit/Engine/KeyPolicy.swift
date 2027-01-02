@@ -8,7 +8,8 @@ enum KeyIntent: Equatable {
     case acceptSentence
     /// ⌥→ while arrow accepts are on: one word like Tab, but only at the end of a line.
     case acceptWordAtLineEnd
-    /// ⌃1 to ⌃5: the numbered next word with this index (from 0). A shortcut like any other while none are listed.
+    /// ⌃1 to ⌃9: the numbered next word with this index (from 0). A shortcut like any other while none are listed.
+    /// A plain number is `.text`; `KeyPolicy` decides whether it takes a word.
     case choice(Int)
     case escape
     /// Any key with ⌘ or ⌃ held: a shortcut, not text.
@@ -35,8 +36,8 @@ enum KeyClassifier {
     static let tabKeyCode: UInt16 = 48
     /// → (`kVK_RightArrow`).
     static let rightArrowKeyCode: UInt16 = 124
-    /// The top row's 1 to 5 by position, so they work on layouts that type digits with Shift (French).
-    static let choiceKeyCodes: [UInt16] = [18, 19, 20, 21, 23]
+    /// The top row's 1 to 9 by position, so they work on layouts that type digits with Shift (French).
+    static let choiceKeyCodes: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
     private static let relevantModifiers: NSEvent.ModifierFlags = [.command, .control, .option, .shift]
 
     /// - Parameter arrowAccepts: Settings › Keyboard › Accept with arrow keys is on, and this key is not the undo key.
@@ -63,11 +64,24 @@ enum KeyClassifier {
         return .text(characters)
     }
 
-    /// ⌃1 to ⌃5: the index of the numbered word (from 0).
+    /// ⌃1 to ⌃9: the index of the numbered word (from 0).
     static func choiceIndex(of key: KeyStroke) -> Int? {
         guard key.modifiers.intersection(relevantModifiers) == .control else { return nil }
         return choiceKeyCodes.firstIndex(of: key.keyCode)
     }
+
+    /// A key that types 1 to 9, on the top row (with Shift on a French keyboard) or the keypad: the index of the
+    /// numbered word (from 0). Not while the key is held down: that is typing. Not with an input method (Pinyin,
+    /// Japanese) either: its own candidates are picked with numbers. Nor with VoiceOver, which does not read the list out:
+    /// the number would turn into a word nobody heard.
+    static func plainChoiceIndex(of key: KeyStroke, isVoiceOverOn: Bool = NSWorkspace.shared.isVoiceOverEnabled) -> Int? {
+        guard !key.isRepeat, !isVoiceOverOn, key.modifiers.isDisjoint(with: [.command, .control, .option]),
+              let characters = key.characters, let index = plainNumbers.firstIndex(of: characters),
+              !KeyboardLayout.isInputMethodActive else { return nil }
+        return index
+    }
+
+    private static let plainNumbers = (1...9).map(String.init)
 
     /// Return or keypad Enter, with or without modifiers: the end of a line (or a sent message).
     static func endsLine(_ key: KeyStroke) -> Bool {
@@ -134,7 +148,9 @@ enum KeyPlan: Equatable {
 enum KeyPolicy {
     /// - Parameter undoRequested: the key is the undo key *and* an accept can be taken back right now.
     ///   Without a pending undo the undo key keeps its normal meaning (Esc just hides the suggestion).
-    static func plan(for intent: KeyIntent, showing shown: ShownSuggestion?, undoRequested: Bool = false) -> KeyPlan {
+    /// - Parameter plainChoice: the row a typed number stands for (`KeyClassifier.plainChoiceIndex`), nil while numbers only type.
+    static func plan(for intent: KeyIntent, showing shown: ShownSuggestion?, undoRequested: Bool = false,
+                     plainChoice: Int? = nil) -> KeyPlan {
         if undoRequested { return .undo }
         guard let shown, !shown.remaining.isEmpty else {
             // Nothing to accept: every key reaches the app untouched.
@@ -153,7 +169,10 @@ enum KeyPolicy {
         case .choice(let index): return index < shown.choiceCount ? .acceptChoice(index) : .dismiss
         case .escape, .shortcut: return .dismiss
         case .text(let typed):
-            return !shown.isTypo && SuggestionProgress.continues(shown.remaining, with: typed) ? .advance(typed) : .restart
+            // Typing along comes first: in "at 10" the 1 is the suggestion's own.
+            if !shown.isTypo, SuggestionProgress.continues(shown.remaining, with: typed) { return .advance(typed) }
+            if let plainChoice, plainChoice < shown.choiceCount { return .acceptChoice(plainChoice) }
+            return .restart
         case .deleteBackward, .other: return .restart
         }
     }

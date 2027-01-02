@@ -132,7 +132,7 @@ extension ProviderKind {
         switch self {
         case .ollama: return "Ollama"
         case .lmStudio: return "LM Studio"
-        case .llama, .mlx, .apple: return title
+        case .llama, .apple: return title
         }
     }
 }
@@ -154,6 +154,9 @@ enum LocalServerEvent: Equatable {
     case thinking
     /// The server finished (Ollama's `done: true`, a `finish_reason`, or `data: [DONE]`).
     case done
+    /// The server stopped at the token limit, in the middle of the answer. Only told apart from `done` for a chat
+    /// answer: a suggestion ends there all the time.
+    case cutOff
     /// An error inside the stream.
     case error(String)
 }
@@ -337,14 +340,18 @@ enum LocalServerAPI {
             }
             let text = chat ? delta?["content"] as? String : choice?["text"] as? String
             if let text, !text.isEmpty { events.append(.text(text)) }
-            if let reason = choice?["finish_reason"], !(reason is NSNull) { events.append(.done) }
+            if let reason = choice?["finish_reason"], !(reason is NSNull) {
+                events.append(chat && reason as? String == "length" ? .cutOff : .done)
+            }
         } else {
             let message = object["message"] as? [String: Any]
             let thinking = chat ? message?["thinking"] as? String : object["thinking"] as? String
             if let thinking, !thinking.isEmpty { events.append(.thinking) }
             let text = chat ? message?["content"] as? String : object["response"] as? String
             if let text, !text.isEmpty { events.append(.text(text)) }
-            if object["done"] as? Bool == true { events.append(.done) }
+            if object["done"] as? Bool == true {
+                events.append(chat && object["done_reason"] as? String == "length" ? .cutOff : .done)
+            }
         }
         return events
     }

@@ -78,4 +78,31 @@ enum TokenWindow {
         let head = min(keepingFirst, limit)
         return Array(tokens.prefix(head)) + Array(tokens.suffix(limit - head))
     }
+
+    /// How many tokens a rewrite may write after a prompt of `prompt` tokens. Unlike a suggestion's prompt this one is
+    /// never cut: the model would rewrite a text whose start it did not see. It has to leave room for half of `wanted`,
+    /// about as much as the text itself, or the answer would have no end.
+    static func replyRoom(prompt: Int, wanted: Int, context: Int) throws -> Int {
+        let room = context - prompt - 1
+        guard room >= wanted / 2 else { throw RewriteLimitError.tooLong }
+        return min(wanted, room)
+    }
+}
+
+/// A rewrite that would leave something out. It fails, because the result takes the place of the user's text.
+enum RewriteLimitError: LocalizedError, Equatable, CustomLocalizedStringResourceConvertible {
+    /// The selection does not fit into the model.
+    case tooLong
+    /// The model was stopped before the end of its answer.
+    case cutOff
+
+    var errorDescription: String? {
+        switch self {
+        case .tooLong: return "The text is too long for this model. Select a shorter part."
+        case .cutOff: return "The answer got too long and was cut off. Try a shorter part."
+        }
+    }
+
+    /// What Shortcuts shows when its rewrite action fails.
+    var localizedStringResource: LocalizedStringResource { "\(errorDescription ?? "")" }
 }

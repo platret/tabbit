@@ -9,7 +9,7 @@ protocol SynonymPresenting: AnyObject {
     func hide()
 }
 
-/// Lists synonyms under a word the user selected; ⌃1 to ⌃5 swaps it. The model on this Mac finds them.
+/// Lists synonyms under a word the user selected; its number, with or without ⌃, swaps it. The model on this Mac finds them.
 @MainActor
 final class SynonymController {
     private let focus: FocusReading
@@ -18,11 +18,14 @@ final class SynonymController {
     private let backend: () -> CompletionBackend?
     private let preferences: Preferences
     private let pause: Duration
-    private let timing = CompletionEngine.Timing()
+    private let timing: CompletionEngine.Timing
     private let logger = Logger(subsystem: Brand.bundleID, category: "Synonyms")
 
     private var task: Task<Void, Never>?
     private var words: [String] = []
+    private var shownAt = Date.distantPast
+    /// The key that swapped the word, until another key press: held down, it does not type over the new word.
+    private var choiceKeyCode: UInt16?
     private var field: FieldSnapshot?
     /// The last swap, until any other key, a caret move or `undoLifetime` makes it final.
     private var lastSwap: Swap?
@@ -37,13 +40,15 @@ final class SynonymController {
     /// - Parameter pause: how long a selection has to rest, so a word that is selected to be deleted, copied or typed
     ///   over costs nothing.
     init(focus: FocusReading, inserter: TextInserting, presenter: SynonymPresenting,
-         backend: @escaping () -> CompletionBackend?, preferences: Preferences, pause: Duration = .milliseconds(450)) {
+         backend: @escaping () -> CompletionBackend?, preferences: Preferences, pause: Duration = .milliseconds(450),
+         timing: CompletionEngine.Timing = CompletionEngine.Timing()) {
         self.focus = focus
         self.inserter = inserter
         self.presenter = presenter
         self.backend = backend
         self.preferences = preferences
         self.pause = pause
+        self.timing = timing
     }
 
     /// Call after a mouse-up or a Shift-arrow selection.
@@ -59,16 +64,21 @@ final class SynonymController {
 
     /// Runs inside the event tap: decides at once, the field is touched afterwards. Any other key hides the list.
     func handle(_ key: KeyStroke) -> KeyDecision {
+        if key.isRepeat, key.keyCode == choiceKeyCode { return .swallow }
+        choiceKeyCode = nil
         if let swap = lastSwap, Date() < swap.deadline, KeyClassifier.matches(key, preferences.undoKey) {
             hide()
             task = Task { [weak self] in await self?.undo(swap) }
             return .swallow
         }
-        guard let index = KeyClassifier.choiceIndex(of: key), presenter.isVisible, words.indices.contains(index), let field else {
+        let plainChoice = Date().timeIntervalSince(shownAt) < timing.choiceNumberGrace ? nil : KeyClassifier.plainChoiceIndex(of: key)
+        guard let index = KeyClassifier.choiceIndex(of: key) ?? plainChoice, presenter.isVisible, words.indices.contains(index),
+              let field else {
             hide()
             return .passThrough
         }
         let word = words[index]
+        choiceKeyCode = key.keyCode
         hide()
         DispatchQueue.main.async { [weak self] in self?.replace(field, with: word) }
         return .swallow
@@ -102,6 +112,7 @@ final class SynonymController {
         self.words = words
         self.field = field
         presenter.show(words, for: field)
+        shownAt = Date()
     }
 
     private func replace(_ field: FieldSnapshot, with word: String) {

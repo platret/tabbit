@@ -36,6 +36,8 @@ struct DiagnosticSnapshot: Equatable {
     var serverReachable: Bool? = nil
     var accessibilityGranted: Bool
     var inputMonitoringGranted: Bool
+    /// Tabbit's own last crash, when there was one in the last days.
+    var lastCrash: CrashReport? = nil
 }
 
 /// Turns a `DiagnosticSnapshot` into the report the user sees, copies or sends: fixed "Key: value" lines.
@@ -48,6 +50,7 @@ enum DiagnosticReport {
         "Text selected", "Caret lookups", "Web accessibility",
         "Secure field", "In a web page", "App blocked", "Site blocked",
         "Suggestions", "Last try", "Speed", "Speed by step", "Provider", "Model", "Model state", "Server", "Accessibility", "Input Monitoring",
+        "Last crash", "Crash place",
     ]
 
     /// Longest app name, version or model ID kept in a line.
@@ -89,6 +92,8 @@ enum DiagnosticReport {
             ("Server", serverLine(snapshot)),
             ("Accessibility", snapshot.accessibilityGranted ? "granted" : "not granted"),
             ("Input Monitoring", snapshot.inputMonitoringGranted ? "granted" : "not granted"),
+            ("Last crash", snapshot.lastCrash.map { clean($0.summary) } ?? "none in the last \(CrashReport.maxAgeDays) days"),
+            ("Crash place", snapshot.lastCrash.map(\.place) ?? "none"),
         ]
         return lines.map { "\($0.0): \($0.1)" }.joined(separator: "\n")
     }

@@ -23,6 +23,13 @@ enum KeyboardLayout {
         return nil
     }
 
+    /// An input method (Pinyin, Japanese) turns what is typed into text itself, instead of a plain layout. Main thread only.
+    static var isInputMethodActive: Bool {
+        guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
+              let type = TISGetInputSourceProperty(source, kTISPropertyInputSourceType) else { return false }
+        return !CFEqual(Unmanaged<CFString>.fromOpaque(type).takeUnretainedValue(), kTISTypeKeyboardLayout)
+    }
+
     private static func layoutData(of source: TISInputSource) -> Data? {
         guard let pointer = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return nil }
         return Unmanaged<CFData>.fromOpaque(pointer).takeUnretainedValue() as Data

@@ -13,6 +13,8 @@ private final class IntentScriptedBackend: CompletionBackend {
     let kind: ProviderKind = .llama
     var isReady = true
     var pieces: [String] = []
+    /// Ends the answer with this error after the pieces.
+    var failure: Error?
     var onGenerate: () -> Void = {}
     private(set) var calls: [Call] = []
 
@@ -25,10 +27,10 @@ private final class IntentScriptedBackend: CompletionBackend {
     func generate(system: String, user: String, maxTokens: Int) -> AsyncThrowingStream<String, Error> {
         calls.append(Call(system: system, user: user, maxTokens: maxTokens))
         onGenerate()
-        let pieces = pieces
+        let pieces = pieces, failure = failure
         return AsyncThrowingStream { continuation in
             for piece in pieces { continuation.yield(piece) }
-            continuation.finish()
+            continuation.finish(throwing: failure)
         }
     }
 
@@ -316,6 +318,14 @@ final class IntentsTests: XCTestCase {
         XCTAssertTrue(backend.calls[0].user.hasPrefix("Translate this text into German:"))
     }
 
+    func testARewriteFromShortcutsFollowsSwissSpelling() async throws {
+        let backend = IntentScriptedBackend()
+        backend.pieces = ["Die Straße ist frei."]
+        let services = makeServices(backend: backend, swissSpelling: true)
+        let result = try await services.rewrite("strasse frei", instruction: RewriteInstruction(tone: .professional, custom: nil)!)
+        XCTAssertEqual(result, "Die Strasse ist frei.")
+    }
+
     func testRewriteFromShortcutsKnowsTheWritersName() async throws {
         let backend = IntentScriptedBackend()
         backend.pieces = ["Hello, thank you."]
@@ -364,6 +374,21 @@ final class IntentsTests: XCTestCase {
                       .emptyResult(translating: true)] {
             XCTAssertFalse(error.message.contains("rewrite"), error.message)
             XCTAssertFalse(error.message.contains("tone"), error.message)
+        }
+    }
+
+    func testACutOffRewriteFailsTheShortcutInsteadOfPassingOnHalfAText() async {
+        for failure in [RewriteLimitError.cutOff, .tooLong] {
+            let backend = IntentScriptedBackend()
+            backend.pieces = ["Hello, thank"]
+            backend.failure = failure
+            do {
+                let text = try await makeServices(backend: backend).rewrite("hey thx", instruction: RewriteInstruction(tone: .longer, custom: nil)!)
+                XCTFail("passed on “\(text)”")
+            } catch {
+                XCTAssertEqual(error as? RewriteLimitError, failure)
+            }
+            XCTAssertEqual(String(localized: failure.localizedStringResource), failure.errorDescription, "what Shortcuts shows")
         }
     }
 

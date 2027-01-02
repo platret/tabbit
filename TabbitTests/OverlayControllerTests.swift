@@ -73,12 +73,14 @@ final class OverlayControllerTests: XCTestCase {
         XCTAssertTrue(controller.showChoices(["name", "nation"]))
         let caret = CGRect.appKitRect(fromQuartz: try XCTUnwrap(field.caretRect))
         XCTAssertTrue(controller.choicesPanel.isVisible)
+        XCTAssertTrue(controller.areChoicesVisible)
         XCTAssertTrue(controller.choicesPanel.ignoresMouseEvents)
         XCTAssertFalse(controller.choicesPanel.canBecomeKey)
         XCTAssertLessThan(controller.choicesPanel.frame.midY, caret.minY)
 
         controller.update(remainingText: "e is Alex.", for: field)
         XCTAssertFalse(controller.choicesPanel.isVisible, "they were for the word before")
+        XCTAssertFalse(controller.areChoicesVisible)
 
         XCTAssertTrue(controller.showChoices(["name", "nation"]))
         controller.hide()

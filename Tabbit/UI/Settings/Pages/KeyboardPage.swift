@@ -29,11 +29,11 @@ struct KeyboardPage: View {
                                       isOn: $preferences.acceptWithArrowKeys)
                     CardDivider()
                     SettingsToggleRow(title: "Numbered word choices",
-                                      subtitle: "Pause to see the likeliest next words. ⌃1 to ⌃5 takes one. Works with the models \(Brand.name) downloads.",
+                                      subtitle: "Pause to see the likeliest next words. Type a word’s number to take it. Works with the models \(Brand.name) downloads.",
                                       isOn: $preferences.showWordChoices)
                     CardDivider()
                     SettingsToggleRow(title: "Synonyms for a selected word",
-                                      subtitle: "Select a word you wrote to see others that fit. ⌃1 to ⌃5 swaps it.",
+                                      subtitle: "Select a word you wrote to see others that fit. Type a number to swap it.",
                                       isOn: $preferences.showSynonyms)
                 }
             }
@@ -42,12 +42,12 @@ struct KeyboardPage: View {
                 SettingsCard {
                     SettingsRow(title: "Toggle suggestions everywhere",
                                 subtitle: "Switches suggestions on or off in every app.") {
-                        ShortcutRecorder(name: .toggleGlobally)
+                        ShortcutRecorder(name: .toggleGlobally, presets: preferences.rewritePresets)
                     }
                     CardDivider()
                     SettingsRow(title: "Toggle suggestions in the current app",
                                 subtitle: "Adds the frontmost app to the blocklist, or takes it off again.") {
-                        ShortcutRecorder(name: .toggleCurrentApp)
+                        ShortcutRecorder(name: .toggleCurrentApp, presets: preferences.rewritePresets)
                     }
                 }
             }
@@ -56,7 +56,7 @@ struct KeyboardPage: View {
                 SettingsCard {
                     SettingsRow(title: "Rewrite selected text",
                                 subtitle: "Opens rewrites of the selection in other tones or languages, right from the keyboard.") {
-                        ShortcutRecorder(name: .rewriteSelection)
+                        ShortcutRecorder(name: .rewriteSelection, presets: preferences.rewritePresets)
                     }
                 }
             }
@@ -129,16 +129,6 @@ struct AcceptKeys: Equatable {
         }
         result[slot] = combo
         return result
-    }
-}
-
-/// KeyboardShortcuts' recorder at the size of the other trailing controls.
-private struct ShortcutRecorder: View {
-    var name: KeyboardShortcuts.Name
-
-    var body: some View {
-        KeyboardShortcuts.Recorder(for: name)
-            .frame(width: 150)
     }
 }
 

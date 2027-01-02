@@ -104,8 +104,9 @@ enum TaskDeadline {
             }
             Task {
                 let value = await task.value
-                timer.cancel()
+                // The value first: a cancelled timer wakes at once and would hand over its nil.
                 gate.resume(returning: value)
+                timer.cancel()
             }
         }
     }

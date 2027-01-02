@@ -75,6 +75,20 @@ final class BritishSpellingTests: XCTestCase {
         XCTAssertEqual(code, " color of it")
     }
 
+    /// A word list without a suggestion: no suggestion is active then, so the app has to come from the field.
+    func testWordListsWithoutASuggestionAreRespelledOutsideCodeEditors() async {
+        for (app, words) in [("com.apple.TextEdit", ["colour", "shape"]), ("com.apple.dt.Xcode", ["color", "shape"])] {
+            let h = EngineHarness(replies: [[]])
+            h.preferences.showWordChoices = true
+            h.preferences.britishSpelling = true
+            h.focus.bundleID = app
+            h.backend.choices = [" color", " shape"]
+            h.focus.before = "I really like th"
+            h.type("e")
+            await h.waitUntil("the words are listed in \(app)") { h.presenter.choices == words }
+        }
+    }
+
     func testTypoFixes() {
         let checker = FakeSpellChecker(known: [], guesses: ["colour": ["color"], "coloor": ["color"]])
         let detector = TypoDetector(spellChecker: checker)
@@ -88,9 +102,9 @@ final class BritishSpellingTests: XCTestCase {
 
     func testOnlyTranslationsIntoEnglishAreRespelled() {
         let english = RewriteInstruction(translation: .english, custom: nil)
-        XCTAssertEqual(english.respelled("My favorite color", swiss: true, british: true), "My favourite colour")
-        XCTAssertEqual(english.respelled("My favorite color", swiss: true, british: false), "My favorite color")
-        XCTAssertEqual(RewriteInstruction(translation: .german, custom: nil).respelled("Straße, color", swiss: true, british: true), "Strasse, color")
-        XCTAssertEqual(RewriteInstruction(translation: .spanish, custom: nil).respelled("color", swiss: true, british: true), "color")
+        XCTAssertEqual(english.respelled("My favorite color", original: "", swiss: true, british: true), "My favourite colour")
+        XCTAssertEqual(english.respelled("My favorite color", original: "", swiss: true, british: false), "My favorite color")
+        XCTAssertEqual(RewriteInstruction(translation: .german, custom: nil).respelled("Straße, color", original: "", swiss: true, british: true), "Strasse, color")
+        XCTAssertEqual(RewriteInstruction(translation: .spanish, custom: nil).respelled("color", original: "", swiss: true, british: true), "color")
     }
 }

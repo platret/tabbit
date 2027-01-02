@@ -28,6 +28,8 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
     /// How sure the model has to be before a suggestion is shown. Set it before requesting: `InferenceService` does for
     /// base models, tests and the evaluation too.
     var thresholds: SuggestionPolicy.Thresholds = .default
+    /// How likely a number may be before no words are listed; tests measure other limits.
+    var maxNumberChance = WordChoiceSearch.numberChance
     /// Test-only: receives every finished completion's tokens and scores. Nil in the app, and never logged.
     var traceSink: ((CompletionTrace) -> Void)?
     /// The text under the caret's line goes into the prompt. Set it like `thresholds`.
@@ -236,7 +238,7 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
         guard let session else { throw LlamaError.notLoaded }
         let started = DispatchTime.now()
         let prompt = promptBuilder.completionPrompt(for: request)
-        let search = WordChoiceSearch(minChance: minChance)
+        let search = WordChoiceSearch(minChance: minChance, maxNumberChance: maxNumberChance)
         let tokens = TokenWindow.fit(
             try session.tokenize(prompt.text, addSpecial: true, parseSpecial: false),
             limit: session.contextLength - search.maxSteps - 1, keepingFirst: 1
@@ -278,15 +280,11 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
 
     private func runChat(system: String, user: String, maxTokens: Int, job: Job, yield: (String) -> Void) throws {
         guard let session else { throw LlamaError.notLoaded }
-        let maxTokens = min(maxTokens, session.contextLength / 2)
         let prompt = try session.chatPrompt(system: system, user: user)
         // Templates that already write the BOS marker must not get a second one from the tokenizer.
         let addBOS = !(session.beginningOfSequenceText.map(prompt.hasPrefix) ?? false)
-        let budget = session.contextLength - maxTokens - 1
-        let tokens = TokenWindow.fit(
-            try session.tokenize(prompt, addSpecial: addBOS, parseSpecial: true),
-            limit: budget, keepingFirst: 1
-        )
+        let tokens = try session.tokenize(prompt, addSpecial: addBOS, parseSpecial: true)
+        let maxTokens = try TokenWindow.replyRoom(prompt: tokens.count, wanted: maxTokens, context: session.contextLength)
         try session.evaluate(tokens, for: .rewrite, reserving: maxTokens, isCancelled: { job.isCancelled })
 
         let sampler = Self.makeChatSampler(vocabularySize: session.vocabularySize)
@@ -295,12 +293,13 @@ final class LlamaBackend: CompletionBackend, @unchecked Sendable {
         for _ in 0..<maxTokens {
             if job.isCancelled { throw CancellationError() }
             let token = session.sample(with: sampler)
-            if session.isEndOfGeneration(token) { break }
+            if session.isEndOfGeneration(token) { return }
             let text = decoder.decode(session.piece(token))
             if !text.isEmpty { yield(text) }
             if session.cachedTokenCount >= session.contextLength { break }
             try session.append(token)
         }
+        throw RewriteLimitError.cutOff
     }
 
     /// Low temperature keeps rewrites faithful; the mild repetition penalty prevents loops.

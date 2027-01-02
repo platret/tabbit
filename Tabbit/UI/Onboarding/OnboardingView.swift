@@ -94,7 +94,7 @@ struct OnboardingView: View {
 
             pages
 
-            if model.step == .done {
+            if model.step == .done && isReady {
                 celebration
             }
 
@@ -129,6 +129,11 @@ struct OnboardingView: View {
             model.flash(.excited, for: 1.8)
             model.play(.hop)
         }
+        .onChange(of: isReady) { _, ready in
+            guard ready, model.step == .done else { return }
+            preferences.hasCompletedOnboarding = true
+            model.celebrateReady()
+        }
         .ignoresSafeArea()
     }
 
@@ -136,7 +141,7 @@ struct OnboardingView: View {
 
     private var bunny: some View {
         BunnyView(mood: model.mood(downloading: isDownloading, modelReady: modelReady,
-                                   permissionsGranted: hasRequired, waitingOn: waitingOn),
+                                   permissionsGranted: hasRequired, waitingOn: waitingOn, isReady: isReady),
                   size: OnboardingStage.bunnySide,
                   style: .standing,
                   motion: model.isSnapshot ? .still : .lively,
@@ -169,7 +174,8 @@ struct OnboardingView: View {
 
     private var bubble: some View {
         let line = model.line(permissionsGranted: hasRequired, downloading: isDownloading,
-                              modelReady: modelReady, needsRestart: needsRestart)
+                              modelReady: modelReady, needsRestart: needsRestart,
+                              modelFailed: modelFailed, isReady: isReady)
         return SpeechBubble(line: line, tail: stage.tail, tailOffset: stage.tailOffset, titleSize: stage.titleSize)
             .id(line)
             .transition(.asymmetric(
@@ -230,7 +236,7 @@ struct OnboardingView: View {
         case .model: BrainContent(stateOverride: model.modelStateOverride, advice: model.modelAdvice)
         case .personalize: PersonalizeContent(model: model)
         case .tryIt: PlaygroundView(model: model)
-        case .done: DoneContent(keys: model.keys, firstName: model.firstName)
+        case .done: DoneContent(keys: model.keys, firstName: model.firstName, gaps: gaps, onFix: fix)
         }
     }
 
@@ -272,6 +278,10 @@ struct OnboardingView: View {
                 // No Return shortcut here: a stray Return while practising should not skip the lessons.
                 Button("Skip practice") { advance() }
                     .buttonStyle(OnboardingQuietButtonStyle())
+            } else if model.step == .done && !isReady {
+                // The rows carry the orange button.
+                Button("Finish later") { advance() }
+                    .buttonStyle(OnboardingQuietButtonStyle())
             } else {
                 Button(primaryTitle, action: advance)
                     .buttonStyle(OnboardingPrimaryButtonStyle())
@@ -298,8 +308,7 @@ struct OnboardingView: View {
     }
 
     private func advance() {
-        if let next = model.step.next {
-            if next == .done { preferences.hasCompletedOnboarding = true }
+        if let next = model.nextStep {
             move(to: next)
         } else {
             preferences.hasCompletedOnboarding = true
@@ -339,12 +348,24 @@ struct OnboardingView: View {
     private func move(to step: OnboardingStep, animation: Animation?) {
         guard step != model.step else { return }
         let model = model
+        let isReady = isReady
+        // With something missing the tour stays open for a relaunch, until "Finish later".
+        if step == .done && isReady { preferences.hasCompletedOnboarding = true }
         if model.aim(at: step) && !model.isSnapshot {
             DispatchQueue.main.async {
-                withAnimation(animation) { model.go(to: step) }
+                withAnimation(animation) { model.go(to: step, isReady: isReady) }
             }
         } else {
-            withAnimation(animation) { model.go(to: step) }
+            withAnimation(animation) { model.go(to: step, isReady: isReady) }
+        }
+    }
+
+    /// From the last page back to a step that is not finished. Heading back, so the page leaves the other way.
+    private func fix(_ step: OnboardingStep) {
+        let model = model
+        model.aim(at: step)
+        DispatchQueue.main.async {
+            withAnimation(motionAnimation(OnboardingMotion.page)) { model.fix(step) }
         }
     }
 
@@ -366,10 +387,30 @@ struct OnboardingView: View {
         return permissions.needsRestart
     }
 
+    /// What is still missing. Review renders never read this Mac's own state.
+    private var gaps: [SetupGap] { model.gapsOverride ?? (model.isSnapshot ? [] : SetupGap.current()) }
+
+    /// Tabbit works, or will by itself once its download is done.
+    private var isReady: Bool { !gaps.contains(where: \.needsAction) }
+
+    private var modelFailed: Bool {
+        if let override = model.modelStateOverride {
+            if case .failed = override { return true }
+            return false
+        }
+        if model.isSnapshot { return false }
+        return OnboardingModelChoice.offered(in: store.catalog, advice: model.modelAdvice,
+                                             appleIsAvailable: AppleIntelligenceStatus.current.isAvailable).contains {
+            if case .failed = store.state(for: $0.id) { return true }
+            return false
+        }
+    }
+
     private var isDownloading: Bool {
         if let override = model.modelStateOverride, case .downloading = override { return true }
         guard model.modelStateOverride == nil else { return false }
-        return OnboardingModelChoice.offered(in: store.catalog, advice: model.modelAdvice).contains {
+        return OnboardingModelChoice.offered(in: store.catalog, advice: model.modelAdvice,
+                                             appleIsAvailable: AppleIntelligenceStatus.current.isAvailable).contains {
             if case .downloading = store.state(for: $0.id) { return true }
             return false
         }

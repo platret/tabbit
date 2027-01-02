@@ -21,8 +21,10 @@ protocol KeyMonitoring: AnyObject {
 /// Reads the focused text field through the Accessibility API.
 @MainActor
 protocol FocusReading: AnyObject {
-    /// nil when no editable text element is focused.
+    /// nil when no editable text element is focused. On a site Tabbit is turned off for it comes back without text or caret.
     func snapshot() -> FieldSnapshot?
+    /// The same with the text, on a blocked site too: only for what the user asks for there, a rewrite of the selection.
+    func requestedSnapshot() -> FieldSnapshot?
     /// The same read right after a key, when the app may not have applied it yet: what it does not find then says nothing
     /// about later reads.
     func earlySnapshot() -> FieldSnapshot?
@@ -42,6 +44,7 @@ protocol FocusReading: AnyObject {
 
 extension FocusReading {
     func earlySnapshot() -> FieldSnapshot? { snapshot() }
+    func requestedSnapshot() -> FieldSnapshot? { snapshot() }
     var isCaretComing: Bool { false }
     func forgetCaretEstimate() {}
     func fieldLabel(of element: AXUIElement) -> String? { nil }
@@ -72,10 +75,13 @@ protocol SuggestionPresenting: AnyObject {
     /// Lists numbered next words with the suggestion on screen, or on their own at the caret of `field`; an empty list
     /// takes them away. `show`, `update` and `hide` take them away too. False when the user cannot see them.
     @discardableResult func showChoices(_ words: [String], for field: FieldSnapshot?) -> Bool
+    /// The numbered next words are where the user can see them.
+    var areChoicesVisible: Bool { get }
     func hide()
 }
 
 extension SuggestionPresenting {
+    var areChoicesVisible: Bool { false }
     @discardableResult func showChoices(_ words: [String], for field: FieldSnapshot?) -> Bool { false }
     @discardableResult func showChoices(_ words: [String]) -> Bool { showChoices(words, for: nil) }
 }
@@ -91,7 +97,7 @@ protocol CompletionBackend: AnyObject {
     /// Continue the text. Streams text pieces; finishes at the word limit, a newline or end of sentence.
     func complete(_ request: CompletionRequest) -> AsyncThrowingStream<String, Error>
     /// The likeliest next words, likeliest first, each as it would be inserted at the caret. None when the
-    /// chance that one of them is right is below `minChance`.
+    /// chance that one of them is right is below `minChance`, or when a number is likely.
     func wordChoices(_ request: CompletionRequest, minChance: Float) -> AsyncThrowingStream<String, Error>
     /// Synonyms for a word in its sentence, as one line of text for `Synonyms.parse`.
     func synonyms(_ request: SynonymRequest) -> AsyncThrowingStream<String, Error>

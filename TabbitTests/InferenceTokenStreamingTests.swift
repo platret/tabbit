@@ -73,6 +73,16 @@ final class InferenceTokenStreamingTests: XCTestCase {
         XCTAssertEqual(TokenWindow.fit([1, 2, 3], limit: 4, keepingFirst: 1), [1, 2, 3])
     }
 
+    /// What a rewrite gives back takes the place of the text, so nothing may be missing from either.
+    func testARewriteThatDoesNotFitIsRefusedInsteadOfCut() throws {
+        XCTAssertEqual(try TokenWindow.replyRoom(prompt: 300, wanted: 500, context: 4096), 500)
+        XCTAssertEqual(try TokenWindow.replyRoom(prompt: 2400, wanted: 2048, context: 4096), 1695, "all the room there is")
+        XCTAssertThrowsError(try TokenWindow.replyRoom(prompt: 3500, wanted: 2048, context: 4096)) {
+            XCTAssertEqual($0 as? RewriteLimitError, .tooLong)
+        }
+        XCTAssertThrowsError(try TokenWindow.replyRoom(prompt: 9000, wanted: 96, context: 4096))
+    }
+
     // MARK: Chat formats
 
     func testGemma4ChatFormat() {

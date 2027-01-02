@@ -38,12 +38,6 @@ struct ModelsPage: View {
                 SettingsSection(title: "Apple Intelligence") {
                     AppleIntelligenceCard()
                 }
-            case .mlx:
-                SettingsSection(title: "MLX") {
-                    SettingsCard {
-                        EmptyStateRow(text: "MLX models are coming soon. Pick another provider for now.")
-                    }
-                }
             case .ollama:
                 LocalServerSection(connection: ollama, autoCheck: autoCheck)
                     .id(ProviderKind.ollama)
@@ -145,7 +139,7 @@ struct ModelUpgradeCard: View {
     }
 }
 
-/// "Local (Llama / GGUF) ⌄" menu. MLX is listed but disabled until a backend exists for it.
+/// "Local (Llama / GGUF) ⌄" menu.
 private struct ProviderMenu: View {
     var selection: ProviderKind
     var onChange: (ProviderKind) -> Void
@@ -157,12 +151,11 @@ private struct ProviderMenu: View {
                     onChange(provider)
                 } label: {
                     if provider == selection {
-                        Label(title(for: provider), systemImage: "checkmark")
+                        Label(provider.title, systemImage: "checkmark")
                     } else {
-                        Text(title(for: provider))
+                        Text(provider.title)
                     }
                 }
-                .disabled(!Self.isSupported(provider))
             }
         } label: {
             Text(selection.title)
@@ -171,14 +164,6 @@ private struct ProviderMenu: View {
         .menuStyle(.borderlessButton)
         .fixedSize()
         .accessibilityLabel("Provider")
-    }
-
-    private func title(for provider: ProviderKind) -> String {
-        Self.isSupported(provider) ? provider.title : "\(provider.title) — coming soon"
-    }
-
-    static func isSupported(_ provider: ProviderKind) -> Bool {
-        provider != .mlx
     }
 }
 
@@ -401,7 +386,7 @@ private struct ModelRow: View {
     @ViewBuilder private var trailing: some View {
         switch state {
         case .notInstalled:
-            Button("Download") { store.download(model.id) }
+            Button(store.isPartlyDownloaded(model.id) ? "Continue" : "Download") { store.download(model.id) }
                 .buttonStyle(.soft)
         case .failed:
             Button("Try Again") { store.download(model.id) }

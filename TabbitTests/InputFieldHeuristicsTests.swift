@@ -17,6 +17,10 @@ final class InputFieldHeuristicsTests: XCTestCase {
             "verificationCode", "cc-number", "Card number", "cardNumber", "CVC", "cvv", "Security code",
             "cc-csc", "2FA code", "secure text field", "Code de vérification", "Bestätigungscode", "PIN",
             "novasenha", "minhaSenhaAtual", "onetimecode", "oneTimeCode",
+            "Passphrase", "Recovery phrase", "Einmalcode", "TAN-Nummer", "mtan", "mTAN-Code", "SMS-TAN", "Codice di verifica",
+            "Sicherheitscode", "Kartennummer", "Kreditkartennummer", "Kartenprüfnummer", "Code de sécurité",
+            "Numéro de carte", "Codice di sicurezza", "Numero della carta", "Código de seguridad", "Número de tarjeta",
+            "Número do cartão", "Kaartnummer",
         ]
         for hint in hints {
             XCTAssertTrue(SecureFieldDetector.containsSensitiveHint(hint), hint)
@@ -28,6 +32,8 @@ final class InputFieldHeuristicsTests: XCTestCase {
             "Message", "Search", "Subject", "To:", "Write a reply…", "composer", "hotpink", "footprint",
             "spinner", "Type a message", "Notes", "address-line1", "username", "email",
             "Message Hansen, Hanna", "Wir müssen handeln", "Message Simone Time",
+            "Message Tan", "Kundennummer", "Karte auswählen", "Carte de visite", "Code postal", "Numéro de téléphone",
+            "Parola chiave", "Kreditkarte oder Rechnung?",
         ]
         for text in ordinary {
             XCTAssertFalse(SecureFieldDetector.containsSensitiveHint(text), text)

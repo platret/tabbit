@@ -4,8 +4,8 @@ import Foundation
 ///
 /// Models predict word pieces, so the likeliest pieces are not yet the likeliest words ("some" may become "something").
 /// This follows the likeliest path first and lists a word once the model would start the next one, so the words come
-/// out in order of their probability. It only compares words with each other: no limit here depends on how sure a
-/// particular model tends to be.
+/// out in order of their probability. Words are only compared with each other, not with a limit that depends on how sure
+/// a particular model tends to be; `maxNumberChance` is the exception.
 struct WordChoiceSearch {
     /// One possible next token.
     struct Next {
@@ -27,6 +27,24 @@ struct WordChoiceSearch {
     var maxWordLength = 20
     /// The words found have to be this likely together, or none is listed.
     var minChance: Float = 0
+    /// Nothing is listed when a number is this likely to come next: its digit would take a row instead of being typed.
+    var maxNumberChance = Self.numberChance
+
+    /// Measured on 24 places before a number and 48 before a word that were not used to pick it. With the plain Gemma 4 E2B
+    /// the list was gone at 20 of 23 numbers and lost at 7 of 48 words, with the chat model at 15 of 22 and 4 of 41. The aim
+    /// (90 % gone, 5 % lost) is out of reach: many of the lost ones could go on with a number too ("He was born in").
+    static let numberChance: Float = 0.25
+
+    /// Chat models like to spell numbers out where people type digits ("Our daughter turned"). Without "one", which is also
+    /// "a" in most languages, and without words that mean something else in another one ("once", "due", "sei", "neuf").
+    private static let numberWords: Set<String> = [
+        "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "fifteen", "twenty", "thirty",
+        "forty", "fifty", "hundred", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf",
+        "fünfzehn", "zwanzig", "dreissig", "dreißig", "vierzig", "fünfzig", "hundert", "deux", "trois", "quatre", "cinq", "sept",
+        "huit", "dix", "onze", "douze", "quinze", "vingt", "trente", "tre", "quattro", "cinque", "sette", "otto", "nove", "dieci",
+        "undici", "dodici", "quindici", "venti", "trenta", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve",
+        "diez", "doce", "quince", "veinte", "treinta",
+    ]
 
     private struct Path {
         var tokens: [Int32] = []
@@ -35,6 +53,8 @@ struct WordChoiceSearch {
         var probability: Float = 1
         /// Set once the word is complete.
         var word: String?
+        /// Only spaces so far (some models have a token for the space before a digit), so a number may still come.
+        var isBlank = true
     }
 
     private enum Reading: Equatable {
@@ -42,6 +62,7 @@ struct WordChoiceSearch {
         case open
         /// A word with something after it.
         case word(String)
+        case number
         case unusable
     }
 
@@ -57,9 +78,13 @@ struct WordChoiceSearch {
         var seen = Set<String>()
         var best: Float?
         var chance: Float = 0
+        var numberChance: Float = 0
         var steps = 0
 
-        while found.count < Self.maxWords, let index = paths.indices.max(by: { paths[$0].probability < paths[$1].probability }) {
+        // A space that may lead to a number goes first, so the list is not full before the number is seen.
+        while found.count < Self.maxWords,
+              let index = paths.firstIndex(where: { $0.isBlank && numberChance + $0.probability >= maxNumberChance })
+                ?? paths.indices.max(by: { paths[$0].probability < paths[$1].probability }) {
             let path = paths.remove(at: index)
             if let best, path.probability < best * minShareOfBest { break }
             if let word = path.word {
@@ -87,14 +112,19 @@ struct WordChoiceSearch {
                 longer.healing.consume(candidate.bytes)
                 longer.probability = probability
                 switch read(longer.bytes, healingLength: healingLength) {
-                case .open: paths.append(longer)
+                case .open:
+                    longer.isBlank = Self.text(longer.bytes, after: healingLength).allSatisfy { $0 == " " }
+                    paths.append(longer)
                 case .word(let word): finished[word, default: 0] += probability
+                case .number: numberChance += probability
                 case .unusable: break
                 }
             }
             for (word, probability) in finished {
-                paths.append(Path(healing: path.healing, probability: probability, word: word))
+                if Self.numberWords.contains(word.trimmingCharacters(in: .whitespaces).lowercased()) { numberChance += probability }
+                paths.append(Path(healing: path.healing, probability: probability, word: word, isBlank: false))
             }
+            if numberChance >= maxNumberChance { return [] }
         }
         return chance >= minChance ? found : []
     }
@@ -105,6 +135,7 @@ struct WordChoiceSearch {
         let text = Self.text(bytes, after: healingLength)
         let body = text.drop { $0 == " " }
         guard let first = body.first else { return .open }
+        if first.isNumber { return .number }
         guard first.isLetter else { return .unusable }
         let word = body.prefix(while: Self.isWordCharacter)
         guard word.count <= maxWordLength else { return .unusable }

@@ -166,6 +166,26 @@ final class InferenceLocalServerRecoveryTests: XCTestCase {
                                                       provider: .lmStudio, chat: true), [.text("Hi")])
     }
 
+    /// Replace would swap the whole selection for a text without its end.
+    func testARewriteTheServerCutOffFails() async throws {
+        let ollama = #"{"message":{"role":"assistant","content":"Dear team, we"},"done":false}"# + "\n"
+            + #"{"message":{"role":"assistant","content":""},"done":true,"done_reason":"length"}"# + "\n"
+        let lmStudio = "data: " + #"{"choices":[{"delta":{"content":"Dear team, we"},"finish_reason":null}]}"# + "\n\n"
+            + "data: " + #"{"choices":[{"delta":{},"finish_reason":"length"}]}"# + "\n\n" + "data: [DONE]\n\n"
+        for (provider, answer) in [(ProviderKind.ollama, ollama), (.lmStudio, lmStudio)] {
+            let backend = LocalServerBackend(provider: provider, address: "", model: "m",
+                                             transport: StubLocalServerTransport(fallback: .split(answer, every: 9)))
+            do {
+                _ = try await InferenceLocalServerTests.collect(backend.generate(system: "s", user: "u", maxTokens: 96))
+                XCTFail("a cut answer passed as whole")
+            } catch {
+                XCTAssertEqual(error as? RewriteLimitError, .cutOff)
+            }
+        }
+        XCTAssertEqual(LocalServerAPI.parseStreamLine(#"{"response":"","done":true,"done_reason":"length"}"#, provider: .ollama, chat: false),
+                       [.done], "a suggestion ends at its limit all the time")
+    }
+
     func testARewriteThatOnlyThoughtSaysSoPlainly() async throws {
         let thinking = #"{"message":{"role":"assistant","content":"","thinking":"The user wants"},"done":false}"# + "\n"
             + #"{"message":{"role":"assistant","content":""},"done":true,"done_reason":"length"}"# + "\n"

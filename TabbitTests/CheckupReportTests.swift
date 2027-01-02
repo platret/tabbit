@@ -127,6 +127,8 @@ final class CheckupReportTests: XCTestCase {
             "Server: not used",
             "Accessibility: granted",
             "Input Monitoring: not granted",
+            "Last crash: none in the last 14 days",
+            "Crash place: none",
         ])
     }
 

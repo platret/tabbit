@@ -37,25 +37,33 @@ final class InferenceService {
         var isBase = false
     }
 
+    /// How short the whole Mac is of memory, as macOS tells it.
+    enum MemoryPressure { case normal, warning, critical }
+
     typealias BackendFactory = @MainActor (Selection) throws -> CompletionBackend
 
     private(set) var status: Status = .idle
     /// For Ollama and LM Studio: whether the server answered the last time the backend was loaded.
     /// nil for the built-in providers and before the first check.
     private(set) var serverReachable: Bool?
+    /// While memory is short a model nobody uses is freed sooner. It comes back with the next key, as after a long idle time.
+    @ObservationIgnored var memoryPressure = MemoryPressure.normal {
+        didSet { sleepIfIdle() }
+    }
 
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let models: ModelStore
     @ObservationIgnored private let makeBackend: BackendFactory
     @ObservationIgnored private let customSelection: (@MainActor () -> Selection)?
     @ObservationIgnored private let idleUnloadInterval: Duration?
+    @ObservationIgnored private let now: () -> ContinuousClock.Instant
     @ObservationIgnored private let serverRetryDelay: Duration
     /// When a failed Ollama or LM Studio load may be tried again (the other app may simply not be up yet).
     @ObservationIgnored private var serverRetryAt: ContinuousClock.Instant?
     @ObservationIgnored private var loaded: CompletionBackend?
     @ObservationIgnored private var currentSelection: Selection?
     @ObservationIgnored private var loadGeneration = 0
-    @ObservationIgnored private var lastUse = ContinuousClock.now
+    @ObservationIgnored private var lastUse: ContinuousClock.Instant
     @ObservationIgnored private var unloadedWhileIdle = false
     @ObservationIgnored private var idleWatcher: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(subsystem: "app.tabbit.Tabbit", category: "Inference")
@@ -65,6 +73,7 @@ final class InferenceService {
     ///   - idleUnloadInterval: free the model after this long without requests; nil keeps it loaded.
     ///   - serverRetryDelay: how long after a failed Ollama or LM Studio load the next request tries again while
     ///     the server is not up; other server problems wait six times as long.
+    ///   - now: the clock for idle times.
     ///   - selection: which model to load; nil follows the model picked in Settings.
     ///   - makeBackend: builds the backend for a selection; the default creates the real backends.
     init(
@@ -72,6 +81,7 @@ final class InferenceService {
         models: ModelStore? = nil,
         idleUnloadInterval: Duration? = .seconds(30 * 60),
         serverRetryDelay: Duration = .seconds(5),
+        now: @escaping () -> ContinuousClock.Instant = { .now },
         selection: (@MainActor () -> Selection)? = nil,
         makeBackend: BackendFactory? = nil
     ) {
@@ -79,6 +89,8 @@ final class InferenceService {
         self.models = models ?? .shared
         self.idleUnloadInterval = idleUnloadInterval
         self.serverRetryDelay = serverRetryDelay
+        self.now = now
+        lastUse = now()
         customSelection = selection
         self.makeBackend = makeBackend ?? Self.makeDefaultBackend
     }
@@ -99,7 +111,7 @@ final class InferenceService {
             }
             return nil
         }
-        lastUse = .now
+        lastUse = now()
         return loaded
     }
 
@@ -124,7 +136,7 @@ final class InferenceService {
             await warmUp(backend)
             guard generation == loadGeneration else { return backend.unload() }
             loaded = backend
-            lastUse = .now
+            lastUse = now()
             status = .ready
             if selection.provider.isLocalServer { serverReachable = true }
             startIdleWatcher()
@@ -240,8 +252,6 @@ final class InferenceService {
             if #available(macOS 26, *) { return AppleIntelligenceBackend() }
             #endif
             throw LoadError.unsupported(AppleIntelligence.unavailableReason ?? "Apple Intelligence is not available.")
-        case .mlx:
-            throw LoadError.unsupported("MLX models are not supported yet. Pick a GGUF model instead.")
         case .ollama, .lmStudio:
             return LocalServerBackend(provider: selection.provider, address: selection.serverAddress, model: selection.modelID)
         }
@@ -256,12 +266,25 @@ final class InferenceService {
             while !Task.isCancelled {
                 try? await Task.sleep(for: min(interval, .seconds(60)))
                 guard let self, !Task.isCancelled else { return }
-                if self.status == .ready, ContinuousClock.now - self.lastUse >= interval {
-                    self.logger.info("Unloading the model after being idle")
-                    self.sleep()
-                    return
-                }
+                self.sleepIfIdle()
             }
+        }
+    }
+
+    /// Unloading cancels the watcher; the next load starts a new one.
+    private func sleepIfIdle() {
+        guard status == .ready, let limit = idleLimit, now() - lastUse >= limit else { return }
+        logger.info("Unloading the model after being idle, memory pressure \(String(describing: self.memoryPressure), privacy: .public)")
+        sleep()
+    }
+
+    private var idleLimit: Duration? {
+        // Apple Intelligence, Ollama and LM Studio keep their model in a process of their own.
+        guard let interval = idleUnloadInterval, currentSelection?.provider == .llama else { return idleUnloadInterval }
+        switch memoryPressure {
+        case .normal: return interval
+        case .warning: return min(interval, .seconds(5 * 60))
+        case .critical: return min(interval, .seconds(60))
         }
     }
 }

@@ -129,7 +129,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
                 for line in lines.feed(chunk) {
                     for event in LocalServerAPI.parseStreamLine(line, provider: kind, chat: false) ?? [] {
                         switch event {
-                        case .text, .thinking, .done:
+                        case .text, .thinking, .done, .cutOff:
                             break reading
                         case .error(let message):
                             throw LocalServerAPI.streamError(message, provider: kind, model: model, keepServerText: true)
@@ -246,6 +246,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
                     var finished = false
                     var sawText = false
                     var sawThinking = false
+                    var isCutOff = false
                     let bytes = transport.stream(makeRequest(baseURL), timeout: timeout)
                     func handle(_ line: String) throws -> Bool {
                         guard let events = LocalServerAPI.parseStreamLine(line, provider: provider, chat: chat) else { return false }
@@ -262,6 +263,9 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
                             case .thinking:
                                 sawThinking = true
                             case .done:
+                                return true
+                            case .cutOff:
+                                isCutOff = true
                                 return true
                             case .error(let message):
                                 throw LocalServerAPI.streamError(message, provider: provider, model: model)
@@ -288,6 +292,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
                     }
                     try Task.checkCancellation()
                     if chat, !sawText, sawThinking { throw LocalServerError.thinkingOnly(provider) }
+                    if isCutOff { throw RewriteLimitError.cutOff }
                     if !finished {
                         let rest = finish()
                         if !rest.text.isEmpty { continuation.yield(rest.text) }
@@ -297,7 +302,8 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
                     let mapped = Task.isCancelled
                         ? CancellationError()
                         : Self.mapError(error, provider: provider, model: model, keepServerText: false)
-                    if !(mapped is CancellationError) { onFailure?(mapped) }
+                    // The server is fine when an answer was only too long.
+                    if !(mapped is CancellationError), !(mapped is RewriteLimitError) { onFailure?(mapped) }
                     if (mapped as? LocalServerError)?.isUnreachable == true {
                         // Expected while the other app is closed; every keystroke would say it again.
                         logger.debug("\(provider.serverName, privacy: .public) request failed: \(Self.logLabel(mapped), privacy: .public)")
@@ -316,7 +322,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
 
     static func mapError(_ error: Error, provider: ProviderKind, model: String?, keepServerText: Bool) -> Error {
         switch error {
-        case is CancellationError, is LocalServerError:
+        case is CancellationError, is LocalServerError, is RewriteLimitError:
             return error
         case let status as LocalServerHTTPStatus:
             return LocalServerAPI.error(status: status.status, body: status.body, provider: provider, model: model,
@@ -333,6 +339,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
     }
 
     private static func logLabel(_ error: Error) -> String {
+        if error is RewriteLimitError { return "answer cut off" }
         guard let error = error as? LocalServerError else { return "unknown" }
         switch error {
         case .invalidAddress: return "invalid address"

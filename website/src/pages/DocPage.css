@@ -180,3 +180,11 @@
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
+
+/* a second, quieter line in a table's first column */
+.doc__table th .doc__sub {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  color: var(--ink-2);
+}

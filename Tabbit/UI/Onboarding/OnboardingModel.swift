@@ -31,10 +31,10 @@ enum OnboardingModelChoice {
     }
 
     /// What the tour offers to download on this Mac, the recommended one first.
-    static func offered(in catalog: [ModelEntry], advice: ModelAdvice) -> [ModelEntry] {
+    static func offered(in catalog: [ModelEntry], advice: ModelAdvice, appleIsAvailable: Bool) -> [ModelEntry] {
         let first = catalog.first { $0.id == advice.recommendedID } ?? recommended(in: catalog)
-        let bigger = catalog.first { $0.id == advice.biggerID }
-        return [first, bigger].compactMap { $0 }
+        let other = advice.biggerID ?? advice.lighterID(appleIsAvailable: appleIsAvailable)
+        return [first, catalog.first { $0.id == other }].compactMap { $0 }
     }
 }
 
@@ -168,6 +168,10 @@ final class OnboardingModel {
     var celebrationFrameOverride: Double?
     /// Review renders only: draws the permissions step as if Tabbit needed a restart (nil reads the real state).
     var restartOverride: Bool?
+    /// Review renders only: what the last page says is still missing.
+    var gapsOverride: [SetupGap]?
+    /// True after the last page sent the user back to a step to finish it: Continue then returns to the last page.
+    private(set) var isFixing = false
     /// True when this tour picked up where an earlier launch left off (the bunny says welcome back).
     private(set) var isResumed = false
     /// Called on every step change with the step and the furthest one reached, to save them for a relaunch.
@@ -225,6 +229,8 @@ final class OnboardingModel {
         let model = OnboardingModel(step: resume?.step ?? .welcome, furthest: resume?.furthest, keys: keys,
                                     name: preferences.userName)
         model.isResumed = resume != nil
+        // Restarted for a permission while fixing something from the last page.
+        model.isFixing = resume != nil && (preferences.tourProgress?.furthest ?? 0) >= OnboardingStep.done.rawValue
         model.learningPreferences = preferences
         model.systemPredictions = systemPredictions
         model.isFirstRun = !preferences.hasCompletedOnboarding
@@ -262,7 +268,25 @@ final class OnboardingModel {
 
     // MARK: Steps
 
-    func go(to newStep: OnboardingStep) {
+    /// Where Continue leads.
+    var nextStep: OnboardingStep? { isFixing && step != .done ? .done : step.next }
+
+    /// From the last page back to the step that fixes what is missing.
+    func fix(_ gap: OnboardingStep) {
+        isFixing = true
+        go(to: gap)
+    }
+
+    /// Everything works now: the finale, also when the last missing piece arrives while the last page is up.
+    func celebrateReady() {
+        onSound?(.finale)
+        guard !isSnapshot else { return }
+        // Two hops with ^ ^ eyes (and the carrot burst), then a pleased look up at the menu bar.
+        flash(.excited, for: 1.4)
+    }
+
+    /// `isReady`: whether Tabbit has all it needs, for the last page. Without it there is nothing to celebrate yet.
+    func go(to newStep: OnboardingStep, isReady: Bool = true) {
         guard newStep != step else { return }
         let oldStep = step
         forward = newStep.rawValue > step.rawValue
@@ -276,14 +300,14 @@ final class OnboardingModel {
         if newStep.rawValue > furthest.rawValue { furthest = newStep }
         if newStep == .personalize { seedPhraseLearning(reachedBefore: reachedBefore) }
         onProgress?(step, furthest)
+        if newStep == .done {
+            isFixing = false
+            if isReady { return celebrateReady() }
+        }
         // Moving on gets a very soft tick; arriving at the end gets the finale. Going back is silent.
-        if forward { onSound?(newStep == .done ? .finale : .stepForward) }
+        if forward { onSound?(.stepForward) }
         guard !isSnapshot else { return }
         switch newStep {
-        case .done:
-            // The moment of success: two hops with ^ ^ eyes (and the carrot burst), then a pleased look up at
-            // the menu bar.
-            flash(.excited, for: 1.4)
         case .name:
             // It hops over to its new spot, then an ear perks up: listening. (The wave belongs to
             // "Nice to meet you", not to the question.)
@@ -606,7 +630,7 @@ final class OnboardingModel {
 
     /// The mood the bunny shows now: a fresh reaction, else the pointer, else the step's own mood.
     func mood(downloading: Bool, modelReady: Bool, permissionsGranted: Bool,
-              waitingOn: PermissionKind? = nil) -> BunnyMood {
+              waitingOn: PermissionKind? = nil, isReady: Bool = true) -> BunnyMood {
         if let reaction { return reaction }
         switch step {
         case .welcome:
@@ -632,7 +656,8 @@ final class OnboardingModel {
         case .tryIt:
             return script.tonesOpen ? .curious(.down) : .curious(.downRight)
         case .done:
-            // pleased, looking up at its icon in the menu bar
+            // over at what is missing; else pleased, looking up at its icon in the menu bar
+            guard isReady else { return .curious(.left) }
             return .happy(.upRight)
         }
     }
@@ -692,7 +717,8 @@ final class OnboardingModel {
     // MARK: Lines
 
     /// What the bunny says on the current step (a reaction line wins while it lasts).
-    func line(permissionsGranted: Bool, downloading: Bool, modelReady: Bool, needsRestart: Bool = false) -> BubbleLine {
+    func line(permissionsGranted: Bool, downloading: Bool, modelReady: Bool, needsRestart: Bool = false,
+              modelFailed: Bool = false, isReady: Bool = true) -> BubbleLine {
         if let reactionLine { return reactionLine }
         switch step {
         case .welcome:
@@ -721,6 +747,9 @@ final class OnboardingModel {
             if modelReady {
                 return BubbleLine(text: "Brain installed. I feel smarter already.")
             }
+            if modelFailed {
+                return BubbleLine(text: "My brain got stuck on the way. The reason is right below.")
+            }
             return BubbleLine(text: "Now give me a brain. It runs right here on your Mac, so your words never leave it.")
         case .personalize:
             if !LearningKind.allCases.contains(where: learns) {
@@ -732,6 +761,10 @@ final class OnboardingModel {
         case .tryIt:
             return lessonLine
         case .done:
+            guard isReady else {
+                return BubbleLine(title: "I can’t wait to help.",
+                                  text: "I live up there in your menu bar. Click me any time to finish this.")
+            }
             return BubbleLine(title: "That’s me up there!",
                               text: "I live in your menu bar. Click me to pause, or to change any of this.")
         }

@@ -42,8 +42,8 @@ final class RewritePresetRulesTests: XCTestCase {
         func problems(_ name: String, _ prompt: String, _ list: [RewritePreset] = RewritePreset.defaults) -> [RewritePresetRules.Problem] {
             RewritePresetRules.problems(name: name, prompt: prompt, existing: list)
         }
-        XCTAssertEqual(problems(String(repeating: "a", count: 30), String(repeating: "b", count: 500)), [])
-        XCTAssertEqual(problems(String(repeating: "a", count: 31), String(repeating: "b", count: 501)), [.nameTooLong, .promptTooLong])
+        XCTAssertEqual(problems(String(repeating: "a", count: 30), String(repeating: "b", count: 1_000)), [])
+        XCTAssertEqual(problems(String(repeating: "a", count: 31), String(repeating: "b", count: 1_001)), [.nameTooLong, .promptTooLong])
         XCTAssertEqual(problems(" \n ", "  "), [.emptyName, .emptyPrompt])
         let full = defaults + (1...20).map { custom("Preset \($0)") }
         XCTAssertEqual(problems("One more", "x", full), [.tooMany])
@@ -58,14 +58,14 @@ final class RewritePresetRulesTests: XCTestCase {
             RewritePreset(id: .translate, ownName: "Nope", ownPrompt: "Nope", isHidden: true),
             RewritePreset(id: .tone(.casual), ownName: " Casual ", ownPrompt: RewritePrompts.toneTask(.casual)),
             custom("  \n"), custom("No prompt", prompt: " "),
-            custom(String(repeating: "n", count: 40), prompt: String(repeating: "p", count: 600)),
+            custom(String(repeating: "n", count: 40), prompt: String(repeating: "p", count: 1_200)),
         ]
         let clean = RewritePresetRules.sanitized(list)
         XCTAssertEqual(clean.prefix(4).map(\.id), [twin.id, .translate, .tone(.casual), list[6].id])
         XCTAssertEqual(clean[1], RewritePreset(id: .translate, isHidden: true))
         XCTAssertEqual(clean[2], RewritePreset(id: .tone(.casual)), "an override that equals the default is not stored")
         XCTAssertEqual(clean[3].name.count, 30)
-        XCTAssertEqual(clean[3].prompt.count, 500)
+        XCTAssertEqual(clean[3].prompt.count, 1_000)
         XCTAssertEqual(clean.dropFirst(4).map(\.id), RewritePreset.defaults.map(\.id).filter { ![.translate, .tone(.casual)].contains($0) },
                        "missing built-ins come back at the end, in their own order")
         XCTAssertEqual(RewritePresetRules.sanitized((1...25).map { custom("P\($0)") }).filter(\.isCustom).count, 20)
@@ -274,7 +274,7 @@ final class RewritePresetPromptTests: XCTestCase {
         let typed = RewritePrompts.maxTokens(forOriginal: text, instruction: try XCTUnwrap(RewriteInstruction(tone: nil, custom: "x")))
         XCTAssertEqual(try budget(custom("Mine")), typed)
         XCTAssertEqual(try budget(RewritePreset(id: .tone(.shorter), ownPrompt: "Add a joke.")), typed)
-        XCTAssertEqual(try budget(RewritePreset(id: .tone(.longer), ownPrompt: "Add details.")),
-                       try budget(RewritePreset(id: .tone(.longer))), "never less than the tone's own")
+        XCTAssertGreaterThanOrEqual(try budget(RewritePreset(id: .tone(.longer), ownPrompt: "Add details.")),
+                                    try budget(RewritePreset(id: .tone(.longer))), "never less than the tone's own")
     }
 }

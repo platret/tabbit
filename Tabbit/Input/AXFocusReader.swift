@@ -14,21 +14,25 @@ final class AXFocusReader: FocusReading {
     /// The same in web editors, where range reads leave out the breaks between paragraphs (`WebTextPosition`). Chromium
     /// takes about 4 ms for 25,000 characters.
     static let wholeWebValueReadLimit = 20_000
-    /// Most parents walked from the focused element up to its web area.
-    static let maxWebAreaDepth = 40
+    /// Most parents walked in one read from the focused element up to its web area. Time runs out first in a slow app.
+    static let maxWebAreaDepth = 200
     /// Most elements visited when searching a browser window for its web area.
     static let maxWebAreaSearch = 400
     /// Font sizes outside this range are treated as unknown.
     nonisolated static let fontSizeRange: ClosedRange<CGFloat> = 4...300
-    static let fontSizePerLineHeight: CGFloat = 0.8
+    nonisolated static let fontSizePerLineHeight: CGFloat = 0.8
     /// Assumed font size for measuring when the field reports none.
-    static let defaultFontSize: CGFloat = 13
+    nonisolated static let defaultFontSize: CGFloat = 13
     /// Most elements tried, from the focused one up, for a text-marker caret in web content.
     static let maxTextMarkerDepth = 6
     /// Most time spent on the slow caret fallbacks in one read; the main thread also runs the event tap.
     static let fallbackBudget: TimeInterval = 0.06
     /// The same for the "Not working here?" check, which runs once and not while typing.
     static let checkupBudget: TimeInterval = 0.5
+    /// Most time one read spends on the way up to the web page. The next read goes on from there.
+    static let webAreaBudget: TimeInterval = 0.1
+    /// Most time spent looking for the page of a browser window whose focus is outside it.
+    static let webAreaSearchBudget: TimeInterval = 0.15
     /// Obsidian loses a request in its first tenths of a second.
     private static let electronStartTime: TimeInterval = 1
     private static let logger = Logger(subsystem: "app.tabbit.Tabbit", category: "Input")
@@ -44,9 +48,12 @@ final class AXFocusReader: FocusReading {
     private let systemWide = AXElement.systemWide()
     private let apps: RunningAppRegistry
     private let isSecureInputEnabled: () -> Bool
+    private let isBlockedHost: @MainActor (String) -> Bool
     /// The last focused element and the web area that contains it, so typing in one page
     /// does not walk the tree on every keystroke.
     private var webAreaCache: (element: AXUIElement, webArea: AXElement)?
+    /// How far the way up from the focused element got when its time ran out.
+    private var webAreaProgress: (element: AXUIElement, node: AXElement)?
     /// The last exact caret, to estimate the caret when a later read gets no geometry.
     private var caretMemory = CaretMemory()
     /// Slow caret probes that failed recently in the focused element, skipped for a while.
@@ -65,10 +72,12 @@ final class AXFocusReader: FocusReading {
     init(
         apps: RunningAppRegistry? = nil,
         messagingTimeout: Float = 0.05,
-        isSecureInputEnabled: @escaping () -> Bool = { IsSecureEventInputEnabled() }
+        isSecureInputEnabled: @escaping () -> Bool = { IsSecureEventInputEnabled() },
+        isBlockedHost: @escaping @MainActor (String) -> Bool = { _ in false }
     ) {
         self.apps = apps ?? .shared
         self.isSecureInputEnabled = isSecureInputEnabled
+        self.isBlockedHost = isBlockedHost
         // A timeout set on the system-wide element applies to every element: a hung app
         // must not freeze typing for the default six seconds.
         AXUIElementSetMessagingTimeout(systemWide.raw, messagingTimeout)
@@ -82,6 +91,14 @@ final class AXFocusReader: FocusReading {
     }
 
     func snapshot() -> FieldSnapshot? {
+        readFocusedField { [isBlockedHost] host in !(host.map(isBlockedHost) ?? false) }
+    }
+
+    func requestedSnapshot() -> FieldSnapshot? {
+        readFocusedField { _ in true }
+    }
+
+    private func readFocusedField(readsText: (_ host: String?) -> Bool) -> FieldSnapshot? {
         guard let frontmost = NSWorkspace.shared.frontmostApplication else { return nil }
         webAppPID = frontmost.processIdentifier
         apps.enableWebAccessibilityIfNeeded(pid: frontmost.processIdentifier)
@@ -92,7 +109,7 @@ final class AXFocusReader: FocusReading {
         }
         guard let pid = element.pid, let app = apps.info(for: pid) else { return nil }
         var noProbe: FocusProbe?
-        return readField(element, pid: pid, app: app, probe: &noProbe, readsText: { _ in true })
+        return readField(element, pid: pid, app: app, probe: &noProbe, readsText: readsText)
     }
 
     /// An editor that has not laid out the typed text yet may give no caret: that must not pause the caret lookups.
@@ -131,6 +148,14 @@ final class AXFocusReader: FocusReading {
 
         let window = AXCast.element(attributes[kAXWindowAttribute])
             ?? AXElement.application(pid).element(kAXFocusedWindowAttribute)
+        var pageHost: String?
+        if isBrowser(app) {
+            guard case .known(let host) = page(of: element) else {
+                Self.logger.notice("The browser was too slow to say which page the field is in; not read")
+                return nil
+            }
+            pageHost = host
+        }
         // Already in the batched read above: nothing extra is asked of the app.
         let hints = Self.hints(attributes, role: role, subrole: subrole)
         var snapshot = FieldSnapshot(
@@ -145,7 +170,7 @@ final class AXFocusReader: FocusReading {
             fieldFrame: Self.frame(attributes),
             fontSize: nil,
             isSecure: isSecure(hints),
-            browserHost: isBrowser(app) ? host(containing: element) : nil,
+            browserHost: pageHost,
             windowTitle: window?.string(kAXTitleAttribute),
             hints: hints)
         probe?.isSecure = snapshot.isSecure
@@ -811,30 +836,69 @@ final class AXFocusReader: FocusReading {
 
     // MARK: Browser host
 
-    private func host(containing element: AXElement) -> String? {
-        webArea(containing: element).flatMap(Self.host(ofWebArea:))
+    private enum Page {
+        /// nil when the element is in no web page.
+        case known(host: String?)
+        /// The app did not answer in time. It may be a site Tabbit is turned off for.
+        case unknown
     }
 
-    private func webArea(containing element: AXElement, hasTimeLeft: () -> Bool = { true }) -> AXElement? {
-        if let cache = webAreaCache, CFEqual(cache.element, element.raw) { return cache.webArea }
-        var current: AXElement? = element
-        for _ in 0..<Self.maxWebAreaDepth {
-            guard let node = current, hasTimeLeft() else { break }
-            let attributes = node.values([kAXRoleAttribute, kAXParentAttribute])
-            if AXCast.string(attributes[kAXRoleAttribute]) == AXExtraAttribute.webAreaRole {
-                webAreaCache = (element.raw, node)
-                return node
-            }
-            current = AXCast.element(attributes[kAXParentAttribute])
+    private func page(of element: AXElement) -> Page {
+        switch findWebArea(containing: element, hasTimeLeft: Self.timer(Self.webAreaBudget)) {
+        case .none: return .known(host: nil)
+        case .unfinished: return .unknown
+        case .found(let webArea):
+            let url = webArea.answer(kAXURLAttribute)
+            guard url.error != .cannotComplete else { return .unknown }
+            return .known(host: AXCast.url(url.value).flatMap(AppCatalog.host(of:)))
         }
-        return nil
+    }
+
+    private func host(containing element: AXElement) -> String? {
+        guard case .known(let host) = page(of: element) else { return nil }
+        return host
+    }
+
+    private func webArea(containing element: AXElement, hasTimeLeft: () -> Bool) -> AXElement? {
+        guard case .found(let webArea) = findWebArea(containing: element, hasTimeLeft: hasTimeLeft) else { return nil }
+        return webArea
+    }
+
+    private func findWebArea(containing element: AXElement, hasTimeLeft: () -> Bool) -> WebAreaWalk.Result<AXElement> {
+        if let cache = webAreaCache, CFEqual(cache.element, element.raw) { return .found(cache.webArea) }
+        let earlier = webAreaProgress.flatMap { CFEqual($0.element, element.raw) ? $0.node : nil }
+        webAreaProgress = nil
+        var result = Self.walkUp(from: earlier ?? element, hasTimeLeft: hasTimeLeft)
+        // The page can have changed since: only the whole way up tells that there is none.
+        if earlier != nil, case .none = result { result = Self.walkUp(from: element, hasTimeLeft: hasTimeLeft) }
+        switch result {
+        case .found(let webArea): webAreaCache = (element.raw, webArea)
+        case .unfinished(let node): webAreaProgress = (element.raw, node)
+        case .none: break
+        }
+        return result
+    }
+
+    private static func walkUp(from start: AXElement, hasTimeLeft: () -> Bool) -> WebAreaWalk.Result<AXElement> {
+        WebAreaWalk.up(from: start, maxDepth: maxWebAreaDepth, hasTimeLeft: hasTimeLeft) { node in
+            let answer = node.answers([kAXRoleAttribute, kAXParentAttribute])
+            if answer.error == .cannotComplete { return .noAnswer }
+            if AXCast.string(answer.values[kAXRoleAttribute]) == AXExtraAttribute.webAreaRole { return .webArea }
+            return AXCast.element(answer.values[kAXParentAttribute]).map { .parent($0) } ?? .top
+        }
+    }
+
+    private static func timer(_ budget: TimeInterval) -> () -> Bool {
+        let deadline = ProcessInfo.processInfo.systemUptime + budget
+        return { ProcessInfo.processInfo.systemUptime < deadline }
     }
 
     /// Breadth-first search with a budget, for when focus is outside the page (e.g. in the address bar).
     private func searchWebArea(in root: AXElement) -> AXElement? {
+        let hasTimeLeft = Self.timer(Self.webAreaSearchBudget)
         var queue = [root]
         var index = 0
-        while index < queue.count, index < Self.maxWebAreaSearch {
+        while index < queue.count, index < Self.maxWebAreaSearch, hasTimeLeft() {
             let node = queue[index]
             index += 1
             let attributes = node.values([kAXRoleAttribute, kAXChildrenAttribute])

@@ -184,7 +184,8 @@ final class IntentServices {
             raw += piece
         }
         var result = RewriteOutputCleaner.clean(raw, original: text, isFinal: true, translation: instruction.translation)
-        result = instruction.respelled(result, swiss: preferences.swissSpelling, british: preferences.britishSpelling)
+        result = instruction.respelled(result, original: text, swiss: preferences.swissSpelling,
+                                      british: preferences.britishSpelling)
         guard !result.isEmpty else { throw TabbitIntentError.emptyResult(translating: translating) }
         return result
     }

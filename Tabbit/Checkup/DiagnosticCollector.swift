@@ -22,7 +22,8 @@ enum DiagnosticCollector {
         inference: InferenceService? = nil,
         permissions: PermissionsCenter? = nil,
         lastTry: SuggestionTry? = nil,
-        timings: RequestTimings? = nil
+        timings: RequestTimings? = nil,
+        lastCrash: CrashReport? = CrashReport.latest()
     ) -> DiagnosticSnapshot {
         let preferences = preferences ?? .shared
         let registry = registry ?? .shared
@@ -59,7 +60,8 @@ enum DiagnosticCollector {
             modelState: modelState(inference.status),
             serverReachable: preferences.provider.isLocalServer ? inference.serverReachable : nil,
             accessibilityGranted: permissions.accessibility,
-            inputMonitoringGranted: permissions.inputMonitoring)
+            inputMonitoringGranted: permissions.inputMonitoring,
+            lastCrash: lastCrash)
     }
 
     /// The backend's state in one word. A failure's message is left out: it can name files on this Mac.

@@ -404,8 +404,10 @@ final class PermissionDragHelper {
             }
             panel.animator().alphaValue = 0
         } completionHandler: {
-            panel.orderOut(nil)
-            panel.close()
+            MainActor.assumeIsolated {
+                panel.orderOut(nil)
+                panel.close()
+            }
         }
     }
 

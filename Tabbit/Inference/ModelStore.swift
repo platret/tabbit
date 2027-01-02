@@ -44,15 +44,17 @@ final class ModelStore {
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let onSelectionChange: @MainActor () -> Void
-    @ObservationIgnored private lazy var downloader = ModelDownloader { [weak self] id, event in
+    @ObservationIgnored private let downloadConfiguration: URLSessionConfiguration
+    @ObservationIgnored private lazy var downloader = ModelDownloader(configuration: downloadConfiguration) { [weak self] id, event in
         self?.handle(event, for: id)
     }
-    @ObservationIgnored private var tasks: [String: URLSessionDownloadTask] = [:]
-    @ObservationIgnored private var resumeData: [String: Data] = [:]
+    @ObservationIgnored private var downloads: [String: ModelDownloader.Download] = [:]
     @ObservationIgnored private let logger = Logger(subsystem: "app.tabbit.Tabbit", category: "Inference")
 
     /// Selected once its download is done, so the model in use keeps suggesting until then.
-    private(set) var selectsWhenDownloaded: String?
+    private(set) var selectsWhenDownloaded: String? {
+        didSet { preferences.modelSelectedWhenDownloaded = selectsWhenDownloaded }
+    }
 
     /// Room to leave on the disk beyond the model itself.
     private static let diskSpaceMargin: Int64 = 1_000_000_000
@@ -63,10 +65,12 @@ final class ModelStore {
     init(
         preferences: Preferences? = nil,
         modelsFolder: URL = ModelStore.defaultModelsFolder,
+        downloadConfiguration: URLSessionConfiguration = .default,
         onSelectionChange: (@MainActor () -> Void)? = nil
     ) {
         self.preferences = preferences ?? .shared
         folder = modelsFolder
+        self.downloadConfiguration = downloadConfiguration
         self.onSelectionChange = onSelectionChange ?? {
             Task { await InferenceService.shared.reload() }
         }
@@ -92,24 +96,45 @@ final class ModelStore {
 
     // MARK: - Downloads
 
+    /// Starts a download, or goes on with one that stopped.
     func download(_ id: String) {
-        guard let entry = entry(for: id), let source = entry.downloadURL else { return }
+        guard let entry = entry(for: id), let request = downloadRequest(for: entry) else { return }
         if case .downloading = state(for: id) { return }
 
-        guard Self.hasRoom(forDownloadOf: entry.sizeBytes, available: availableDiskSpace()) else {
+        let arrived = request.partialBytes
+        guard Self.hasRoom(forDownloadOf: max(0, entry.sizeBytes - arrived), available: availableDiskSpace()) else {
             states[id] = .failed("Not enough free disk space. \(entry.name) needs about \(ModelCatalog.formattedSize(entry.sizeBytes)).")
             return
         }
 
-        let request = ModelDownloader.Request(
-            modelID: id,
-            source: source,
-            destination: folder.appendingPathComponent(entry.fileName),
-            expectedBytes: entry.sizeBytes
-        )
-        states[id] = .downloading(progress: 0)
-        tasks[id] = downloader.start(request, resumeData: resumeData.removeValue(forKey: id))
-        logger.info("Downloading \(id, privacy: .public)")
+        states[id] = .downloading(progress: entry.sizeBytes > 0 ? min(1, Double(arrived) / Double(entry.sizeBytes)) : 0)
+        downloads[id] = downloader.start(request)
+        rememberDownloads()
+        logger.info("Downloading \(id, privacy: .public), \(arrived) bytes are here already")
+    }
+
+    /// Part of the model is here from an earlier download, so the next one only gets the rest.
+    func isPartlyDownloaded(_ id: String) -> Bool {
+        guard let entry = entry(for: id), let request = downloadRequest(for: entry) else { return false }
+        return request.partialBytes > 0
+    }
+
+    private func downloadRequest(for entry: ModelEntry) -> ModelDownloader.Request? {
+        entry.downloadURL.map {
+            .init(modelID: entry.id, source: $0, destination: folder.appendingPathComponent(entry.fileName), expectedBytes: entry.sizeBytes)
+        }
+    }
+
+    /// Goes on with the downloads that were running when Tabbit quit. Call once at launch, after `refresh()`.
+    func continueDownloads() {
+        let selectsLater = preferences.modelSelectedWhenDownloaded
+        for id in preferences.runningModelDownloads where state(for: id) != .installed { download(id) }
+        rememberDownloads()
+        selectsWhenDownloaded = selectsLater.flatMap { downloads[$0] == nil ? nil : $0 }
+    }
+
+    private func rememberDownloads() {
+        preferences.runningModelDownloads = downloads.keys.sorted()
     }
 
     /// Downloads a model and switches to it when it is ready; at once when it is already there.
@@ -121,23 +146,21 @@ final class ModelStore {
 
     /// Stops a download. Starting it again later continues where it stopped.
     func cancelDownload(_ id: String) {
-        guard let task = tasks.removeValue(forKey: id) else { return }
+        guard let download = downloads.removeValue(forKey: id) else { return }
         if selectsWhenDownloaded == id { selectsWhenDownloaded = nil }
         states[id] = .notInstalled
-        Task {
-            if let data = await downloader.cancel(task) {
-                resumeData[id] = data
-            }
-        }
+        downloader.cancel(download)
+        rememberDownloads()
     }
 
     private func handle(_ event: ModelDownloader.Event, for id: String) {
-        guard tasks[id] != nil else { return }
+        guard downloads[id] != nil else { return }
         switch event {
         case .progress(let progress):
             states[id] = .downloading(progress: progress)
         case .finished:
-            tasks[id] = nil
+            downloads[id] = nil
+            rememberDownloads()
             states[id] = .installed
             logger.info("Downloaded \(id, privacy: .public)")
             if id == selectsWhenDownloaded {
@@ -145,9 +168,9 @@ final class ModelStore {
             } else if id == selectedID {
                 onSelectionChange()
             }
-        case .failed(let message, let data):
-            tasks[id] = nil
-            if let data { resumeData[id] = data }
+        case .failed(let message):
+            downloads[id] = nil
+            rememberDownloads()
             states[id] = .failed(message)
         }
     }
@@ -187,7 +210,7 @@ final class ModelStore {
             }
             let installed = catalog.filter { $0.provider == .llama && state(for: $0.id) == .installed }
             select((installed.first(where: \.recommended) ?? installed.first)?.id ?? ModelCatalog.defaultModelID)
-        case .mlx, .ollama, .lmStudio:
+        case .ollama, .lmStudio:
             // The server providers keep their own model (`Preferences.serverModel`), so the GGUF pick stays put
             // for when the user comes back to the built-in model.
             guard preferences.provider != provider else { return }
@@ -198,7 +221,7 @@ final class ModelStore {
 
     func delete(_ id: String) {
         cancelDownload(id)
-        resumeData[id] = nil
+        if let entry = entry(for: id), let request = downloadRequest(for: entry) { downloader.removePartialFiles(of: request) }
         if let url = fileURL(for: id) {
             do {
                 try FileManager.default.removeItem(at: url)
@@ -231,7 +254,7 @@ final class ModelStore {
             switch entry.provider {
             case .apple:
                 newStates[entry.id] = AppleIntelligence.unavailableReason.map(ModelInstallState.failed) ?? .installed
-            case .llama, .mlx, .ollama, .lmStudio:
+            case .llama, .ollama, .lmStudio:
                 let file = Self.file(for: entry, in: files)
                 if let file { claimed.insert(file.lastPathComponent) }
                 switch state(for: entry.id) {

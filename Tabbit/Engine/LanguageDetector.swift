@@ -31,6 +31,17 @@ enum LanguageDetection {
         return recognizer.dominantLanguage.flatMap { WritingLanguage(rawValue: $0.rawValue) }
     }
 
+    /// The English name of the language of `text` ("German", "Japanese"), also for those Tabbit has no setting for. nil
+    /// when there is too little text or the recognizer is not sure.
+    static func name(of text: String) -> String? {
+        guard hasEnoughLetters(text) else { return nil }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        guard let best = recognizer.languageHypotheses(withMaximum: 1).first, best.key != .undetermined,
+              best.value >= minimumConfidence else { return nil }
+        return Locale(identifier: "en").localizedString(forIdentifier: best.key.rawValue)
+    }
+
     private static func recognize(_ sample: String) -> WritingLanguage? {
         guard hasEnoughLetters(sample) else { return nil }
         // First among all the languages the recognizer knows: held to Tabbit's five only, it would call Portuguese
