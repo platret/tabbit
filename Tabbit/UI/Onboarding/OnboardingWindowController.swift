@@ -36,7 +36,7 @@ final class OnboardingWindowController {
         let model = OnboardingModel.forApp(systemPredictions: .shared)
         model.onSound = { TourSounds.shared.play($0) }
         let window = HostedWindow.make(
-            title: tr("Welcome to \(Brand.name)"),
+            title: "Welcome to \(Brand.name)",
             size: OnboardingStage.size,
             autosaveName: "TabbitOnboarding",
             content: OnboardingView(model: model, onFinish: { [weak self] in self?.close() })

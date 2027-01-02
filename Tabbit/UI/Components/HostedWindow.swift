@@ -5,14 +5,14 @@ import SwiftUI
 /// title bar, so SwiftUI draws everything and only the traffic lights remain.
 enum HostedWindow {
     @MainActor
-    static func make<Content: View>(title: String, size: CGSize, autosaveName: String, content: Content) -> NSWindow {
+    static func make<Content: View>(title: AppText, size: CGSize, autosaveName: String, content: Content) -> NSWindow {
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
-        window.title = title
+        keepTitle(title, on: window)
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
@@ -33,6 +33,18 @@ enum HostedWindow {
         window.setFrameUsingName(autosaveName)
         keepDesignedSize(window, size: size)
         return window
+    }
+
+    /// The window's name in the app's language, also after that changes while the window is open.
+    @MainActor
+    static func keepTitle(_ title: AppText, on window: NSWindow) {
+        withObservationTracking {
+            window.title = tr(title)
+        } onChange: { [weak window] in
+            Task { @MainActor in
+                if let window { keepTitle(title, on: window) }
+            }
+        }
     }
 
     /// The SwiftUI content inside a plain container view the size of the window. As the window's own content view,

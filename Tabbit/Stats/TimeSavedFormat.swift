@@ -60,6 +60,8 @@ struct TimeSavedCardModel: Equatable {
     var wordsNumber: String
     /// "words" or "word", the unit after `wordsNumber`.
     var wordsUnit: String
+    /// "words written with Tabbit", after the number.
+    var wordsLabel: String
     /// "1,240 words".
     var wordsText: String
     /// "About 31 minutes saved".
@@ -77,6 +79,7 @@ struct TimeSavedCardModel: Equatable {
         monthName = TimeSavedFormat.monthName(for: recap.monthStart, calendar: calendar)
         wordsNumber = number(recap.wordsWritten)
         wordsUnit = tr(recap.wordsWritten, one: "word", other: "words")
+        wordsLabel = tr(recap.wordsWritten, one: "word written with \(Brand.name)", other: "words written with \(Brand.name)")
         wordsText = "\(wordsNumber) \(wordsUnit)"
         let phrase = TimeSavedFormat.phrase(for: recap.timeSaved)
         timeSavedText = recap.timeSaved > 0

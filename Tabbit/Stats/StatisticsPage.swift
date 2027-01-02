@@ -149,9 +149,8 @@ private struct WordsChartCard: View {
     }
 
     private var xAxisFormat: Date.FormatStyle {
-        summary.bucketUnit == .month
-            ? .dateTime.month(.abbreviated).year(.twoDigits)
-            : .dateTime.month(.abbreviated).day()
+        let format = Date.FormatStyle.dateTime.locale(AppTexts.shared.locale).month(.abbreviated)
+        return summary.bucketUnit == .month ? format.year(.twoDigits) : format.day()
     }
 }
 

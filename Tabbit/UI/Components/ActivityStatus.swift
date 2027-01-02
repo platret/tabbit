@@ -17,7 +17,7 @@ struct ActivityStatus: Equatable {
         wordsToday: Int,
         gap: SetupGap? = nil,
         now: Date = Date(),
-        formatTime: (Date) -> String = { $0.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: AppTexts.shared.language.locale ?? .autoupdatingCurrent)) }
+        formatTime: (Date) -> String = { $0.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: AppTexts.shared.locale)) }
     ) -> ActivityStatus {
         if !suggestionsEnabled {
             return ActivityStatus(state: .off, summary: tr("Off"), headline: tr("\(Brand.name) is off"))

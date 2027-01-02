@@ -77,7 +77,7 @@ private struct ActivityHeatmapGrid: View {
     private func monthRow(cellSize: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(heatmap.monthLabels, id: \.column) { label in
-                Text(label.month.formatted(.dateTime.month(.abbreviated).locale(AppTexts.shared.language.locale ?? .autoupdatingCurrent)))
+                Text(label.month.formatted(.dateTime.month(.abbreviated).locale(AppTexts.shared.locale)))
                     .fixedSize()
                     .offset(x: labelWidth + spacing + CGFloat(label.column) * (cellSize + spacing))
             }
@@ -88,6 +88,8 @@ private struct ActivityHeatmapGrid: View {
     }
 
     private func weekdayLabels(cellSize: CGFloat) -> some View {
+        var calendar = calendar
+        calendar.locale = AppTexts.shared.locale
         let symbols = calendar.shortWeekdaySymbols
         return VStack(alignment: .leading, spacing: spacing) {
             ForEach(heatmap.rowWeekdays, id: \.self) { weekday in
@@ -110,7 +112,7 @@ private struct ActivityHeatmapGrid: View {
                         shape.inset(by: -1.5).strokeBorder(Color.primary.opacity(0.9), lineWidth: 1.5)
                     }
                 }
-                .help(tr("\(StatsFormat.count(cell.words, "word")) on \(cell.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: AppTexts.shared.language.locale ?? .autoupdatingCurrent)))"))
+                .help(tr("\(StatsFormat.count(cell.words, "word")) on \(cell.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: AppTexts.shared.locale)))"))
         } else {
             Color.clear
         }

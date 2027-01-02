@@ -40,7 +40,7 @@ final class SettingsWindowController {
 
     private func makeWindow() -> NSWindow {
         let window = HostedWindow.make(
-            title: tr("\(Brand.name) Settings"),
+            title: "\(Brand.name) Settings",
             size: CGSize(width: 860, height: 640),
             autosaveName: "TabbitSettingsWindow",
             content: SettingsRootView(navigator: navigator)

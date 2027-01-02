@@ -42,8 +42,11 @@ def literal(source, start):
 
 
 def keys_in(source):
-    """The texts of every tr(…) call."""
-    for call in re.finditer(r"(?<![\w.])tr\((?!AppText\()", source):
+    """The texts of every tr(…) call and every window title."""
+    for call in re.finditer(r"(?<![\w.])tr\((?!AppText\()|HostedWindow\.make\(\s*title: (?=\")", source):
+        if not call.group().startswith("tr("):
+            yield literal(source, call.end())[0]
+            continue
         i, depth = call.end(), 1
         while depth:
             if source[i] == '"':

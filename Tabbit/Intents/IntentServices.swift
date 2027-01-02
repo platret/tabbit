@@ -207,7 +207,7 @@ final class IntentServices {
     func pausedMessage(until date: Date, calendar: Calendar = .autoupdatingCurrent) -> String {
         let sameDay = calendar.isDate(date, inSameDayAs: now())
         let when = date.formatted(Date.FormatStyle(date: sameDay ? .omitted : .abbreviated, time: .shortened,
-                                                     locale: AppTexts.shared.language.locale ?? .autoupdatingCurrent))
+                                                     locale: AppTexts.shared.locale))
         return tr("\(Brand.name) is paused until \(when).")
     }
 

@@ -111,6 +111,9 @@ final class AppTexts: Observable, @unchecked Sendable {
         }
     }
 
+    /// For dates in the app's language.
+    var locale: Locale { language.locale ?? .autoupdatingCurrent }
+
     func text(_ text: AppText) -> String {
         registrar.access(self, keyPath: \.language)
         return text.filled(state.withLock { $0.translations[text.key] } ?? text.key)

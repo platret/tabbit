@@ -48,7 +48,7 @@ final class DiagnosticReportWindowController {
 
     private func makeWindow(content: DiagnosticReportView) -> NSWindow {
         let window = HostedWindow.make(
-            title: tr("Not working here?"),
+            title: "Not working here?",
             size: DiagnosticReportView.size,
             autosaveName: "TabbitCheckupWindow",
             content: content

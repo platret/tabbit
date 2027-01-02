@@ -83,6 +83,22 @@ final class AppLanguageTests: XCTestCase {
         XCTAssertEqual(AppTexts.translations(for: .english), [:])
     }
 
+    @MainActor
+    func testAnOpenWindowTakesItsNameAlongToTheNewLanguage() async {
+        let before = AppTexts.shared.language
+        defer { AppTexts.shared.language = before }
+        AppTexts.shared.language = .english
+        let window = NSWindow()
+        window.isReleasedWhenClosed = false
+        HostedWindow.keepTitle("\(Brand.name) Settings", on: window)
+        XCTAssertEqual(window.title, "Tabbit Settings")
+        for (language, title) in [(AppLanguage.german, "Tabbit-Einstellungen"), (.french, "Réglages de Tabbit"), (.english, "Tabbit Settings")] {
+            AppTexts.shared.language = language
+            for _ in 0..<50 where window.title != title { await Task.yield() }
+            XCTAssertEqual(window.title, title)
+        }
+    }
+
     /// Swiss spelling everywhere, the one line about it aside.
     func testGermanIsWrittenWithoutSharpS() {
         for (key, translation) in AppTexts.translations(for: .german) where !key.contains("ß") {

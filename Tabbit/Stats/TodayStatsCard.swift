@@ -21,6 +21,7 @@ struct TodayStatsCard: View {
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Button(action: onOpenStatistics) {
                     HStack(spacing: 3) {
                         Text(tr("All statistics"))

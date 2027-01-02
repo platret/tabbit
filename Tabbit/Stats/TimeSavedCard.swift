@@ -76,7 +76,7 @@ struct TimeSavedCard: View {
                         Text(model.wordsNumber)
                             .font(.system(size: 34, weight: .semibold))
                             .contentTransition(.numericText())
-                        Text(tr("\(model.wordsUnit) written with \(Brand.name)"))
+                        Text(model.wordsLabel)
                             .font(.system(size: 15))
                     }
                     Text(model.timeSavedText)
