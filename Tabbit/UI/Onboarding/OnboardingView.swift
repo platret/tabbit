@@ -233,7 +233,7 @@ struct OnboardingView: View {
         case .name: NameContent(model: model, onSubmit: submitName)
         case .permissions: PermissionsContent(permissions: permissions, grantedOverride: model.grantedOverride,
                                               restartOverride: model.restartOverride)
-        case .model: BrainContent(stateOverride: model.modelStateOverride, advice: model.modelAdvice)
+        case .model: BrainContent(stateOverride: model.modelStateOverride, advice: model.modelAdvice, isReady: modelReady)
         case .personalize: PersonalizeContent(model: model)
         case .tryIt: PlaygroundView(model: model)
         case .done: DoneContent(keys: model.keys, firstName: model.firstName, gaps: gaps, onFix: fix)

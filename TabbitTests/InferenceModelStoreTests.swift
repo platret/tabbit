@@ -314,6 +314,30 @@ final class InferenceModelStoreTests: XCTestCase {
         XCTAssertEqual(again.state(for: id), .notInstalled, "the user stopped it")
         store.cancelDownload(id)
     }
+
+    func testAPickInTheTourKeepsTheWorkingModelUntilItsDownloadIsDone() throws {
+        let working = try XCTUnwrap(ModelCatalog.entry(for: "gemma-3-1b"))
+        try touch(working.fileName)
+        ModelServer.start(with: model, hangs: true)
+        let store = makeStore(configuration: ModelServer.configuration)
+        store.refresh()
+        store.select(working.id)
+
+        store.downloadPick("gemma-4-e4b", keepingCurrent: true)
+        XCTAssertEqual(store.selectedID, working.id)
+        XCTAssertEqual(store.selectsWhenDownloaded, "gemma-4-e4b")
+        store.cancelDownload("gemma-4-e4b")
+        XCTAssertEqual(store.selectedID, working.id, "still the one that works")
+        XCTAssertNil(store.selectsWhenDownloaded)
+    }
+
+    func testAPickInTheTourIsSelectedAtOnceWhenNothingWorksYet() {
+        ModelServer.start(with: model, hangs: true)
+        let store = makeStore(configuration: ModelServer.configuration)
+        store.downloadPick("gemma-4-e4b", keepingCurrent: false)
+        XCTAssertEqual(store.selectedID, "gemma-4-e4b")
+        store.cancelDownload("gemma-4-e4b")
+    }
 }
 
 /// Stands in for Hugging Face.
