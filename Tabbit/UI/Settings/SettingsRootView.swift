@@ -13,6 +13,16 @@ struct SettingsRootView: View {
     }
 
     var body: some View {
+        // The canvas fills the window and the content sits on top of it. With the content as the root, SwiftUI first
+        // lays it out below the title bar (574 pt); the sidebar needs more than that, and the window then got the
+        // content's own 620 pt instead of 640, an empty strip along the bottom.
+        Theme.canvas
+            .overlay(alignment: .top) { content }
+            .ignoresSafeArea()
+            .environment(navigator)
+    }
+
+    private var content: some View {
         HStack(spacing: 0) {
             SettingsSidebar(navigator: navigator)
                 .frame(width: 228)
@@ -26,9 +36,6 @@ struct SettingsRootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.canvas)
-        .ignoresSafeArea()
-        .environment(navigator)
     }
 
     @ViewBuilder private func page(_ page: SettingsPage) -> some View {

@@ -53,6 +53,22 @@ final class HostedWindowSizeTests: XCTestCase {
         assertDesigned(window, Self.settings)
     }
 
+    func testTheRealSettingsViewReachesTheBottomOfTheWindow() throws {
+        let window = make(Self.settings, SettingsRootView(navigator: SettingsNavigator(start: .about)))
+        defer { window.close() }
+        assertDesigned(window, Self.settings)
+        let view = try XCTUnwrap(window.contentView)
+        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let scale = CGFloat(bitmap.pixelsHigh) / Self.settings.height
+        // In the gap left of the sidebar, where only the canvas is drawn. Nothing drawn leaves the pixel clear.
+        for fromBottom in [CGFloat(2), 10, 18, 40] {
+            let y = Int((Self.settings.height - fromBottom) * scale)
+            let color = try XCTUnwrap(bitmap.colorAt(x: Int(4 * scale), y: y))
+            XCTAssertEqual(color.alphaComponent, 1, accuracy: 0.01, "empty \(fromBottom) pt above the bottom")
+        }
+    }
+
     func testContentThatWantsMoreRoomDoesNotGrowTheWindow() {
         // A view that respects the safe area would ask for the toolbar's height on top; the window must not grow.
         let window = make(Self.tour, Color.orange.frame(minWidth: Self.tour.width, minHeight: Self.tour.height))
