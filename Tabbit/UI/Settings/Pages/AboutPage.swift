@@ -13,6 +13,7 @@ struct AboutPage: View {
                                 .font(.system(size: 13, design: .monospaced))
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
+                                .fixedSize()
                             Button(tr("Check for Updates")) { updater.checkForUpdates() }
                                 .buttonStyle(.soft)
                                 .fixedSize()
