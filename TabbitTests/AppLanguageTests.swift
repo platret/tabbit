@@ -124,7 +124,7 @@ final class AppLanguageRenderTests: XCTestCase {
         let size = CGSize(width: 920, height: 1900)
         for page in SettingsPage.allCases where page != .statistics {
             navigator.go(to: page)
-            let view = SettingsRootView().environment(navigator).frame(width: size.width, height: size.height)
+            let view = SettingsRootView(navigator: navigator).frame(width: size.width, height: size.height)
             let data = try XCTUnwrap(SettingsShortcutsRenderTests.png(of: view, size: size, appearance: .aqua))
             try data.write(to: URL(fileURLWithPath: folder)
                 .appendingPathComponent("\(AppTexts.shared.language.rawValue)-\(page.rawValue).png"))
