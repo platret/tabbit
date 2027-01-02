@@ -804,7 +804,7 @@ final class OnboardingModel {
             }
             if let tone = script.pickedTone {
                 return BubbleLine(title: tr("Same message, new voice."),
-                                  text: tr("That was \(tone.title.lowercased()). Try another, or carry on when you like."))
+                                  text: tr("That was \(AppTexts.shared.language == .english ? tone.title.lowercased() : tone.title). Try another, or carry on when you like."))
             }
             if keys.rewrite == nil {
                 return BubbleLine(text: tr("I picked a sentence for you. Click Rewrite to try another tone."))

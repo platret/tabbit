@@ -258,7 +258,7 @@ private struct LocalServerCard: View {
             }, trailing: {
                 HStack(spacing: 8) {
                     if let action = connection.action {
-                        Button("\(action.title) \(name)") { connection.perform(action) }
+                        Button(action.title(for: name)) { connection.perform(action) }
                             .buttonStyle(.soft)
                             .fixedSize()
                     }

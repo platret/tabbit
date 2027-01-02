@@ -32,10 +32,10 @@ final class LocalServerConnection {
         case open(URL)
         case download(URL)
 
-        var title: String {
+        func title(for app: String) -> String {
             switch self {
-            case .open: return tr("Open")
-            case .download: return tr("Get")
+            case .open: return tr("Open \(app)")
+            case .download: return tr("Get \(app)")
             }
         }
     }

@@ -362,7 +362,7 @@ final class InferenceLocalServerRecoveryTests: XCTestCase {
         await missing.waitForCheck()
         XCTAssertEqual(missing.state, .failed("Ollama isn't on this Mac yet. Get it, add a model, then check again."))
         XCTAssertEqual(missing.action, .download(URL(string: "https://ollama.com/download")!))
-        XCTAssertEqual(missing.action?.title, "Get")
+        XCTAssertEqual(missing.action?.title(for: "Ollama"), "Get Ollama")
 
         let app = URL(fileURLWithPath: "/Applications/LM Studio.app")
         let installed = LocalServerConnection(provider: .lmStudio, preferences: preferences, listModels: down, onSelectionChange: {},

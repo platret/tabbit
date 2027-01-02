@@ -13,12 +13,12 @@ enum LlamaError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .modelLoadFailed(let name): return "Could not load the model file \(name)."
-        case .contextCreationFailed: return "Could not set up the model on this Mac (out of memory?)."
-        case .tokenizationFailed: return "The model could not read the text."
-        case .decodeFailed(let code): return "The model stopped with error \(code)."
-        case .chatTemplateUnavailable: return "This model has no chat format, so it cannot rewrite text."
-        case .notLoaded: return "The model is not loaded."
+        case .modelLoadFailed(let name): return tr("Could not load the model file \(name).")
+        case .contextCreationFailed: return tr("Could not set up the model on this Mac (out of memory?).")
+        case .tokenizationFailed: return tr("The model could not read the text.")
+        case .decodeFailed(let code): return tr("The model stopped with error \(code).")
+        case .chatTemplateUnavailable: return tr("This model has no chat format, so it cannot rewrite text.")
+        case .notLoaded: return tr("The model is not loaded.")
         }
     }
 }

@@ -43,6 +43,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Every text has its translations
+        run: .github/scripts/check-translations.py
+
       - name: Select the newest stable Xcode on the image
         uses: maxim-lobanov/setup-xcode@v1
         with:

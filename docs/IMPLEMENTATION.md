@@ -174,6 +174,25 @@ writes every step (light and dark, each lesson with the earlier ones ticked, plu
 the mood sheet (full size, onboarding corner size, on the tile, menu bar) as PNGs (`TABBIT_MASCOT_SHEET` does the same for mood stills
 and gesture sequences via `MascotTests`).
 
+## App language
+
+Tabbit's own texts can be English, German, French, Italian or Spanish (`AppLanguage`, `Preferences.appLanguage`). English
+is the default whatever the Mac uses, so there are no `.lproj` folders: macOS would pick one of those by itself. The
+language is picked on the first step of the tour or in Settings › General and changes at once, without a restart. It has
+nothing to do with the language suggestions come in (`WritingLanguage`).
+
+- Write a text where it is used, in English: `tr("Quit \(Brand.name)")`. The sentence is its own key. Values become `%@`,
+  the app's name stays in the sentence.
+- Translations live in `Tabbit/Resources/Languages/de.json` and so on. Use `%1$@` and `%2$@` when a language needs the values in
+  another order. A missing one shows in English.
+- Write whole sentences. Glued parts ("Couldn't " + verb) can't be translated. For numbers use
+  `tr(count, one: "1 word today", other: "\(count) words today")`.
+- A `static let` keeps the language it was first read in, so make it a computed `static var`.
+- `.github/scripts/check-translations.py` finds texts without a translation and translations nobody uses. GitHub runs it
+  before the tests.
+- German has Swiss spelling (ss). Names of macOS settings are the ones macOS itself uses in that language.
+- Still English on purpose: the report for GitHub, logs, prompts for the models, the actions in Shortcuts.
+
 ## Rewrite presets
 
 `Preferences.rewritePresets` (key `rewritePresets`, one JSON list, only in this Mac's UserDefaults) holds the panel's
