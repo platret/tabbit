@@ -30,7 +30,7 @@
   --orange-ink: #9c3a08; /* orange text on light grounds at small sizes (6.1:1 on cream) */
 
   /* meaning-only colours (typo demo) */
-  --fix: #2f9a55; /* green: the right letters */
+  --fix: #217840; /* green: the right letters */
   --fix-bg: color-mix(in oklab, var(--fix) 14%, white);
   --wrong: #d23a2f; /* red: struck-out letters */
 

@@ -102,9 +102,9 @@ final class BritishSpellingTests: XCTestCase {
 
     func testOnlyTranslationsIntoEnglishAreRespelled() {
         let english = RewriteInstruction(translation: .english, custom: nil)
-        XCTAssertEqual(english.respelled("My favorite color", swiss: true, british: true), "My favourite colour")
-        XCTAssertEqual(english.respelled("My favorite color", swiss: true, british: false), "My favorite color")
-        XCTAssertEqual(RewriteInstruction(translation: .german, custom: nil).respelled("Straße, color", swiss: true, british: true), "Strasse, color")
-        XCTAssertEqual(RewriteInstruction(translation: .spanish, custom: nil).respelled("color", swiss: true, british: true), "color")
+        XCTAssertEqual(english.respelled("My favorite color", original: "", swiss: true, british: true), "My favourite colour")
+        XCTAssertEqual(english.respelled("My favorite color", original: "", swiss: true, british: false), "My favorite color")
+        XCTAssertEqual(RewriteInstruction(translation: .german, custom: nil).respelled("Straße, color", original: "", swiss: true, british: true), "Strasse, color")
+        XCTAssertEqual(RewriteInstruction(translation: .spanish, custom: nil).respelled("color", original: "", swiss: true, british: true), "color")
     }
 }

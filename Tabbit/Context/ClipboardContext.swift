@@ -11,7 +11,7 @@ import AppKit
 @MainActor
 final class ClipboardContext {
     /// Longest wait for the text. Another app may hand it over slowly, and the suggestion is not worth waiting for it.
-    static let readTimeout: Duration = .milliseconds(100)
+    nonisolated static let readTimeout: Duration = .milliseconds(100)
     /// How long a busy app may still answer the ⌘C of a selection copy that Tabbit gave up on.
     static let lateCopyWindow: Duration = .seconds(2)
     /// Set while a selection is being copied: the clipboard then holds what the frontmost app put there for Tabbit.

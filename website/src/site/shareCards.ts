@@ -37,6 +37,12 @@ const CARDS: Partial<Record<PageId | "start", ShareCard>> = {
     show: { field: ["What you type", " never leaves your Mac."] },
     alt: "Tabbit: what Tabbit reads, keeps and sends. What you type never leaves your Mac.",
   },
+  apps: {
+    image: "/og/apps.png",
+    title: ["It works where", "you type."],
+    show: { names: ["Mail", "Notes", "Slack", "Teams", "Notion", "VS Code", "Browsers"] },
+    alt: "Tabbit: it works where you type. Mail, Notes, Slack, Teams, Notion, VS Code and browsers.",
+  },
   models: {
     image: "/og/models.png",
     title: ["Pick a model.", "It runs on your Mac."],

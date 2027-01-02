@@ -30,14 +30,17 @@
 }
 
 /* The hatch box is 252px tall so the opened card has its room; its empty top and bottom are pulled in
-   so the resting pill sits a comfortable distance from the line above and the links below. */
+   so the resting pill sits a comfortable distance from the line above and the links below. They still lie over those
+   links, so only the pill itself takes clicks. */
 .download__hatch {
   margin-block: -56px -64px;
   position: relative;
   z-index: 1;
+  pointer-events: none;
 }
 .download__hatch .fh-shell {
   width: 248px;
+  pointer-events: auto;
 }
 .download__hatch .fh-size {
   opacity: 0.82;

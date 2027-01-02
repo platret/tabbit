@@ -119,10 +119,7 @@ final class LoopbackTestServer: @unchecked Sendable {
         var delay: TimeInterval = 0
         for chunk in response.chunks where !chunk.isEmpty {
             delay += response.chunkDelay
-            var framed = Data(String(chunk.count, radix: 16).utf8)
-            framed.append(Data("\r\n".utf8))
-            framed.append(chunk)
-            framed.append(Data("\r\n".utf8))
+            let framed = Data((String(chunk.count, radix: 16) + "\r\n").utf8) + chunk + Data("\r\n".utf8)
             queue.asyncAfter(deadline: .now() + delay) {
                 connection.send(content: framed, completion: .contentProcessed { _ in })
             }

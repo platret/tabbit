@@ -17,6 +17,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { BunnyBadge } from "./Brand";
+import { PauseMotion } from "./PauseMotion";
 import { Caret, diff, Fix, Ghost, GhostLines, TabChip, useGhostLoop, type Beat } from "./GhostDemo";
 import { Keycap } from "./Keycap";
 import { MacWindow } from "./MacWindow";
@@ -404,6 +405,7 @@ export function TryKeys() {
                 <span className="tk-if-touch">Your turn: tap a key below.</span>
               </p>
             )}
+            {ready ? <PauseMotion /> : null}
           </div>
         </MacWindow>
       </div>

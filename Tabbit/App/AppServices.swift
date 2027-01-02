@@ -14,7 +14,7 @@ final class AppServices {
 
     // Input
     let keyMonitor = EventTapKeyMonitor()
-    let focusReader = AXFocusReader()
+    let focusReader = AXFocusReader(isBlockedHost: { Preferences.shared.isBlocked(host: $0) })
     let textInserter = AXTextInserter()
 
     // Output and context
@@ -186,6 +186,7 @@ final class AppServices {
             if rewrite.isPanelVisible { return .passThrough }
             if screenshotTakes(stroke) { return .passThrough }
             rewrite.hideAffordance()
+            if rewrite.headless.handle(stroke) == .swallow { return .swallow }
             if synonyms.handle(stroke) == .swallow { return .swallow }
             if Self.isSelectionKey(stroke) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
@@ -202,6 +203,7 @@ final class AppServices {
         engineClickHandler = keyMonitor.onClick
         keyMonitor.onClick = { [unowned self] in
             if screenshot.takesClick() { return }
+            rewrite.headless.clicked()
             engineClickHandler?()
         }
     }
@@ -211,6 +213,7 @@ final class AppServices {
         screenshot.end()
         fieldBeforeScreenshot = nil
         synonyms.hide()
+        rewrite.headless.caretMayHaveMoved()
         engineCaretHandler?()
     }
 
@@ -269,6 +272,7 @@ final class AppServices {
                 rewrite.hideAffordance()
                 caretMayHaveMoved()
                 if clicked {
+                    rewrite.headless.clicked()
                     engineClickHandler?()
                     selectionMayHaveChanged()
                 }

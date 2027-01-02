@@ -318,6 +318,14 @@ final class IntentsTests: XCTestCase {
         XCTAssertTrue(backend.calls[0].user.hasPrefix("Translate this text into German:"))
     }
 
+    func testARewriteFromShortcutsFollowsSwissSpelling() async throws {
+        let backend = IntentScriptedBackend()
+        backend.pieces = ["Die Straße ist frei."]
+        let services = makeServices(backend: backend, swissSpelling: true)
+        let result = try await services.rewrite("strasse frei", instruction: RewriteInstruction(tone: .professional, custom: nil)!)
+        XCTAssertEqual(result, "Die Strasse ist frei.")
+    }
+
     func testRewriteFromShortcutsKnowsTheWritersName() async throws {
         let backend = IntentScriptedBackend()
         backend.pieces = ["Hello, thank you."]

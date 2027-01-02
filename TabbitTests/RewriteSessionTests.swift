@@ -253,6 +253,17 @@ extension RewriteSessionTests {
         XCTAssertFalse(try XCTUnwrap(french.calls.first?.system).contains(WritingLanguage.swissSpellingLine))
     }
 
+    func testAGermanRewriteFollowsSwissSpellingUnlessTheTextHasAnEszett() async throws {
+        func rewritten(_ original: String, swiss: Bool) throws -> String {
+            let instruction = try XCTUnwrap(RewriteInstruction(tone: .longer, custom: nil))
+            return instruction.respelled("Alles ist ordnungsgemäß.", original: original, swiss: swiss, british: false)
+        }
+        XCTAssertEqual(try rewritten("Alles ist gross.", swiss: true), "Alles ist ordnungsgemäss.")
+        XCTAssertEqual(try rewritten("Alles ist gut.", swiss: true), "Alles ist ordnungsgemäss.")
+        XCTAssertEqual(try rewritten("Alles ist groß.", swiss: true), "Alles ist ordnungsgemäß.", "written for a German reader")
+        XCTAssertEqual(try rewritten("Alles ist gross.", swiss: false), "Alles ist ordnungsgemäß.")
+    }
+
     func testTranslationUsesTheInstructionFieldOnTop() async {
         let backend = ScriptedRewriteBackend()
         backend.pieces = ["Können Sie die Q3-Zahlen schicken?"]

@@ -43,6 +43,8 @@ final class FakeFocus: FocusReading {
     var elementID: pid_t?
     /// How long a read takes, in milliseconds: an app that answers slowly.
     var readTime = 0.0
+    /// Sites whose text the real reader leaves out.
+    var isBlockedHost: (String) -> Bool = { _ in false }
     private(set) var snapshotCount = 0
     private(set) var labelReads = 0
     private(set) var glanceCount = 0
@@ -59,6 +61,17 @@ final class FakeFocus: FocusReading {
     }
 
     func snapshot() -> FieldSnapshot? {
+        var field = requestedSnapshot()
+        if let browserHost, isBlockedHost(browserHost) {
+            field?.textBeforeCaret = ""
+            field?.textAfterCaret = ""
+            field?.selectedText = ""
+            field?.caretRect = nil
+        }
+        return field
+    }
+
+    func requestedSnapshot() -> FieldSnapshot? {
         snapshotCount += 1
         if readTime > 0 { usleep(UInt32(readTime * 1000)) }
         if let pending = late {
@@ -184,8 +197,8 @@ final class FakePresenter: SuggestionPresenting {
     }
 }
 
-/// Streams scripted replies, one per request; later requests get an empty reply.
-final class FakeBackend: CompletionBackend {
+/// Streams scripted replies, one per request; later requests get an empty reply. Only used on the main actor.
+final class FakeBackend: CompletionBackend, @unchecked Sendable {
     /// `.apple` stands for a chat backend whose reply is fitted onto the typed text (`ReplyJoiner`).
     var kind = ProviderKind.llama
     var isReady = true
@@ -444,6 +457,23 @@ final class EngineCompletionTests: XCTestCase {
         h.preferences.blockedSites = ["bank.example.com"]
         h.type(" x")
         await h.waitUntil("the site was turned down") { h.engine.lastTry(in: "com.apple.TextEdit") == nil }
+    }
+
+    func testABlockedSiteIsTurnedDownOnTheFirstLookWithoutItsText() async {
+        let h = EngineHarness(replies: [["me", " is", " Alex."]])
+        h.focus.browserHost = "bank.example.com"
+        h.preferences.blockedSites = ["bank.example.com"]
+        h.focus.isBlockedHost = { $0 == "bank.example.com" }
+        XCTAssertEqual(h.focus.snapshot()?.textBeforeCaret, "")
+        let looks = h.focus.snapshotCount
+
+        h.type("x")
+        await h.waitUntil("the field was looked at") { h.focus.snapshotCount > looks }
+        try? await Task.sleep(for: .milliseconds(100))
+
+        XCTAssertEqual(h.focus.snapshotCount, looks + 1, "the typed text never shows up there, so waiting for it is no use")
+        XCTAssertTrue(h.presenter.events.isEmpty)
+        XCTAssertTrue(h.backend.requests.isEmpty)
     }
 
     func testTypingStreamingAndAcceptingWordByWord() async {

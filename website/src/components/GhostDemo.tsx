@@ -7,7 +7,7 @@
  * - First paint (server render, no JS, reduced motion) shows the rest frame: the suggestion marked `rest`, so a still
  *   demo shows grey words too, or without one the finished text just before the loop fades out. With motion allowed, the
  *   loop starts from there after REST_MS.
- * - The loop pauses off screen and while the tab is hidden.
+ * - The loop pauses off screen, while the tab is hidden, and while the visitor has paused the page (PauseMotion).
  *
  * Reuse it anywhere:
  *   <GhostDemo script={[{ type: "type", text: "Running about 10 min" }, { type: "ghost", text: " late, start without me." },
@@ -27,7 +27,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BunnyBadge } from "./Brand";
 import { TabGlyph } from "./icons";
-import { useInView, useReducedMotion } from "../lib/motion";
+import { useInView, useMotionPaused, useReducedMotion } from "../lib/motion";
 import "./GhostDemo.css";
 
 /* ------------------------------------------------------------------ inline primitives */
@@ -125,6 +125,7 @@ export function useGhostLoop(script: Beat[], stopped = false) {
   const [i, setI] = useState(rest);
   const [ref, active] = useInView<HTMLDivElement>("0px", 0.2);
   const reduced = useReducedMotion();
+  const paused = useMotionPaused();
   const iRef = useRef(i);
   iRef.current = i;
   const begun = useRef(false);
@@ -135,7 +136,7 @@ export function useGhostLoop(script: Beat[], stopped = false) {
       setI(rest);
       return;
     }
-    if (!active) return;
+    if (!active || paused) return;
     const id = window.setTimeout(
       () => {
         begun.current = true;
@@ -144,7 +145,7 @@ export function useGhostLoop(script: Beat[], stopped = false) {
       begun.current ? (frames[iRef.current]?.ms ?? 400) : REST_MS,
     );
     return () => window.clearTimeout(id);
-  }, [i, active, reduced, stopped, frames, rest]);
+  }, [i, active, reduced, paused, stopped, frames, rest]);
 
   return { ref, frame: frames[i] ?? frames[rest] };
 }
