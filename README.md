@@ -140,7 +140,7 @@ Every shortcut can be changed in **Settings → Keyboard**, and the arrow keys, 
 
 ## Models
 
-Pick a model in **Settings → Models**. Tabbit downloads it once, then everything runs offline. A download that was interrupted goes on where it stopped, also after a restart.
+Download a model in **Settings → Models** and pick what it is used for at the top: **Suggestions**, **Rewrite** or both. After the download everything runs offline. A download that was interrupted goes on where it stopped, also after a restart.
 
 | Model | Download | Notes |
 |---|---|---|
@@ -157,11 +157,13 @@ Pick a model in **Settings → Models**. Tabbit downloads it once, then everythi
 
 The two **Base** models only continue text. That makes their suggestions better, but they can't follow an instruction, so the ⌥` rewrite panel uses a second model: one of the other models if you downloaded one (Gemma 4 E2B first), else Apple Intelligence. It loads when you open the panel and is freed again a few minutes later.
 
+To pick that model yourself, use the **Rewrite** menu. A bigger model for rewrites leaves your suggestions as fast as they are, but needs more memory while it is loaded. It can be any model on this Mac that follows instructions: a downloaded one, Apple Intelligence, or one in Ollama or LM Studio.
+
 GGUF models run through [llama.cpp](https://github.com/ggml-org/llama.cpp) using Q4_K_M files from Hugging Face. You can also drop your own `.gguf` file into the models folder.
 
 ### Ollama and LM Studio
 
-Already run a model in [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai)? Pick it as the provider in **Settings → Models**, press **Check Connection** and choose one of your models. Suggestions and the ⌥` rewrite panel both work with it.
+Already run a model in [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai)? Its models show up in the **Suggestions** and **Rewrite** menus in **Settings → Models**. If they don't, press **Check Connection** further down.
 
 - **Ollama** is found at `http://localhost:11434`. Open the Ollama app (or run `ollama serve`) and download a model first, e.g. `ollama pull llama3.2`.
 - **LM Studio** is found at `http://localhost:1234`. Turn on the server in LM Studio's Developer tab and load or download a model.
@@ -324,7 +326,7 @@ No. The model runs on your Mac. Tabbit only goes online to download the model yo
 <details>
 <summary><b>Can I use a model I already have in Ollama or LM Studio?</b></summary>
 <br>
-Yes. Works with Ollama and LM Studio. Tabbit only talks to them on this Mac. Choose the app as the provider in Settings → Models, press Check Connection and pick a model. If Ollama isn't running or LM Studio's server is off, the Models page says so. Tabbit only accepts `localhost`, `127.0.0.1` or `[::1]` as the address, so your text can't be sent to another computer by mistake. Ollama's cloud models are hidden and refused for the same reason.
+Yes. Works with Ollama and LM Studio. Tabbit only talks to them on this Mac. Open Settings → Models and pick one of its models in the Suggestions or Rewrite menu. If they are missing, press Check Connection. If Ollama isn't running or LM Studio's server is off, the Models page says so. Tabbit only accepts `localhost`, `127.0.0.1` or `[::1]` as the address, so your text can't be sent to another computer by mistake. Ollama's cloud models are hidden and refused for the same reason.
 </details>
 
 <details>

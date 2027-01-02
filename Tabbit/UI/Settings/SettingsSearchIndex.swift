@@ -6,19 +6,14 @@ struct SettingsSearchEntry: Identifiable, Hashable {
     var page: SettingsPage
     /// Extra words people might type for this setting.
     var keywords: [String] = []
-    /// Shown under the title instead of the page name when the setting only appears after another choice.
-    var hint: String?
 
     /// The line under the title in the results.
-    var subtitle: String { hint ?? page.title }
+    var subtitle: String { page.title }
 
     var id: String { "\(page.rawValue).\(title)" }
 }
 
 enum SettingsSearchIndex {
-    /// The server settings only show once Ollama or LM Studio is the provider, so their results say so.
-    static let serverHint = "Models: set Provider to Ollama or LM Studio"
-
     static let entries: [SettingsSearchEntry] = [
         .init(title: "Suggestions active", page: .general, keywords: ["enable", "disable", "on", "off", "ghost", "autocomplete"]),
         .init(title: "Open \(Brand.name) at login", page: .general, keywords: ["startup", "launch", "login items", "boot"]),
@@ -58,17 +53,13 @@ enum SettingsSearchIndex {
         .init(title: "Rewrite presets", page: .rewrite, keywords: ["preset", "custom", "prompt", "instruction", "tone", "professional", "casual", "translate", "order", "hide", "number", "rename"]),
         .init(title: "Preset shortcuts", page: .rewrite, keywords: ["shortcut", "hotkey", "key", "headless", "background", "without panel", "rewrite", "tone"]),
         .init(title: "Add a preset", page: .rewrite, keywords: ["new", "custom", "prompt", "instruction", "own", "tone"]),
-        .init(title: "Provider", page: .models, keywords: ["backend", "llama", "gguf", "apple intelligence", "ollama", "lm studio", "server"]),
-        .init(title: "Ollama", page: .models, keywords: ["provider", "server", "local", "own model", "backend", "port", "11434"],
-              hint: serverHint),
-        .init(title: "LM Studio", page: .models, keywords: ["provider", "server", "local", "own model", "backend", "port", "1234", "lmstudio"],
-              hint: serverHint),
-        .init(title: "Server address", page: .models, keywords: ["ollama", "lm studio", "localhost", "port", "url", "host", "127.0.0.1"],
-              hint: serverHint),
-        .init(title: "Check connection", page: .models, keywords: ["ollama", "lm studio", "server", "connect", "running", "test"],
-              hint: serverHint),
-        .init(title: "Server model", page: .models, keywords: ["ollama", "lm studio", "model", "pick", "choose", "list"],
-              hint: serverHint),
+        .init(title: "Suggestion model", page: .models, keywords: ["provider", "backend", "select", "choose", "llama", "gguf", "apple intelligence", "ollama", "lm studio", "server"]),
+        .init(title: "Rewrite model", page: .models, keywords: ["translate", "second model", "separate", "quality", "memory", "llama", "ollama"]),
+        .init(title: "Ollama", page: .models, keywords: ["provider", "server", "local", "own model", "backend", "port", "11434"]),
+        .init(title: "LM Studio", page: .models, keywords: ["provider", "server", "local", "own model", "backend", "port", "1234", "lmstudio"]),
+        .init(title: "Server address", page: .models, keywords: ["ollama", "lm studio", "localhost", "port", "url", "host", "127.0.0.1"]),
+        .init(title: "Check connection", page: .models, keywords: ["ollama", "lm studio", "server", "connect", "running", "test"]),
+        .init(title: "Server model", page: .models, keywords: ["ollama", "lm studio", "model", "pick", "choose", "list"]),
         .init(title: "Models", page: .models, keywords: ["gemma", "qwen", "llama", "download", "model file"]),
         .init(title: "Open models folder", page: .models, keywords: ["folder", "gguf", "refresh", "file"]),
         .init(title: "Accessibility", page: .permissions, keywords: ["permission", "privacy", "grant"]),

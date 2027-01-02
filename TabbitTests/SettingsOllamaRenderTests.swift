@@ -9,7 +9,7 @@ import XCTest
 /// Skipped otherwise. Nothing here talks to a server.
 @MainActor
 final class SettingsOllamaRenderTests: XCTestCase {
-    private static let pageSize = CGSize(width: 620, height: 640)
+    private static let pageSize = CGSize(width: 620, height: 1_340)
 
     func testWritesModelsPageRendersWhenAsked() throws {
         guard let folder = ProcessInfo.processInfo.environment["TABBIT_OLLAMA_RENDER"] else {

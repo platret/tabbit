@@ -27,6 +27,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
     let address: String
     let model: String
     let promptBuilder: PromptBuilder
+    let keepAlive: String
 
     private let transport: LocalServerTransport
     private let timeouts: Timeouts
@@ -82,6 +83,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
         model: String,
         transport: LocalServerTransport = URLSessionLocalServerTransport.shared,
         promptBuilder: PromptBuilder = PromptBuilder(),
+        keepAlive: String = LocalServerAPI.keepAlive,
         timeouts: Timeouts = Timeouts(),
         onFailure: (@Sendable (Error) -> Void)? = nil
     ) {
@@ -91,6 +93,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
         self.model = model
         self.transport = transport
         self.promptBuilder = promptBuilder
+        self.keepAlive = keepAlive
         self.timeouts = timeouts
         self.onFailure = onFailure
     }
@@ -122,7 +125,7 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
 
     private func checkModelRuns(baseURL: URL) async throws {
         let request = LocalServerAPI.completionRequest(provider: kind, baseURL: baseURL, model: model,
-                                                       prompt: Self.modelCheckPrompt, maxTokens: 1)
+                                                       prompt: Self.modelCheckPrompt, maxTokens: 1, keepAlive: keepAlive)
         var lines = LineSplitter()
         do {
             reading: for try await chunk in transport.stream(request, timeout: timeouts.completion) {
@@ -161,16 +164,18 @@ final class LocalServerBackend: CompletionBackend, @unchecked Sendable {
             return AsyncThrowingStream { $0.finish() }
         }
         let maxTokens = adapter.wordLimit * 3 + 4 + prompt.healing.utf8.count
-        let (provider, model, text) = (kind, self.model, adapter.promptText)
+        let (provider, model, text, keepAlive) = (kind, self.model, adapter.promptText, self.keepAlive)
         return run(chat: false, timeout: timeouts.completion, makeRequest: { baseURL in
-            LocalServerAPI.completionRequest(provider: provider, baseURL: baseURL, model: model, prompt: text, maxTokens: maxTokens)
+            LocalServerAPI.completionRequest(provider: provider, baseURL: baseURL, model: model, prompt: text, maxTokens: maxTokens,
+                                             keepAlive: keepAlive)
         }, process: { adapter.feed($0) }, finish: { adapter.finish() })
     }
 
     func generate(system: String, user: String, maxTokens: Int) -> AsyncThrowingStream<String, Error> {
-        let (provider, model) = (kind, self.model)
+        let (provider, model, keepAlive) = (kind, self.model, self.keepAlive)
         return run(chat: true, timeout: timeouts.rewrite, makeRequest: { baseURL in
-            LocalServerAPI.chatRequest(provider: provider, baseURL: baseURL, model: model, system: system, user: user, maxTokens: maxTokens)
+            LocalServerAPI.chatRequest(provider: provider, baseURL: baseURL, model: model, system: system, user: user, maxTokens: maxTokens,
+                                       keepAlive: keepAlive)
         }, process: { ContinuationFilter.Output(text: $0, isFinished: false) },
            finish: { ContinuationFilter.Output(text: "", isFinished: true) })
     }
